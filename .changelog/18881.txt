@@ -1,0 +1,3 @@
+```release-note:enhancement
+compute: added support for attaching `google_compute_region_backend_bucket` to `google_compute_region_url_map`
+```
