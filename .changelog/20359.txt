@@ -1,0 +1,3 @@
+```release-note:bug
+backupdr: marked `backup_plan_details.resource_type` as `ForceNew` on `google_backup_dr_auto_protection_policy` because the API does not allow updating the resource type in place
+```
