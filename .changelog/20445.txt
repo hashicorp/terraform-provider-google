@@ -1,0 +1,3 @@
+```release-note:enhancement
+compute: promoted `priority` in `google_compute_region_network_firewall_policy_association` to GA
+```
