@@ -215,6 +215,10 @@ func expandScheduling(v interface{}) (map[string]interface{}, error) {
 			result["gracefulShutdown"] = transformedGracefulShutdown
 		}
 	}
+
+	if v, ok := original["skip_guest_os_shutdown"]; ok {
+		result["skipGuestOsShutdown"] = v.(bool)
+	}
 	if v, ok := original["preemption_notice_duration"]; ok {
 		transformedPreemptionNoticeDuration, err := expandComputePreemptionNoticeDuration(v)
 		if err != nil {
@@ -394,6 +398,8 @@ func flattenScheduling(resp map[string]interface{}) []map[string]interface{} {
 	if gs, ok := resp["gracefulShutdown"].(map[string]interface{}); ok {
 		schedulingMap["graceful_shutdown"] = flattenGracefulShutdown(gs)
 	}
+
+	schedulingMap["skip_guest_os_shutdown"] = resp["skipGuestOsShutdown"]
 
 	if pnd, ok := resp["preemptionNoticeDuration"].(map[string]interface{}); ok {
 		schedulingMap["preemption_notice_duration"] = flattenComputePreemptionNoticeDuration(pnd)
@@ -1292,6 +1298,10 @@ func schedulingHasChangeWithoutReboot(d *schema.ResourceData) bool {
 		return true
 	}
 	if hasGracefulShutdownChanged(oScheduling, newScheduling) {
+		return true
+	}
+
+	if oScheduling["skip_guest_os_shutdown"] != newScheduling["skip_guest_os_shutdown"] {
 		return true
 	}
 

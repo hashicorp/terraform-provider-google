@@ -929,6 +929,12 @@ be from 0 to 999,999,999 inclusive.`,
 							},
 						},
 
+						"skip_guest_os_shutdown": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Default:     false,
+							Description: `Default is false and there will be 120 seconds between GCE ACPI G2 Soft Off and ACPI G3 Mechanical Off for Standard VMs and 30 seconds for Spot VMs.`,
+						},
 						"preemption_notice_duration": {
 							Type:         schema.TypeList,
 							Optional:     true,

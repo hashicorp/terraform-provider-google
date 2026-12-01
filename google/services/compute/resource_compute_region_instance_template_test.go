@@ -1693,6 +1693,40 @@ func TestAccComputeRegionInstanceTemplate_gracefulShutdown(t *testing.T) {
 	})
 }
 
+func TestAccComputeRegionInstanceTemplate_schedulingSkipGuestOSShutdown(t *testing.T) {
+	t.Parallel()
+
+	var instanceTemplate map[string]interface{}
+	instanceName := fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+
+	variant_1 := map[string]interface{}{
+		"instance_name":          instanceName,
+		"skip_guest_os_shutdown": true,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceTemplateDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionInstanceTemplate_schedulingSkipGuestOSShutdown(variant_1),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeRegionInstanceTemplateExists(
+						t, "google_compute_region_instance_template.foobar", &instanceTemplate),
+					resource.TestCheckResourceAttr("google_compute_region_instance_template.foobar", "scheduling.0.skip_guest_os_shutdown", "true"),
+				),
+			},
+			{
+				ResourceName:            "google_compute_region_instance_template.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+		},
+	})
+}
+
 func TestAccComputeRegionInstanceTemplate_schedulingPreemptionNoticeDuration(t *testing.T) {
 	t.Parallel()
 
@@ -5183,6 +5217,35 @@ resource "google_compute_region_instance_template" "foobar" {
 		nanos   = %{nanos}
 	  }
 	}
+  }
+}
+`, context)
+}
+
+func testAccComputeRegionInstanceTemplate_schedulingSkipGuestOSShutdown(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_region_instance_template" "foobar" {
+  name         = "%{instance_name}"
+  machine_type = "e2-medium"
+  region       = "us-central1"
+
+  disk {
+	source_image = data.google_compute_image.my_image.self_link
+	auto_delete  = true
+	boot         = true
+  }
+
+  network_interface {
+	network = "default"
+  }
+
+  scheduling {
+	skip_guest_os_shutdown = %{skip_guest_os_shutdown}
   }
 }
 `, context)
