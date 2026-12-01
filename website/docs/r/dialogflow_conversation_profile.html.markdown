@@ -722,6 +722,14 @@ The following arguments are supported:
   (Optional)
   The language of the supplied audio.
 
+* `alternative_language_codes` -
+  (Optional)
+  Defines the list of other language codes in addition to the one provided
+  by the conversation profile that may be detected as the language code for
+  the utterances over the conversation. See [Language
+  Support](https://cloud.google.com/dialogflow/docs/reference/language)
+  for a list of the currently supported language codes.
+
 * `enable_word_info` -
   (Optional)
   If true, Dialogflow returns SpeechWordInfo in StreamingRecognitionResult with information about the recognized speech words.

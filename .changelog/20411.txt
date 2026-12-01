@@ -1,0 +1,3 @@
+```release-note:enhancement
+dialogflow: added `stt_config.alternative_language_codes` to `google_dialogflow_conversation_profile`
+```
