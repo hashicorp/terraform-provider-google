@@ -30,7 +30,7 @@ For how list resources work in this provider, file layout, Terraform version req
 
 ```hcl
 list "google_compute_region_backend_bucket" "all" {
-  provider = google-beta
+  provider = google
 
   config {
     region = "..."
