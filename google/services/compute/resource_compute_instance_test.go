@@ -4830,6 +4830,36 @@ func TestAccComputeInstance_keyRevocationActionType(t *testing.T) {
 	})
 }
 
+const errorDeleteAccessConfigWithSecPolicy = "Cannot delete an access config with a security policy set. Please remove the security policy first"
+
+// The tests related to security_policy use network_edge_security_service resource
+// which can only exist one per region. Because of that, all the following tests must run serially.
+func TestAccComputeInstanceNetworkIntefaceWithSecurityPolicy(t *testing.T) {
+	t.Parallel()
+
+	testCases := map[string]func(t *testing.T){
+		"two_access_config": testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigs,
+		"two_nics_access_config_with_empty_nil_security_policy":   testAccComputeInstance_nic_securityPolicyCreateWithEmptyAndNullSecurityPolicies,
+		"two_nics_two_access_configs_update_one_policy":           testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateOnlyOnePolicy,
+		"two_access_config_update_policy_with_stopped_machine":    testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsUpdateSecurityPoliciesWithStoppedMachine,
+		"two_nics_two_access_configs_update_remove_access_config": testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateRemoveAccessConfig,
+		"two_nics_two_access_configs_update_two_policies":         testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateSwapPolicies,
+		"access_config_update_access_config":                      testAccComputeInstance_nic_securityPolicyCreateWithAccessConfigUpdateAccessConfig,
+		"wit_no_access_config":                                    testAccComputeInstance_nic_securityPolicyCreateWithoutAccessConfig,
+	}
+
+	for name, tc := range testCases {
+		// shadow the tc variable into scope so that when
+		// the loop continues, if t.Run hasn't executed tc(t)
+		// yet, we don't have a race condition
+		// see https://github.com/golang/go/wiki/CommonMistakes#using-goroutines-on-loop-iterator-variables
+		tc := tc
+		t.Run(name, func(t *testing.T) {
+			tc(t)
+		})
+	}
+}
+
 func TestAccComputeInstance_GracefulShutdownWithResetUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -5037,6 +5067,359 @@ func TestAccComputeInstance_preemptionNoticeDuration(t *testing.T) {
 				),
 			},
 			computeInstanceImportStep("us-central1-a", instanceName, []string{}),
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigs(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithOneNicAndTwoAccessConfigs(suffix, policyName, instanceName),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithEmptyAndNullSecurityPolicies(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndAccessConfigsWithEmptyAndNullSecurityPolicies(suffix, instanceName),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasNoSecurityPolicy(&instance),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateOnlyOnePolicy(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var policyName2 = fmt.Sprintf("tf-test-policy2-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "google_compute_region_security_policy.policyforinstance.self_link", "google_compute_region_security_policy.policyforinstance.self_link"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "google_compute_region_security_policy.policyforinstance.self_link", "google_compute_region_security_policy.policyforinstance2.self_link"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName2),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsUpdateSecurityPoliciesWithStoppedMachine(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				// Clean up any NetworkEdgeSecurityService left over from a previously failed recording
+				// before creating a new one. Only one can exist per region.
+				PreConfig: func() {
+					if acctest.IsVcrReplaying() {
+						return
+					}
+					config := acctest.GoogleProviderConfig(t)
+					listUrl := fmt.Sprintf("%sprojects/%s/aggregated/networkEdgeSecurityServices", transport_tpg.BaseUrl(tpgcompute.Product, config), config.Project)
+					found, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+						Config:    config,
+						Method:    "GET",
+						Project:   config.Project,
+						RawURL:    listUrl,
+						UserAgent: config.UserAgent,
+					})
+					if err != nil {
+						return
+					}
+					items, ok := found["items"].(map[string]interface{})
+					if !ok {
+						return
+					}
+					scopedList, ok := items["regions/europe-west1"].(map[string]interface{})
+					if !ok {
+						return
+					}
+					services, ok := scopedList["networkEdgeSecurityServices"].([]interface{})
+					if !ok {
+						return
+					}
+					for _, raw := range services {
+						nesec, ok := raw.(map[string]interface{})
+						if !ok {
+							continue
+						}
+						nesecName, _ := nesec["name"].(string)
+						if !strings.HasPrefix(nesecName, "tf-test-") {
+							continue
+						}
+						deleteUrl := fmt.Sprintf("%sprojects/%s/regions/europe-west1/networkEdgeSecurityServices/%s", transport_tpg.BaseUrl(tpgcompute.Product, config), config.Project, nesecName)
+						op, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+							Config:    config,
+							Method:    "DELETE",
+							Project:   config.Project,
+							RawURL:    deleteUrl,
+							UserAgent: config.UserAgent,
+						})
+						if err != nil {
+							continue
+						}
+						if waitErr := tpgcompute.ComputeOperationWaitTime(config, op, config.Project, "deleting leftover NetworkEdgeSecurityService", config.UserAgent, 10*time.Minute); waitErr != nil {
+							t.Logf("Warning: cleanup of leftover NetworkEdgeSecurityService %q failed: %v", nesecName, waitErr)
+						}
+					}
+				},
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsWithTwoSecurityPoliciesAndStatus(suffix, policyName, instanceName, "\"\"", "RUNNING"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceHasStatus(&instance, "RUNNING"),
+				),
+			},
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsWithTwoSecurityPoliciesAndStatus(suffix, policyName, instanceName, "\"\"", "TERMINATED"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceHasStatus(&instance, "TERMINATED"),
+				),
+			},
+			{
+				Config:      testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsWithTwoSecurityPoliciesAndStatus(suffix, policyName, instanceName, "google_compute_region_security_policy.policyforinstance.self_link", "TERMINATED"),
+				ExpectError: regexp.MustCompile("Error to update security policy because the current instance status must be \"RUNNING\". The security policy or some access config may have changed which requires the security policy to be re-applied"),
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateRemoveAccessConfig(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var policyName2 = fmt.Sprintf("tf-test-policy2-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "google_compute_region_security_policy.policyforinstance.self_link", "google_compute_region_security_policy.policyforinstance.self_link"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:      testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPoliciesRemoveAccessConfig(suffix, policyName, policyName2, instanceName, "google_compute_region_security_policy.policyforinstance.self_link", "google_compute_region_security_policy.policyforinstance.self_link"),
+				ExpectError: regexp.MustCompile(errorDeleteAccessConfigWithSecPolicy),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateSwapPolicies(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var policyName2 = fmt.Sprintf("tf-test-policy2-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "\"\"", "\"\""),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "google_compute_region_security_policy.policyforinstance.self_link", "google_compute_region_security_policy.policyforinstance2.self_link"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName2),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "google_compute_region_security_policy.policyforinstance2.self_link", "google_compute_region_security_policy.policyforinstance.self_link"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName2),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policyName, policyName2, instanceName, "\"\"", "\"\""),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasNoSecurityPolicy(&instance),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithAccessConfigUpdateAccessConfig(t *testing.T) {
+	var instance map[string]interface{}
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeInstance_nic_securityPolicyCreateWithOneNicAndTwoAccessConfigs(suffix, policyName, instanceName),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeInstanceExists(
+						t, "google_compute_instance.foobar", &instance),
+					testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(&instance, policyName),
+				),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:      testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsUpdateAccessConfig(suffix, policyName, instanceName),
+				ExpectError: regexp.MustCompile(errorDeleteAccessConfigWithSecPolicy),
+			},
+			{
+				ResourceName:      "google_compute_instance.foobar",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:      testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsRemoveAccessConfig(suffix, policyName, instanceName),
+				ExpectError: regexp.MustCompile("Error setting security policy to the instance since at least one access config must exist"),
+			},
+		},
+	})
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithoutAccessConfig(t *testing.T) {
+	var instanceName = fmt.Sprintf("tf-test-instance-%s", acctest.RandString(t, 10))
+	var policyName = fmt.Sprintf("tf-test-policy-%s", acctest.RandString(t, 10))
+	var suffix = acctest.RandString(t, 10)
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeInstanceDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsRemoveAccessConfig(suffix, policyName, instanceName),
+				ExpectError: regexp.MustCompile("Error setting security policy to the instance since at least one access config must exist"),
+			},
 		},
 	})
 }
@@ -6481,6 +6864,78 @@ func testAccCheckComputeInstanceHasStatus(instance *map[string]interface{}, stat
 		if got != status {
 			return fmt.Errorf("Instance has not status %s, status: %s", status, got)
 		}
+		return nil
+	}
+}
+
+func testAccCheckComputeInstanceNicAccessConfigHasSecurityPolicy(instance *map[string]interface{}, securityPolicy string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		nics, _ := (*instance)["networkInterfaces"].([]interface{})
+		for _, rawNi := range nics {
+			ni, ok := rawNi.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			acs, _ := ni["accessConfigs"].([]interface{})
+			for _, rawAC := range acs {
+				ac, ok := rawAC.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				sp, _ := ac["securityPolicy"].(string)
+				if strings.Contains(sp, securityPolicy) {
+					return nil
+				}
+			}
+
+			ipv6ACs, _ := ni["ipv6AccessConfigs"].([]interface{})
+			for _, rawAC := range ipv6ACs {
+				ac, ok := rawAC.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				sp, _ := ac["securityPolicy"].(string)
+				if strings.Contains(sp, securityPolicy) {
+					return nil
+				}
+			}
+		}
+
+		return fmt.Errorf("Security Policy with name %s not present", securityPolicy)
+	}
+}
+
+func testAccCheckComputeInstanceNicAccessConfigHasNoSecurityPolicy(instance *map[string]interface{}) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		nics, _ := (*instance)["networkInterfaces"].([]interface{})
+		for _, rawNi := range nics {
+			ni, ok := rawNi.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			acs, _ := ni["accessConfigs"].([]interface{})
+			for _, rawAC := range acs {
+				ac, ok := rawAC.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				if sp, _ := ac["securityPolicy"].(string); sp != "" {
+					return fmt.Errorf("Security Policy with name %s is present", sp)
+				}
+			}
+
+			ipv6ACs, _ := ni["ipv6AccessConfigs"].([]interface{})
+			for _, rawAC := range ipv6ACs {
+				ac, ok := rawAC.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				if sp, _ := ac["securityPolicy"].(string); sp != "" {
+					return fmt.Errorf("Security Policy with name %s is present", sp)
+				}
+			}
+		}
+
 		return nil
 	}
 }
@@ -12066,6 +12521,802 @@ resource "google_compute_disk" "debian" {
   zone  = "us-central1-c"
 }
 `, instance, diskName, suffix, suffix, suffix)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithOneNicAndTwoAccessConfigs(suffix, policy, instance string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "europe-west1"
+  name        = "tf-test-policyddosprotection-%s"
+  description = "region security policy for instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "europe-west1"
+  name            = "tf-test-edgesecservice-%s"
+  description     = "My basic resource using security policy"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv6" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip6-%s"
+  ip_cidr_range              = "10.0.0.0/22"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_address" "ipv6-address" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv6-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv6.name
+}
+
+resource "google_compute_region_security_policy" "policyforinstance" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv6.self_link
+    stack_type = "IPV4_IPV6"
+    ipv6_access_config {
+      external_ipv6               = google_compute_address.ipv6-address.address
+      external_ipv6_prefix_length = 96
+      name                        = "external-ipv6-access-config"
+      network_tier                = "PREMIUM"
+    }
+    access_config {
+      network_tier = "STANDARD"
+    }
+    security_policy = google_compute_region_security_policy.policyforinstance.self_link
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, suffix, suffix, suffix, suffix, suffix, suffix, policy, instance)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsWithTwoSecurityPoliciesAndStatus(suffix, policy, instance, policyToSetOne, desiredStatus string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "europe-west1"
+  name        = "tf-test-policyddosprotection-%s"
+  description = "region security policy for instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "europe-west1"
+  name            = "tf-test-edgesecservice-%s"
+  description     = "My basic resource using security policy"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_region_security_policy" "policyforinstance" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network    = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet.self_link
+	access_config {
+	  network_tier = "STANDARD"
+    }
+	security_policy = %s
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+
+  desired_status = "%s"
+}
+`, suffix, suffix, suffix, suffix, policy, instance, policyToSetOne, desiredStatus)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPolicies(suffix, policy, policy2, instance, policyToSetOne, policyToSetTwo string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "europe-west1"
+  name        = "tf-test-policyddosprotection-%s"
+  description = "region security policy for instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "europe-west1"
+  name            = "tf-test-edgesecservice-%s"
+  description     = "My basic resource using security policy"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv6" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip6-%s"
+  ip_cidr_range              = "10.0.0.0/22"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_address" "normal-address" {
+  region   = "europe-west1"
+  name     = "tf-test-addr-normal-%s"
+}
+
+resource "google_compute_address" "ipv6-address" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv6-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv6.name
+}
+
+resource "google_compute_network" "net2" {
+  name                    = "tf-test-network2-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet2" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet2-%s"
+  ip_cidr_range              = "192.170.0.0/20"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net2.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv62" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip62-%s"
+  ip_cidr_range              = "10.10.0.0/20"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net2.id
+}
+
+resource "google_compute_address" "normal-address2" {
+  region   = "europe-west1"
+  name     = "tf-test-addr-normal2-%s"
+}
+
+resource "google_compute_address" "ipv6-address2" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv62-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv62.name
+}
+
+resource "google_compute_region_security_policy" "policyforinstance" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_region_security_policy" "policyforinstance2" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy 2 to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network    = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv6.self_link
+    stack_type = "IPV4_IPV6"
+    ipv6_access_config {
+      external_ipv6               = google_compute_address.ipv6-address.address
+      external_ipv6_prefix_length = 96
+      name                        = "external-ipv6-access-config"
+      network_tier                = "PREMIUM"
+    }
+	access_config {
+	  network_tier = "PREMIUM"
+      nat_ip = google_compute_address.normal-address.address
+    }
+	security_policy = %s
+  }
+
+  network_interface {
+    network    = google_compute_network.net2.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv62.self_link
+    stack_type = "IPV4_IPV6"
+    ipv6_access_config {
+      external_ipv6               = google_compute_address.ipv6-address2.address
+      external_ipv6_prefix_length = 96
+      name                        = "external-ipv6-access-config"
+      network_tier                = "PREMIUM"
+    }
+	access_config {
+	  network_tier = "PREMIUM"
+      nat_ip = google_compute_address.normal-address2.address
+    }
+	security_policy = %s
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, policy, policy2, instance, policyToSetOne, policyToSetTwo)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndTwoAccessConfigsUpdateTwoPoliciesRemoveAccessConfig(suffix, policy, policy2, instance, policyToSetOne, policyToSetTwo string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "europe-west1"
+  name        = "tf-test-policyddosprotection-%s"
+  description = "region security policy for instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "europe-west1"
+  name            = "tf-test-edgesecservice-%s"
+  description     = "My basic resource using security policy"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv6" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip6-%s"
+  ip_cidr_range              = "10.0.0.0/22"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_address" "normal-address" {
+  region   = "europe-west1"
+  name     = "tf-test-addr-normal-%s"
+}
+
+resource "google_compute_address" "ipv6-address" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv6-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv6.name
+}
+
+resource "google_compute_network" "net2" {
+  name                    = "tf-test-network2-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet2" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet2-%s"
+  ip_cidr_range              = "192.170.0.0/20"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net2.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv62" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip62-%s"
+  ip_cidr_range              = "10.10.0.0/20"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net2.id
+}
+
+resource "google_compute_address" "normal-address2" {
+  region   = "europe-west1"
+  name     = "tf-test-addr-normal2-%s"
+}
+
+resource "google_compute_address" "ipv6-address2" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv62-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv62.name
+}
+
+resource "google_compute_region_security_policy" "policyforinstance" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_region_security_policy" "policyforinstance2" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy 2 to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network    = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv6.self_link
+    stack_type = "IPV4_IPV6"
+    ipv6_access_config {
+      external_ipv6               = google_compute_address.ipv6-address.address
+      external_ipv6_prefix_length = 96
+      name                        = "external-ipv6-access-config"
+      network_tier                = "PREMIUM"
+    }
+	# access config removed
+	security_policy = %s
+  }
+
+  network_interface {
+    network    = google_compute_network.net2.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv62.self_link
+    stack_type = "IPV4_IPV6"
+    ipv6_access_config {
+      external_ipv6               = google_compute_address.ipv6-address2.address
+      external_ipv6_prefix_length = 96
+      name                        = "external-ipv6-access-config"
+      network_tier                = "PREMIUM"
+    }
+	# access config removed
+	security_policy = %s
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, suffix, policy, policy2, instance, policyToSetOne, policyToSetTwo)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoNicsAndAccessConfigsWithEmptyAndNullSecurityPolicies(suffix, instance string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_network" "net2" {
+  name                    = "tf-test-network2-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet2" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet2-%s"
+  ip_cidr_range              = "192.170.0.0/20"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net2.id
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network    = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet.self_link
+	access_config {
+	  network_tier = "STANDARD"
+    }
+	security_policy = ""
+  }
+
+  network_interface {
+    network    = google_compute_network.net2.self_link
+    subnetwork = google_compute_subnetwork.subnet2.self_link
+	access_config {
+	  network_tier = "STANDARD"
+    }
+	security_policy = null
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, suffix, suffix, suffix, suffix, instance)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsUpdateAccessConfig(suffix, policy, instance string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "europe-west1"
+  name        = "tf-test-policyddosprotection-%s"
+  description = "region security policy for instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "europe-west1"
+  name            = "tf-test-edgesecservice-%s"
+  description     = "My basic resource using security policy"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv6" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip6-%s"
+  ip_cidr_range              = "10.0.0.0/22"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_address" "normal-address" {
+  region   = "europe-west1"
+  name     = "tf-test-addr-normal-%s"
+}
+
+resource "google_compute_address" "ipv6-address" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv6-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv6.name
+}
+
+resource "google_compute_region_security_policy" "policyforinstance" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv6.self_link
+    stack_type = "IPV4_IPV6"
+    ipv6_access_config {
+      external_ipv6               = google_compute_address.ipv6-address.address
+      external_ipv6_prefix_length = 96
+      name                        = "external-ipv6-access-config"
+      network_tier                = "PREMIUM"
+    }
+	access_config {
+	  network_tier = "PREMIUM"
+      nat_ip = google_compute_address.normal-address.address
+    }
+	security_policy = google_compute_region_security_policy.policyforinstance.self_link
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, suffix, suffix, suffix, suffix, suffix, suffix, suffix, policy, instance)
+}
+
+func testAccComputeInstance_nic_securityPolicyCreateWithTwoAccessConfigsRemoveAccessConfig(suffix, policy, instance string) string {
+	return fmt.Sprintf(`
+data "google_compute_image" "my_image" {
+  family  = "debian-13"
+  project = "debian-cloud"
+}
+
+# First activate advanced network DDoS protection for the desired region
+resource "google_compute_region_security_policy" "policyddosprotection" {
+  region      = "europe-west1"
+  name        = "tf-test-policyddosprotection-%s"
+  description = "region security policy for instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  ddos_protection_config {
+    ddos_protection = "ADVANCED_PREVIEW"
+  }
+}
+
+resource "google_compute_network_edge_security_service" "edge_sec_service" {
+  region          = "europe-west1"
+  name            = "tf-test-edgesecservice-%s"
+  description     = "My basic resource using security policy"
+  security_policy = google_compute_region_security_policy.policyddosprotection.self_link
+}
+
+resource "google_compute_network" "net" {
+  name                    = "tf-test-network-%s"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-%s"
+  ip_cidr_range              = "192.168.0.0/16"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_ONLY"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_subnetwork" "subnet-ipv6" {
+  region                     = "europe-west1"
+  name                       = "tf-test-subnet-ip6-%s"
+  ip_cidr_range              = "10.0.0.0/22"
+  purpose                    = "PRIVATE"
+  stack_type                 = "IPV4_IPV6"
+  ipv6_access_type           = "EXTERNAL"
+  network                    = google_compute_network.net.id
+}
+
+resource "google_compute_address" "normal-address" {
+  region   = "europe-west1"
+  name     = "tf-test-addr-normal-%s"
+}
+
+resource "google_compute_address" "ipv6-address" {
+  region             = "europe-west1"
+  name               = "tf-test-addr-ipv6-%s"
+  address_type       = "EXTERNAL"
+  ip_version         = "IPV6"
+  network_tier       = "PREMIUM"
+  ipv6_endpoint_type = "VM"
+  subnetwork         = google_compute_subnetwork.subnet-ipv6.name
+}
+
+resource "google_compute_region_security_policy" "policyforinstance" {
+  region      = "europe-west1"
+  name        = "%s"
+  description = "region security policy to set to instance"
+  type        = "CLOUD_ARMOR_NETWORK"
+  depends_on  = [google_compute_network_edge_security_service.edge_sec_service]
+}
+
+resource "google_compute_instance" "foobar" {
+  name         = "%s"
+  machine_type = "e2-medium"
+  zone         = "europe-west1-b"
+  tags         = ["foo", "bar"]
+
+  boot_disk {
+    initialize_params {
+      image = data.google_compute_image.my_image.self_link
+    }
+  }
+
+  network_interface {
+    network = google_compute_network.net.self_link
+    subnetwork = google_compute_subnetwork.subnet-ipv6.self_link
+    stack_type = "IPV4_IPV6"
+    # remove all access config
+	security_policy = google_compute_region_security_policy.policyforinstance.self_link
+  }
+
+  metadata = {
+    foo = "bar"
+  }
+}
+`, suffix, suffix, suffix, suffix, suffix, suffix, suffix, policy, instance)
 }
 
 func testAccComputeInstance_networkAttachment(context map[string]interface{}) string {

@@ -530,7 +530,7 @@ specified, then this instance will have no external IPv6 Internet access. Struct
 
 * `queue_count` - (Optional) The networking queue count that's specified by users for the network interface. Both Rx and Tx queues will be set to this number. It will be empty if not specified.
 
-* `security_policy` - (Optional) [Beta](../guides/provider_versions.html.markdown) A full or partial URL to a security policy to add to this instance. If this field is set to an empty string it will remove the associated security policy.
+* `security_policy` - (Optional) A full or partial URL to a security policy to add to this instance. If this field is set to an empty string it will remove the associated security policy.
 
 <a name="nested_access_config"></a>The `access_config` block supports:
 
@@ -799,9 +799,9 @@ This field is always inherited from its subnetwork.
 
 * `network_interface.0.name` - The name of the interface.
 
-* `network_interface.0.access_config.0.security_policy` - [Beta](../guides/provider_versions.html.markdown) The URL of the security policy applied to this access config. To set it, use `network_interface.security_policy`.
+* `network_interface.0.access_config.0.security_policy` - The URL of the security policy applied to this access config. To set it, use `network_interface.security_policy`.
 
-* `network_interface.0.ipv6_access_config.0.security_policy` - [Beta](../guides/provider_versions.html.markdown) The URL of the security policy applied to this IPv6 access config. To set it, use `network_interface.security_policy`.
+* `network_interface.0.ipv6_access_config.0.security_policy` - The URL of the security policy applied to this IPv6 access config. To set it, use `network_interface.security_policy`.
 
 * `instance_encryption_key.0.sha256` - The SHA256 hash of the customer's encryption key.
 
