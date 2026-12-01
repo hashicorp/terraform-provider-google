@@ -1,0 +1,15 @@
+```release-note:new-resource
+`google_compute_backend_bucket_iam_binding` (ga)
+```
+
+```release-note:new-resource
+`google_compute_backend_bucket_iam_member` (ga)
+```
+
+```release-note:new-resource
+`google_compute_backend_bucket_iam_policy` (ga)
+```
+
+```release-note:new-datasource
+`google_compute_backend_bucket_iam_policy` (ga)
+```
