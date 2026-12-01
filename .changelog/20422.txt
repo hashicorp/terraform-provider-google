@@ -1,0 +1,3 @@
+```release-note:enhancement
+ces: added `content_filter.sensitive_words_exemptions` field to `google_ces_guardrail`
+```

@@ -36,6 +36,7 @@ fields:
     - api_field: contentFilter.bannedContentsInUserInput
     - api_field: contentFilter.disregardDiacritics
     - api_field: contentFilter.matchType
+    - api_field: contentFilter.sensitiveWordsExemptions
     - api_field: createTime
     - api_field: description
     - api_field: displayName
