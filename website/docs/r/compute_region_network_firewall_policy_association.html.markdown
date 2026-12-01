@@ -59,7 +59,6 @@ resource "google_compute_region_network_firewall_policy_association" "default" {
 
 ```hcl
 resource "google_compute_region_network_firewall_policy" "policy" {
-  provider = google-beta
   name = "my-policy"
   project = "my-project-name"
   description = "Sample global network firewall policy"
@@ -67,13 +66,11 @@ resource "google_compute_region_network_firewall_policy" "policy" {
 }
 
 resource "google_compute_network" "network" {
-  provider = google-beta
   name = "my-network"
   auto_create_subnetworks = false
 }
 
 resource "google_compute_region_network_firewall_policy_association" "association" {
-  provider = google-beta
   name = "my-association"
   project = "my-project-name"
   attachment_target = google_compute_network.network.id
@@ -102,7 +99,7 @@ The following arguments are supported:
 
 
 * `priority` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   An integer indicating the priority of an association.
 
 * `region` -
