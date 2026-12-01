@@ -33,7 +33,7 @@ func TestAccBigtableTableIamBinding(t *testing.T) {
 	t.Parallel()
 
 	instance := "tf-test-bt-iam-" + acctest.RandString(t, 10)
-	cluster := "c-" + acctest.RandString(t, 10)
+	cluster := "tf-test-c-" + acctest.RandString(t, 10)
 	account := "tf-test-bt-iam-" + acctest.RandString(t, 10)
 	role := "roles/bigtable.user"
 
@@ -78,7 +78,7 @@ func TestAccBigtableTableIamMember(t *testing.T) {
 	t.Parallel()
 
 	instance := "tf-test-bt-iam-" + acctest.RandString(t, 10)
-	cluster := "c-" + acctest.RandString(t, 10)
+	cluster := "tf-test-c-" + acctest.RandString(t, 10)
 	account := "tf-test-bt-iam-" + acctest.RandString(t, 10)
 	role := "roles/bigtable.user"
 
@@ -119,7 +119,7 @@ func TestAccBigtableTableIamPolicy(t *testing.T) {
 	t.Parallel()
 
 	instance := "tf-test-bt-iam-" + acctest.RandString(t, 10)
-	cluster := "c-" + acctest.RandString(t, 10)
+	cluster := "tf-test-c-" + acctest.RandString(t, 10)
 	account := "tf-test-bt-iam-" + acctest.RandString(t, 10)
 	role := "roles/bigtable.user"
 
