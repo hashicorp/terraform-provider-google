@@ -142,6 +142,7 @@ func ListComputeNetworkFirewallPolicys(config *transport_tpg.Config,
 		ListURL:        url,
 		BillingProject: billingProject,
 		UserAgent:      userAgent,
+		ApiVersion:     ComputeNetworkFirewallPolicyApiVersion,
 		ItemName:       "firewallPolicies",
 		Flattener: func(res map[string]interface{}, d *schema.ResourceData, config *transport_tpg.Config) error {
 			headers := make(http.Header)

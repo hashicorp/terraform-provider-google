@@ -31,7 +31,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
+	"github.com/hashicorp/terraform-provider-google/google/services/compute"
 )
 
 var (
@@ -46,10 +46,14 @@ func TestAccComputeNetworkFirewallPolicyListQuery_generated(t *testing.T) {
 
 	randomSuffix := acctest.RandString(t, 10)
 	context := map[string]interface{}{
+		"description":   "Terraform test",
 		"policy_name":   "tf-test-tf-test-policy" + randomSuffix,
+		"policy_source": "USER_DEFINED",
 		"project":       envvar.GetTestProjectFromEnv(),
 		"random_suffix": randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewallPolicies", compute.ComputeNetworkFirewallPolicyApiVersion)
 
 	var listDisplayName acctest.ListDisplayName
 	var listScope acctest.ListScopeCapture

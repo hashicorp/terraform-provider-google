@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -60,9 +61,20 @@ func TestAccComputeNetworkFirewallPolicy_networkFirewallPolicyFullExample(t *tes
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
+		"description":   "Terraform test",
 		"policy_name":   "tf-test-tf-test-policy" + randomSuffix,
+		"policy_source": "USER_DEFINED",
 		"random_suffix": randomSuffix,
 	}
+
+	context_1 := map[string]interface{}{
+		"description":   "Updated Terraform test",
+		"policy_name":   "tf-test-tf-test-policy" + randomSuffix,
+		"policy_source": nil,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/firewallPolicies", compute.ComputeNetworkFirewallPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -83,6 +95,25 @@ func TestAccComputeNetworkFirewallPolicy_networkFirewallPolicyFullExample(t *tes
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccComputeNetworkFirewallPolicy_networkFirewallPolicyFullExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_network_firewall_policy.policy", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:      "google_compute_network_firewall_policy.policy",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:       "google_compute_network_firewall_policy.policy",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -90,8 +121,9 @@ func TestAccComputeNetworkFirewallPolicy_networkFirewallPolicyFullExample(t *tes
 func testAccComputeNetworkFirewallPolicy_networkFirewallPolicyFullExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_network_firewall_policy" "policy" {
-  name = "%{policy_name}"
-  description = "Terraform test"
+  name          = "%{policy_name}"
+  description   = "%{description}"
+  policy_source = "%{policy_source}"
 }
 `, context)
 }
@@ -119,11 +151,12 @@ func testAccCheckComputeNetworkFirewallPolicyDestroyProducer(t *testing.T) func(
 			}
 
 			_, err = transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "GET",
-				Project:   billingProject,
-				RawURL:    url,
-				UserAgent: config.UserAgent,
+				Config:     config,
+				Method:     "GET",
+				Project:    billingProject,
+				RawURL:     url,
+				UserAgent:  config.UserAgent,
+				ApiVersion: compute.ComputeNetworkFirewallPolicyApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeNetworkFirewallPolicy still exists at %s", url)
