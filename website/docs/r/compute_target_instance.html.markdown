@@ -83,25 +83,21 @@ resource "google_compute_instance" "target-vm" {
 
 ```hcl
 resource "google_compute_target_instance" "custom_network" {
-  provider = google-beta
   name     = "custom-network"
   instance = google_compute_instance.target-vm.id
   network  = data.google_compute_network.target-vm.self_link
 }
 
 data "google_compute_network" "target-vm" {
-  provider = google-beta
   name = "default"
 }
 
 data "google_compute_image" "vmimage" {
-  provider = google-beta
   family  = "debian-12"
   project = "debian-cloud"
 }
 
 resource "google_compute_instance" "target-vm" {
-  provider = google-beta
   name         = "custom-network-target-vm"
   machine_type = "e2-medium"
   zone         = "us-central1-a"
@@ -128,14 +124,12 @@ resource "google_compute_instance" "target-vm" {
 
 ```hcl
 resource "google_compute_network" "default" {
-  provider                = google-beta
   name                    = "custom-default-network"
   auto_create_subnetworks = false
   routing_mode            = "REGIONAL"
 }
       
 resource "google_compute_subnetwork" "default" {
-  provider                   = google-beta
   name                       = "custom-default-subnet"
   ip_cidr_range              = "10.1.2.0/24"
   network                    = google_compute_network.default.id
@@ -146,13 +140,11 @@ resource "google_compute_subnetwork" "default" {
 }
 
 data "google_compute_image" "vmimage" {
-  provider = google-beta
   family   = "debian-13"
   project  = "debian-cloud"
 }
 
 resource "google_compute_instance" "target-vm" {
-  provider     = google-beta
   name         = "target-vm"
   machine_type = "e2-medium"
   zone         = "southamerica-west1-a"
@@ -172,7 +164,6 @@ resource "google_compute_instance" "target-vm" {
 }
 
 resource "google_compute_region_security_policy" "policyddosprotection" {
-  provider    = google-beta
   region      = "southamerica-west1"
   name        = "tf-test-policyddos%{random_suffix}"
   description = "ddos protection security policy to set target instance"
@@ -183,14 +174,12 @@ resource "google_compute_region_security_policy" "policyddosprotection" {
 }
 
 resource "google_compute_network_edge_security_service" "edge_sec_service" {
-  provider        = google-beta
   region          = "southamerica-west1"
   name            = "tf-test-edgesec%{random_suffix}"
   security_policy = google_compute_region_security_policy.policyddosprotection.self_link
 }
 
 resource "google_compute_region_security_policy" "regionsecuritypolicy" {
-  provider    = google-beta
   name        = "region-secpolicy"
   region      = "southamerica-west1"
   description = "basic security policy for target instance"
@@ -199,7 +188,6 @@ resource "google_compute_region_security_policy" "regionsecuritypolicy" {
 }
 
 resource "google_compute_target_instance" "default" {
-  provider        = google-beta
   name            = "target-instance"
   zone            = "southamerica-west1-a"
   instance        = google_compute_instance.target-vm.id
@@ -233,7 +221,7 @@ The following arguments are supported:
 
 
 * `network` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The URL of the network this target instance uses to forward traffic. If not specified, the traffic will be forwarded to the network that the default network interface belongs to.
 
 * `description` -
@@ -248,7 +236,7 @@ The following arguments are supported:
   Possible values are: `NO_NAT`.
 
 * `security_policy` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The resource URL for the security policy associated with this target instance.
 
 * `zone` -

@@ -12,6 +12,8 @@ fields:
     - api_field: instance
     - api_field: name
     - api_field: natPolicy
+    - api_field: network
+    - api_field: securityPolicy
     - api_field: zone
     - api_field: selfLink
     - field: deletion_policy
