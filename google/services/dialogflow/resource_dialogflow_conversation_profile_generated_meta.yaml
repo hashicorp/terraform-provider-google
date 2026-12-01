@@ -73,6 +73,7 @@ fields:
     - api_field: notificationConfig.messageFormat
     - api_field: notificationConfig.topic
     - api_field: securitySettings
+    - api_field: sttConfig.alternativeLanguageCodes
     - api_field: sttConfig.audioEncoding
     - api_field: sttConfig.enableWordInfo
     - api_field: sttConfig.geminiAsrConfig.endOfSpeechSensitivity

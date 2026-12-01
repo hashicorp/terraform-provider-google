@@ -278,6 +278,7 @@ func testAccDialogflowConversationProfile_dialogflowAgentFull1(context map[strin
 			sample_rate_hertz             = 1000
 			speech_model_variant          = "USE_ENHANCED"
 			use_timeout_based_endpointing = true
+			alternative_language_codes    = ["es-ES"]
 		}
 		tts_config {
 			effects_profile_id = ["id"]
@@ -514,5 +515,92 @@ func testAccDialogflowConversationProfile_dialogflowRegional(context map[string]
 		location = "us-central1"
 		language_code = "en-US"
 	}
+`, context)
+}
+
+func TestAccDialogflowConversationProfile_sttConfig(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"profile_name":  "tf-test-dialogflow-profile-" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDialogflowConversationProfileDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDialogflowConversationProfile_sttConfigStep1(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				Config: testAccDialogflowConversationProfile_sttConfigStep2(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+			{
+				Config: testAccDialogflowConversationProfile_sttConfigStep3(context),
+			},
+			{
+				ResourceName:            "google_dialogflow_conversation_profile.profile",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "logging_config"},
+			},
+		},
+	})
+}
+
+func testAccDialogflowConversationProfile_sttConfigStep1(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  stt_config {
+    language_code              = "en-US"
+    alternative_language_codes = ["es-ES"]
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_sttConfigStep2(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  stt_config {
+    language_code              = "en-US"
+    alternative_language_codes = ["fr-FR", "de-DE"]
+  }
+}
+`, context)
+}
+
+func testAccDialogflowConversationProfile_sttConfigStep3(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dialogflow_conversation_profile" "profile" {
+  display_name  = "%{profile_name}"
+  location      = "global"
+  language_code = "en-US"
+  stt_config {
+    language_code = "en-US"
+  }
+}
 `, context)
 }
