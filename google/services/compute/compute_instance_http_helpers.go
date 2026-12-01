@@ -316,6 +316,8 @@ func FlattenSchedulingHTTP(resp map[string]interface{}) []map[string]interface{}
 	if v, ok := resp["automaticRestart"]; ok {
 		schedulingMap["automatic_restart"] = v
 	}
+	v_sgos, _ := resp["skipGuestOsShutdown"].(bool)
+	schedulingMap["skip_guest_os_shutdown"] = v_sgos
 	if v, ok := resp["hostErrorTimeoutSeconds"]; ok {
 		schedulingMap["host_error_timeout_seconds"] = ParseIntHTTP(v)
 	}

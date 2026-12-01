@@ -221,6 +221,8 @@ fields:
     api_field: 'properties.scheduling.preemptible'
   - field: 'scheduling.provisioning_model'
     api_field: 'properties.scheduling.provisioningModel'
+  - api_field: 'properties.scheduling.skipGuestOsShutdown'
+    field: 'scheduling.skip_guest_os_shutdown'
   - field: 'scheduling.preemption_notice_duration.nanos'
     api_field: 'properties.scheduling.preemptionNoticeDuration.nanos'
   - field: 'scheduling.preemption_notice_duration.seconds'
