@@ -1,0 +1,7 @@
+```release-note:enhancement
+compute: promoted `enable_emergent_maintenance` field to GA on `google_compute_reservation` resource (ga)
+```
+
+```release-note:enhancement
+compute: added `deployment_type` output field and enabled in-place updates for `enable_emergent_maintenance` on `google_compute_reservation` when `deployment_type` is set
+```
