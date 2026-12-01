@@ -916,6 +916,11 @@ Expects the format "projects/<Project ID>/locations/<Location ID>/topics/<Topic 
 							Description: `Which Speech model to select.
 Leave this field unspecified to use Agent Speech settings for model selection.`,
 						},
+						"profanity_filter": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `If set to true, the server will attempt to filter out profanities, replacing all but the initial character in each filtered word with asterisks, e.g. "f***". If set to false or omitted, profanities won't be filtered out.`,
+						},
 						"sample_rate_hertz": {
 							Type:        schema.TypeInt,
 							Optional:    true,
@@ -2392,6 +2397,8 @@ func flattenDialogflowConversationProfileSttConfig(v interface{}, d *schema.Reso
 	transformed := make(map[string]interface{})
 	transformed["speech_model_variant"] =
 		flattenDialogflowConversationProfileSttConfigSpeechModelVariant(original["speechModelVariant"], d, config)
+	transformed["profanity_filter"] =
+		flattenDialogflowConversationProfileSttConfigProfanityFilter(original["profanityFilter"], d, config)
 	transformed["model"] =
 		flattenDialogflowConversationProfileSttConfigModel(original["model"], d, config)
 	transformed["audio_encoding"] =
@@ -2411,6 +2418,10 @@ func flattenDialogflowConversationProfileSttConfig(v interface{}, d *schema.Reso
 	return []interface{}{transformed}
 }
 func flattenDialogflowConversationProfileSttConfigSpeechModelVariant(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowConversationProfileSttConfigProfanityFilter(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3968,6 +3979,13 @@ func expandDialogflowConversationProfileSttConfig(v interface{}, d tpgresource.T
 		transformed["speechModelVariant"] = transformedSpeechModelVariant
 	}
 
+	transformedProfanityFilter, err := expandDialogflowConversationProfileSttConfigProfanityFilter(original["profanity_filter"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["profanityFilter"] = transformedProfanityFilter
+	}
+
 	transformedModel, err := expandDialogflowConversationProfileSttConfigModel(original["model"], d, config)
 	if err != nil {
 		return nil, err
@@ -4028,6 +4046,10 @@ func expandDialogflowConversationProfileSttConfig(v interface{}, d tpgresource.T
 }
 
 func expandDialogflowConversationProfileSttConfigSpeechModelVariant(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowConversationProfileSttConfigProfanityFilter(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

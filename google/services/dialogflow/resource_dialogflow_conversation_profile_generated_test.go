@@ -64,6 +64,7 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 	context := map[string]interface{}{
 		"end_of_speech_sensitivity":   "END_SENSITIVITY_LOW",
 		"prefix_padding_ms":           500,
+		"profanity_filter":            true,
 		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
 		"silence_duration_ms":         1000,
 		"start_of_speech_sensitivity": "START_SENSITIVITY_LOW",
@@ -74,6 +75,7 @@ func TestAccDialogflowConversationProfile_dialogflowConversationProfileBasicExam
 	context_1 := map[string]interface{}{
 		"end_of_speech_sensitivity":   "END_SENSITIVITY_HIGH",
 		"prefix_padding_ms":           800,
+		"profanity_filter":            false,
 		"profile_name":                "tf-test-dialogflow-profile" + randomSuffix,
 		"silence_duration_ms":         2000,
 		"start_of_speech_sensitivity": "START_SENSITIVITY_HIGH",
@@ -146,6 +148,7 @@ resource "google_dialogflow_conversation_profile" "basic_profile" {
   }
   stt_config {
     use_gemini_asr = %{use_gemini_asr}
+    profanity_filter = %{profanity_filter}
     gemini_asr_config {
       silence_duration_ms         = %{silence_duration_ms}
       prefix_padding_ms           = %{prefix_padding_ms}
