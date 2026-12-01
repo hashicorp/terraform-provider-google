@@ -223,6 +223,7 @@ resource "google_cloudbuild_trigger" "build-trigger" {
       source_provenance_hash = ["MD5"]
       requested_verify_option = "VERIFIED"
       machine_type = "N1_HIGHCPU_8"
+      ranked_machine_series = ["MACHINE_SERIES_N", "MACHINE_SERIES_E"]
       disk_size_gb = 100
       substitution_option = "ALLOW_LOOSE"
       dynamic_substitutions = true

@@ -144,6 +144,7 @@ resource "google_cloudbuild_trigger" "build-trigger" {
       source_provenance_hash = ["MD5"]
       requested_verify_option = "VERIFIED"
       machine_type = "N1_HIGHCPU_8"
+      ranked_machine_series = ["MACHINE_SERIES_N", "MACHINE_SERIES_E"]
       disk_size_gb = 100
       substitution_option = "ALLOW_LOOSE"
       dynamic_substitutions = true
@@ -1704,6 +1705,14 @@ The following arguments are supported:
 * `machine_type` -
   (Optional)
   Compute Engine machine type on which to run the build.
+
+* `ranked_machine_series` -
+  (Optional)
+  Ranked list (earlier items have higher priority) of Machine Series to consider
+  when provisioning Worker VMs. A concrete machine type will be selected based on
+  machine availability in the given region. This field must be empty for the Build
+  to be eligible to be paired with a pre-provisioned worker VM.
+  Each value may be one of: `MACHINE_SERIES_E`, `MACHINE_SERIES_N`, `MACHINE_SERIES_C`.
 
 * `disk_size_gb` -
   (Optional)

@@ -43,6 +43,7 @@ fields:
     - api_field: build.options.logStreamingOption
     - api_field: build.options.logging
     - api_field: build.options.machineType
+    - api_field: build.options.rankedMachineSeries
     - api_field: build.options.requestedVerifyOption
     - api_field: build.options.secretEnv
     - api_field: build.options.sourceProvenanceHash
