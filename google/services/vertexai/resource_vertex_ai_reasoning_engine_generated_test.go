@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -271,6 +272,135 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
         version           = "3.14"
         entrypoint_module = "simple_agent"
         entrypoint_object = "fixed_name_generator"
+      }
+    }
+  }
+}
+`, context)
+}
+
+func TestAccVertexAIReasoningEngine_vertexAiReasoningEngineGitSourceExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"dir":               "mmv1/third_party/terraform/services/vertexai/test-fixtures/mds_agent_src",
+		"entrypoint_module": "metadata_agent",
+		"entrypoint_object": "root_agent",
+		"name":              "tf-test-reasoning-engine" + randomSuffix,
+		"requirements_file": "requirements.txt",
+		"revision":          "main",
+		"url":               "https://github.com/GoogleCloudPlatform/magic-modules",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"dir":               "google/services/vertexai/test-fixtures/mds_agent_src",
+		"entrypoint_module": "metadata_agent",
+		"entrypoint_object": "root_agent",
+		"name":              "tf-test-reasoning-engine" + randomSuffix,
+		"requirements_file": "requirements.txt",
+		"revision":          "v8.10.0",
+		"url":               "https://github.com/hashicorp/terraform-provider-google",
+		"random_suffix":     randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"dir":               nil,
+		"entrypoint_module": "google.cloud.bigquery",
+		"entrypoint_object": "Client",
+		"name":              "tf-test-reasoning-engine" + randomSuffix,
+		"requirements_file": "mmv1/third_party/terraform/services/vertexai/test-fixtures/mds_agent_src/requirements.txt",
+		"revision":          "main",
+		"url":               "https://github.com/GoogleCloudPlatform/magic-modules",
+		"random_suffix":     randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIReasoningEngineDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineGitSourceExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineGitSourceExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIReasoningEngine_vertexAiReasoningEngineGitSourceExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_reasoning_engine.reasoning_engine", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "region", "spec.0.source_code_spec.0.inline_source", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_reasoning_engine.reasoning_engine",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIReasoningEngine_vertexAiReasoningEngineGitSourceExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "%{name}"
+  description  = "A basic reasoning engine"
+  region       = "us-central1"
+
+  spec {
+    source_code_spec {
+      git_source {
+        url      = "%{url}"
+        dir      = "%{dir}"
+        revision = "%{revision}"
+      }
+
+      python_spec {
+        version           = "3.12"
+        entrypoint_module = "%{entrypoint_module}"
+        entrypoint_object = "%{entrypoint_object}"
+        requirements_file = "%{requirements_file}"
       }
     }
   }

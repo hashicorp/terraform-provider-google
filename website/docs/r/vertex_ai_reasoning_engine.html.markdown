@@ -97,6 +97,39 @@ resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_reasoning_engine_git_source&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Vertex Ai Reasoning Engine Git Source
+
+
+```hcl
+resource "google_vertex_ai_reasoning_engine" "reasoning_engine" {
+  display_name = "reasoning-engine"
+  description  = "A basic reasoning engine"
+  region       = "us-central1"
+
+  spec {
+    source_code_spec {
+      git_source {
+        url      = "https://github.com/GoogleCloudPlatform/magic-modules"
+        dir      = "mmv1/third_party/terraform/services/vertexai/test-fixtures/mds_agent_src"
+        revision = "main"
+      }
+
+      python_spec {
+        version           = "3.12"
+        entrypoint_module = "metadata_agent"
+        entrypoint_object = "root_agent"
+        requirements_file = "requirements.txt"
+      }
+    }
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=vertex_ai_reasoning_engine_image_spec&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -1370,6 +1403,11 @@ When set to "DELETE", deleting the resource is permitted.
   Specification for source code to be fetched from a Git repository managed through the Developer Connect service.
   Structure is [documented below](#nested_spec_source_code_spec_developer_connect_source).
 
+* `git_source` -
+  (Optional)
+  Specification for source code to be fetched from a public Git repository.
+  Structure is [documented below](#nested_spec_source_code_spec_git_source).
+
 * `agent_config_source` -
   (Optional)
   Optional. Specification for the deploying from agent config.
@@ -1438,6 +1476,20 @@ When set to "DELETE", deleting the resource is permitted.
 * `revision` -
   (Required)
   The revision to fetch from the Git repository such as a branch, a tag, a commit SHA, or any Git ref.
+
+<a name="nested_spec_source_code_spec_git_source"></a>The `git_source` block supports:
+
+* `url` -
+  (Required)
+  The HTTPS URL of the public Git repository to clone.
+
+* `dir` -
+  (Optional)
+  Directory, relative to the source root, in which to run the build.
+
+* `revision` -
+  (Required)
+  The revision to fetch from the Git repository: a branch, a tag, or a full commit SHA. Abbreviated commit SHAs are not supported.
 
 <a name="nested_spec_source_code_spec_agent_config_source"></a>The `agent_config_source` block supports:
 
