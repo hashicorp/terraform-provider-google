@@ -68,7 +68,7 @@ func rrdatasDnsDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
 		case "MX", "DS":
 			return strings.ToLower(record)
 		case "TXT":
-			return strings.ToLower(strings.Trim(record, `"`))
+			return strings.Trim(record, `"`)
 		default:
 			return record
 		}
