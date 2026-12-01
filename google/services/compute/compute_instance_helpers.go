@@ -545,6 +545,11 @@ func flattenAccessConfigs(accessConfigs []interface{}) ([]map[string]interface{}
 		if natIP == "" {
 			natIP = natIPVal
 		}
+		if sp, ok := ac["securityPolicy"].(string); ok && sp != "" {
+			entry["security_policy"] = sp
+		} else if !ok && ac["securityPolicy"] != nil {
+			log.Printf("[WARN] flattenAccessConfigs: unexpected type for securityPolicy: %T", ac["securityPolicy"])
+		}
 		flattened = append(flattened, entry)
 	}
 	return flattened, natIP
@@ -580,6 +585,11 @@ func flattenIpv6AccessConfigs(ipv6AccessConfigs []interface{}) []map[string]inte
 		entry["external_ipv6"] = externalIpv6
 		entry["external_ipv6_prefix_length"] = strconv.FormatInt(flattenNetworkInterfaceInt64(ac["externalIpv6PrefixLength"]), 10)
 		entry["name"] = name
+		if sp, ok := ac["securityPolicy"].(string); ok && sp != "" {
+			entry["security_policy"] = sp
+		} else if !ok && ac["securityPolicy"] != nil {
+			log.Printf("[WARN] flattenIpv6AccessConfigs: unexpected type for securityPolicy: %T", ac["securityPolicy"])
+		}
 		flattened = append(flattened, entry)
 	}
 	return flattened
@@ -725,6 +735,12 @@ func flattenNetworkInterfaces(d *schema.ResourceData, config *transport_tpg.Conf
 			log.Printf("[WARN] flattenNetworkInterfaces: unexpected type for networkAttachment at index %d: %T", i, iface["networkAttachment"])
 		}
 
+		// the security_policy for a network_interface is found in one of its accessConfigs.
+		if sp := firstAccessConfigSecurityPolicy(accessConfigs); sp != "" {
+			flattened[i]["security_policy"] = sp
+		} else if sp := firstAccessConfigSecurityPolicy(ipv6AccessConfigs); sp != "" {
+			flattened[i]["security_policy"] = sp
+		}
 	}
 	return flattened, region, internalIP, externalIP, nil
 }
@@ -750,6 +766,23 @@ func getInt(v interface{}) int64 {
 	default:
 		return 0
 	}
+}
+
+// firstAccessConfigSecurityPolicy returns the securityPolicy of the first
+// access config in the list, or "" if absent.
+func firstAccessConfigSecurityPolicy(accessConfigs []interface{}) string {
+	if len(accessConfigs) == 0 {
+		return ""
+	}
+	ac, ok := accessConfigs[0].(map[string]interface{})
+	if !ok {
+		return ""
+	}
+	sp, ok := ac["securityPolicy"].(string)
+	if !ok && ac["securityPolicy"] != nil {
+		log.Printf("[WARN] firstAccessConfigSecurityPolicy: unexpected type for securityPolicy: %T", ac["securityPolicy"])
+	}
+	return sp
 }
 
 func expandAccessConfigs(configs []interface{}) []interface{} {
