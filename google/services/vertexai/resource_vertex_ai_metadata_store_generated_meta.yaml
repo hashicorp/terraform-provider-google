@@ -1,0 +1,20 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_vertex_ai_metadata_store
+generation_type: mmv1
+source_file: products/vertexai/MetadataStore.yaml
+api_service_name: aiplatform.googleapis.com
+api_version: v1
+api_resource_type_kind: MetadataStore
+fields:
+    - api_field: createTime
+    - api_field: description
+    - api_field: encryptionSpec.kmsKeyName
+    - field: name
+      provider_only: true
+    - field: region
+      provider_only: true
+    - api_field: state.diskUtilizationBytes
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
