@@ -187,6 +187,48 @@ func TestAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_update(t 
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
 			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_sensitiveWords(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_transfer_agent_content_filter", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_transfer_agent_content_filter",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_sensitiveWordsUpdate(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_transfer_agent_content_filter", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_transfer_agent_content_filter",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_sensitiveWordsEmpty(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_transfer_agent_content_filter", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_transfer_agent_content_filter",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
 		},
 	})
 }
@@ -269,6 +311,125 @@ resource "google_ces_guardrail" "ces_guardrail_transfer_agent_content_filter" {
     banned_contents_in_user_input = ["example_updated"]
     banned_contents_in_agent_response = ["example_updated"]
     match_type = "SIMPLE_STRING_MATCH"
+    disregard_diacritics = false
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_sensitiveWords(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_transfer_agent_content_filter" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description"
+  action {
+    transfer_agent {
+        agent = "projects/${google_ces_app.ces_app_for_guardrail.project}/locations/us/apps/${google_ces_app.ces_app_for_guardrail.app_id}/agents/fake-agent-updated"
+    }
+  }
+  enabled = true
+  content_filter {
+    sensitive_words_exemptions = ["example", "another"]
+    match_type = "SENSITIVE_WORDS"
+    disregard_diacritics = true
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_sensitiveWordsUpdate(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_transfer_agent_content_filter" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description"
+  action {
+    transfer_agent {
+        agent = "projects/${google_ces_app.ces_app_for_guardrail.project}/locations/us/apps/${google_ces_app.ces_app_for_guardrail.app_id}/agents/fake-agent-updated"
+    }
+  }
+  enabled = true
+  content_filter {
+    sensitive_words_exemptions = ["example_updated"]
+    match_type = "SENSITIVE_WORDS"
+    disregard_diacritics = false
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailTransferAgentContentFilterExample_sensitiveWordsEmpty(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_transfer_agent_content_filter" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description"
+  action {
+    transfer_agent {
+        agent = "projects/${google_ces_app.ces_app_for_guardrail.project}/locations/us/apps/${google_ces_app.ces_app_for_guardrail.app_id}/agents/fake-agent-updated"
+    }
+  }
+  enabled = true
+  content_filter {
+    match_type = "SENSITIVE_WORDS"
     disregard_diacritics = false
   }
 }

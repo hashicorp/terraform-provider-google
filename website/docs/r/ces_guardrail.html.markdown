@@ -124,6 +124,52 @@ resource "google_ces_guardrail" "ces_guardrail_transfer_agent_content_filter" {
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_guardrail_content_filter_sensitive_words&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces Guardrail Content Filter Sensitive Words
+
+
+```hcl
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "app-id"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "my-app"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_content_filter_sensitive_words" {
+  guardrail_id = "guardrail-id"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "my-guardrail"
+  description  = "Guardrail description"
+  action {
+    transfer_agent {
+        agent = "projects/${google_ces_app.ces_app_for_guardrail.project}/locations/us/apps/${google_ces_app.ces_app_for_guardrail.app_id}/agents/fake-agent"
+    }
+  }
+  enabled = true
+  content_filter {
+    sensitive_words_exemptions = ["example"]
+    match_type = "SENSITIVE_WORDS"
+    disregard_diacritics = false
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_guardrail_generative_answer_llm_prompt_security&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
     <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
   </a>
@@ -708,6 +754,14 @@ The following arguments are supported:
   (Optional)
   List of banned phrases. Applies only to user inputs.
 
+* `sensitive_words_exemptions` -
+  (Optional)
+  Entries of the sensitive words list that this guardrail allows. Only
+  valid when match_type is SENSITIVE_WORDS. Each value must equal a list
+  entry (case-insensitive, surrounding whitespace ignored); other values
+  have no effect. Applies to this guardrail only. At most 1000 entries of
+  up to 256 characters each.
+
 * `disregard_diacritics` -
   (Optional)
   If true, diacritics are ignored during matching.
@@ -719,6 +773,7 @@ The following arguments are supported:
   SIMPLE_STRING_MATCH
   WORD_BOUNDARY_STRING_MATCH
   REGEXP_MATCH
+  SENSITIVE_WORDS
 
 <a name="nested_llm_policy"></a>The `llm_policy` block supports:
 

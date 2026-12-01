@@ -214,6 +214,83 @@ resource "google_ces_guardrail" "ces_guardrail_transfer_agent_content_filter" {
 `, context)
 }
 
+func TestAccCESGuardrail_cesGuardrailContentFilterSensitiveWordsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":       "tf-test-my-app" + randomSuffix,
+		"app_id":                 "tf-test-app-id" + randomSuffix,
+		"guardrail_display_name": "tf-test-my-guardrail" + randomSuffix,
+		"guardrail_id":           "tf-test-guardrail-id" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESGuardrailDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESGuardrail_cesGuardrailContentFilterSensitiveWordsExample(context),
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_content_filter_sensitive_words",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "guardrail_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_guardrail.ces_guardrail_content_filter_sensitive_words",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESGuardrail_cesGuardrailContentFilterSensitiveWordsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "%{app_display_name}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_content_filter_sensitive_words" {
+  guardrail_id = "%{guardrail_id}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "%{guardrail_display_name}"
+  description  = "Guardrail description"
+  action {
+    transfer_agent {
+        agent = "projects/${google_ces_app.ces_app_for_guardrail.project}/locations/us/apps/${google_ces_app.ces_app_for_guardrail.app_id}/agents/fake-agent"
+    }
+  }
+  enabled = true
+  content_filter {
+    sensitive_words_exemptions = ["example"]
+    match_type = "SENSITIVE_WORDS"
+    disregard_diacritics = false
+  }
+}
+`, context)
+}
+
 func TestAccCESGuardrail_cesGuardrailGenerativeAnswerLlmPromptSecurityExample(t *testing.T) {
 	t.Parallel()
 

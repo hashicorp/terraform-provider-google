@@ -415,7 +415,8 @@ should only be enabled in rare situations.`,
 Possible values:
 SIMPLE_STRING_MATCH
 WORD_BOUNDARY_STRING_MATCH
-REGEXP_MATCH`,
+REGEXP_MATCH
+SENSITIVE_WORDS`,
 						},
 						"banned_contents": {
 							Type:        schema.TypeList,
@@ -445,6 +446,18 @@ REGEXP_MATCH`,
 							Type:        schema.TypeBool,
 							Optional:    true,
 							Description: `If true, diacritics are ignored during matching.`,
+						},
+						"sensitive_words_exemptions": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `Entries of the sensitive words list that this guardrail allows. Only
+valid when match_type is SENSITIVE_WORDS. Each value must equal a list
+entry (case-insensitive, surrounding whitespace ignored); other values
+have no effect. Applies to this guardrail only. At most 1000 entries of
+up to 256 characters each.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
 						},
 					},
 				},
@@ -1546,6 +1559,8 @@ func flattenCESGuardrailContentFilter(v interface{}, d *schema.ResourceData, con
 		flattenCESGuardrailContentFilterBannedContentsInAgentResponse(original["bannedContentsInAgentResponse"], d, config)
 	transformed["banned_contents_in_user_input"] =
 		flattenCESGuardrailContentFilterBannedContentsInUserInput(original["bannedContentsInUserInput"], d, config)
+	transformed["sensitive_words_exemptions"] =
+		flattenCESGuardrailContentFilterSensitiveWordsExemptions(original["sensitiveWordsExemptions"], d, config)
 	transformed["disregard_diacritics"] =
 		flattenCESGuardrailContentFilterDisregardDiacritics(original["disregardDiacritics"], d, config)
 	transformed["match_type"] =
@@ -1561,6 +1576,10 @@ func flattenCESGuardrailContentFilterBannedContentsInAgentResponse(v interface{}
 }
 
 func flattenCESGuardrailContentFilterBannedContentsInUserInput(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESGuardrailContentFilterSensitiveWordsExemptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2334,6 +2353,13 @@ func expandCESGuardrailContentFilter(v interface{}, d tpgresource.TerraformResou
 		transformed["bannedContentsInUserInput"] = transformedBannedContentsInUserInput
 	}
 
+	transformedSensitiveWordsExemptions, err := expandCESGuardrailContentFilterSensitiveWordsExemptions(original["sensitive_words_exemptions"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSensitiveWordsExemptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sensitiveWordsExemptions"] = transformedSensitiveWordsExemptions
+	}
+
 	transformedDisregardDiacritics, err := expandCESGuardrailContentFilterDisregardDiacritics(original["disregard_diacritics"], d, config)
 	if err != nil {
 		return nil, err
@@ -2360,6 +2386,10 @@ func expandCESGuardrailContentFilterBannedContentsInAgentResponse(v interface{},
 }
 
 func expandCESGuardrailContentFilterBannedContentsInUserInput(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESGuardrailContentFilterSensitiveWordsExemptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
