@@ -185,11 +185,12 @@ func testAccCheckComputeUrlMapExists(t *testing.T, n string) resource.TestCheckF
 
 		url := fmt.Sprintf("%sprojects/%s/global/urlMaps/%s", transport_tpg.BaseUrl(tpgcompute.Product, config), config.Project, name)
 		found, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "GET",
-			Project:   config.Project,
-			RawURL:    url,
-			UserAgent: config.UserAgent,
+			Config:     config,
+			Method:     "GET",
+			Project:    config.Project,
+			RawURL:     url,
+			UserAgent:  config.UserAgent,
+			ApiVersion: tpgcompute.ComputeUrlMapApiVersion,
 		})
 		if err != nil {
 			return err

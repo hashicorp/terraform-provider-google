@@ -110,11 +110,12 @@ func dataSourceGoogleComputeGlobalAddressRead(d *schema.ResourceData, meta inter
 
 	url := fmt.Sprintf("%sprojects/%s/global/addresses/%s", transport_tpg.BaseUrl(Product, config), project, name)
 	address, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   project,
-		RawURL:    url,
-		UserAgent: userAgent,
+		Config:     config,
+		Method:     "GET",
+		Project:    project,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		ApiVersion: ComputeGlobalAddressApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleDataSourceNotFoundError(err, d, fmt.Sprintf("Global Address Not Found : %s", name), id)

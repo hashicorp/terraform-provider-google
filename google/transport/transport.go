@@ -343,6 +343,7 @@ type ListPagesOptions struct {
 	ListURL        string
 	BillingProject string
 	UserAgent      string
+	ApiVersion     string
 	ItemName       string
 	Filter         string
 	Flattener      func(item map[string]interface{}, d *schema.ResourceData, config *Config) error
@@ -370,12 +371,13 @@ func ListPages(opt ListPagesOptions) error {
 
 		headers := make(http.Header)
 		res, err := SendRequest(SendRequestOptions{
-			Config:    opt.Config,
-			Method:    "GET",
-			Project:   opt.BillingProject,
-			RawURL:    url,
-			UserAgent: opt.UserAgent,
-			Headers:   headers,
+			Config:     opt.Config,
+			Method:     "GET",
+			Project:    opt.BillingProject,
+			RawURL:     url,
+			UserAgent:  opt.UserAgent,
+			ApiVersion: opt.ApiVersion,
+			Headers:    headers,
 			// ErrorRetryPredicates used to allow retrying if rate limits are hit when requesting multiple pages in a row
 			ErrorRetryPredicates: []RetryErrorPredicateFunc{Is429RetryableQuotaError},
 		})
@@ -437,6 +439,7 @@ type ListArrayPagesOptions struct {
 	ListURL        string
 	BillingProject string
 	UserAgent      string
+	ApiVersion     string
 	Flattener      func(item map[string]interface{}, d *schema.ResourceData, config *Config) error
 	Callback       func(rd *schema.ResourceData) error
 }
@@ -457,6 +460,9 @@ func ListArrayPages(opt ListArrayPagesOptions) error {
 	reqHeaders := make(http.Header)
 	reqHeaders.Set("User-Agent", opt.UserAgent)
 	reqHeaders.Set("Content-Type", "application/json")
+	if opt.ApiVersion != "" {
+		reqHeaders.Set("X-Goog-Api-Version", opt.ApiVersion)
+	}
 	if opt.Config.UserProjectOverride && opt.BillingProject != "" {
 		if opt.BillingProject == "NO_BILLING_PROJECT_OVERRIDE" {
 			reqHeaders.Set("X-Goog-User-Project", "")

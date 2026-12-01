@@ -67,7 +67,7 @@ func TestAccComputeBackendService_backendServiceBasicExample(t *testing.T) {
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -122,7 +122,7 @@ func TestAccComputeBackendService_backendServiceExternalIapExample(t *testing.T)
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -174,7 +174,7 @@ func TestAccComputeBackendService_backendServiceCacheSimpleExample(t *testing.T)
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -233,7 +233,7 @@ func TestAccComputeBackendService_backendServiceCacheIncludeHttpHeadersExample(t
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -287,7 +287,7 @@ func TestAccComputeBackendService_backendServiceCacheIncludeNamedCookiesExample(
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -345,7 +345,7 @@ func TestAccComputeBackendService_backendServiceCacheExample(t *testing.T) {
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -410,7 +410,7 @@ func TestAccComputeBackendService_backendServiceCacheBypassCacheOnRequestHeaders
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -483,7 +483,7 @@ func TestAccComputeBackendService_backendServiceExternalManagedExample(t *testin
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -537,7 +537,7 @@ func TestAccComputeBackendService_backendServiceIpAddressSelectionPolicyExample(
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -586,7 +586,7 @@ func TestAccComputeBackendService_backendServiceCustomMetricsExample(t *testing.
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -684,7 +684,7 @@ func TestAccComputeBackendService_backendServiceTlsSettingsExample(t *testing.T)
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -762,7 +762,7 @@ func TestAccComputeBackendService_backendServiceIdentityExample(t *testing.T) {
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -840,7 +840,7 @@ func TestAccComputeBackendService_backendServiceDynamicForwardingExample(t *test
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/backendServices", compute.ComputeBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -908,7 +908,7 @@ func testAccCheckComputeBackendServiceDestroyProducer(t *testing.T) func(s *terr
 				Project:    billingProject,
 				RawURL:     url,
 				UserAgent:  config.UserAgent,
-				ApiVersion: "2026-11-01",
+				ApiVersion: compute.ComputeBackendServiceApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeBackendService still exists at %s", url)

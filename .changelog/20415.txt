@@ -1,0 +1,7 @@
+```release-note:bug
+compute: fixed `google_compute_global_address` data source and list resource to send the same `X-Goog-Api-Version` header as the resource
+```
+
+```release-note:bug
+compute: fixed `google_compute_backend_service` and `google_compute_region_backend_service` IAM resources to send the same `X-Goog-Api-Version` header as the resource (beta)
+```

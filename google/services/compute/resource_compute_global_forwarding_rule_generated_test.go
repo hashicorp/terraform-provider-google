@@ -66,7 +66,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleHttpExample(t *testi
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/forwardingRules", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/forwardingRules", compute.ComputeGlobalForwardingRuleApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -160,7 +160,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleExternalManagedExamp
 		"random_suffix":        randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/forwardingRules", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/forwardingRules", compute.ComputeGlobalForwardingRuleApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -253,7 +253,7 @@ func TestAccComputeGlobalForwardingRule_globalForwardingRuleHybridExample(t *tes
 		"random_suffix":                randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/forwardingRules", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/global/forwardingRules", compute.ComputeGlobalForwardingRuleApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -442,7 +442,7 @@ func testAccCheckComputeGlobalForwardingRuleDestroyProducer(t *testing.T) func(s
 				Project:    billingProject,
 				RawURL:     url,
 				UserAgent:  config.UserAgent,
-				ApiVersion: "2026-11-01",
+				ApiVersion: compute.ComputeGlobalForwardingRuleApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeGlobalForwardingRule still exists at %s", url)

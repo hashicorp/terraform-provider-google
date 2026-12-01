@@ -142,6 +142,8 @@ func customDiffRegionBackendService(_ context.Context, d *schema.ResourceDiff, m
 	}
 }
 
+const ComputeRegionBackendServiceApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -1886,7 +1888,7 @@ func resourceComputeRegionBackendServiceCreate(d *schema.ResourceData, meta inte
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutCreate),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeRegionBackendServiceApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionBackendService: %s", err)
@@ -1935,7 +1937,7 @@ func resourceComputeRegionBackendServiceCreate(d *schema.ResourceData, meta inte
 			RawURL:     url,
 			UserAgent:  userAgent,
 			Body:       obj,
-			ApiVersion: "2026-11-01",
+			ApiVersion: ComputeRegionBackendServiceApiVersion,
 		})
 
 		if err != nil {
@@ -2007,7 +2009,7 @@ func resourceComputeRegionBackendServiceRead(d *schema.ResourceData, meta interf
 		RawURL:     url,
 		UserAgent:  userAgent,
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeRegionBackendServiceApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionBackendService %q", d.Id()))
@@ -2355,7 +2357,7 @@ func resourceComputeRegionBackendServiceUpdate(d *schema.ResourceData, meta inte
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutUpdate),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeRegionBackendServiceApiVersion,
 	})
 
 	if err != nil {
@@ -2406,7 +2408,7 @@ func resourceComputeRegionBackendServiceUpdate(d *schema.ResourceData, meta inte
 			UserAgent:  userAgent,
 			Body:       obj,
 			Timeout:    d.Timeout(schema.TimeoutUpdate),
-			ApiVersion: "2026-11-01",
+			ApiVersion: ComputeRegionBackendServiceApiVersion,
 			Headers:    headers,
 		})
 		if err != nil {
@@ -2473,7 +2475,7 @@ func resourceComputeRegionBackendServiceDelete(d *schema.ResourceData, meta inte
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutDelete),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeRegionBackendServiceApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionBackendService")
