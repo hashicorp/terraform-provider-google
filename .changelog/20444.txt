@@ -1,0 +1,7 @@
+```release-note:enhancement
+compute: added `source_snapshot_encryption_key.kms_key_name` field to `google_compute_region_disk` resource (ga)
+```
+
+```release-note:bug
+compute: fixed perpetual diff on `source_snapshot_encryption_key` in `google_compute_region_disk`
+```

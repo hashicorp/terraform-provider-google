@@ -1271,3 +1271,84 @@ resource "google_compute_region_disk" "kms_disk" {
 }
 `, context)
 }
+
+func TestAccComputeRegionDisk_fromSnapshotKMS(t *testing.T) {
+	t.Parallel()
+
+	kmsKeyName := kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name
+	suffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"source_disk_name": fmt.Sprintf("tf-test-kms-src-disk-%s", suffix),
+		"snapshot_name":    fmt.Sprintf("tf-test-kms-snap-%s", suffix),
+		"disk_name":        fmt.Sprintf("tf-test-kms-rdisk-%s", suffix),
+		"kms_key_name":     kmsKeyName,
+	}
+
+	resourcemanager.BootstrapIamMembers(t, []resourcemanager.IamMember{
+		{
+			Member: "serviceAccount:service-{project_number}@compute-system.iam.gserviceaccount.com",
+			Role:   "roles/cloudkms.cryptoKeyEncrypterDecrypter",
+		},
+	})
+
+	var disk compute.Disk
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeRegionDiskDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeRegionDisk_fromSnapshotKMS(context),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckComputeRegionDiskExists(
+						t, "google_compute_region_disk.kms_disk", &disk),
+					resource.TestCheckResourceAttr(
+						"google_compute_region_disk.kms_disk", "source_snapshot_encryption_key.0.kms_key_name", kmsKeyName),
+				),
+			},
+			{
+				ResourceName:      "google_compute_region_disk.kms_disk",
+				ImportState:       true,
+				ImportStateVerify: true,
+				// source_snapshot_encryption_key is only used on Create and not returned by the Compute API on GET.
+				ImportStateVerifyIgnore: []string{"source_snapshot_encryption_key"},
+			},
+		},
+	})
+}
+
+func testAccComputeRegionDisk_fromSnapshotKMS(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "source_disk" {
+  name = "%{source_disk_name}"
+  size = 10
+  type = "pd-balanced"
+  zone = "us-central1-a"
+}
+
+resource "google_compute_snapshot" "kms_snapshot" {
+  name        = "%{snapshot_name}"
+  source_disk = google_compute_disk.source_disk.name
+  zone        = "us-central1-a"
+
+  snapshot_encryption_key {
+    kms_key_self_link = "%{kms_key_name}"
+  }
+}
+
+resource "google_compute_region_disk" "kms_disk" {
+  name          = "%{disk_name}"
+  snapshot      = google_compute_snapshot.kms_snapshot.self_link
+  region        = "us-central1"
+  replica_zones = ["us-central1-a", "us-central1-f"]
+  size          = 10
+  type          = "pd-balanced"
+
+  source_snapshot_encryption_key {
+    kms_key_name = "%{kms_key_name}"
+  }
+}
+`, context)
+}
