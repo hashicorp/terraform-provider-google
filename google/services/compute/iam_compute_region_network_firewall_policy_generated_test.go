@@ -30,7 +30,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
+	"github.com/hashicorp/terraform-provider-google/google/services/compute"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 )
 
@@ -49,8 +49,12 @@ func TestAccComputeRegionNetworkFirewallPolicyIamBindingGenerated(t *testing.T) 
 	context := map[string]interface{}{
 		"random_suffix": randomSuffix,
 		"role":          "roles/viewer",
+		"description":   "Terraform test",
 		"policy_name":   "tf-test-tf-test-policy" + randomSuffix,
+		"policy_source": "USER_DEFINED",
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/firewallPolicies", compute.ComputeRegionNetworkFirewallPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -87,8 +91,12 @@ func TestAccComputeRegionNetworkFirewallPolicyIamMemberGenerated(t *testing.T) {
 	context := map[string]interface{}{
 		"random_suffix": randomSuffix,
 		"role":          "roles/viewer",
+		"description":   "Terraform test",
 		"policy_name":   "tf-test-tf-test-policy" + randomSuffix,
+		"policy_source": "USER_DEFINED",
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/firewallPolicies", compute.ComputeRegionNetworkFirewallPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
@@ -123,8 +131,12 @@ func TestAccComputeRegionNetworkFirewallPolicyIamPolicyGenerated(t *testing.T) {
 	context := map[string]interface{}{
 		"random_suffix": randomSuffix,
 		"role":          "roles/viewer",
+		"description":   "Terraform test",
 		"policy_name":   "tf-test-tf-test-policy" + randomSuffix,
+		"policy_source": "USER_DEFINED",
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/firewallPolicies", compute.ComputeRegionNetworkFirewallPolicyApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -156,8 +168,9 @@ func TestAccComputeRegionNetworkFirewallPolicyIamPolicyGenerated(t *testing.T) {
 func testAccComputeRegionNetworkFirewallPolicyIamMember_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_region_network_firewall_policy" "policy" {
-  name = "%{policy_name}"
-  description = "Terraform test"
+  name          = "%{policy_name}"
+  description   = "%{description}"
+  policy_source = "%{policy_source}"
 }
 
 resource "google_compute_region_network_firewall_policy_iam_member" "foo" {
@@ -173,8 +186,9 @@ resource "google_compute_region_network_firewall_policy_iam_member" "foo" {
 func testAccComputeRegionNetworkFirewallPolicyIamPolicy_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_region_network_firewall_policy" "policy" {
-  name = "%{policy_name}"
-  description = "Terraform test"
+  name          = "%{policy_name}"
+  description   = "%{description}"
+  policy_source = "%{policy_source}"
 }
 
 data "google_iam_policy" "foo" {
@@ -205,8 +219,9 @@ data "google_compute_region_network_firewall_policy_iam_policy" "foo" {
 func testAccComputeRegionNetworkFirewallPolicyIamPolicy_emptyBinding(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_region_network_firewall_policy" "policy" {
-  name = "%{policy_name}"
-  description = "Terraform test"
+  name          = "%{policy_name}"
+  description   = "%{description}"
+  policy_source = "%{policy_source}"
 }
 
 data "google_iam_policy" "foo" {
@@ -224,8 +239,9 @@ resource "google_compute_region_network_firewall_policy_iam_policy" "foo" {
 func testAccComputeRegionNetworkFirewallPolicyIamBinding_basicGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_region_network_firewall_policy" "policy" {
-  name = "%{policy_name}"
-  description = "Terraform test"
+  name          = "%{policy_name}"
+  description   = "%{description}"
+  policy_source = "%{policy_source}"
 }
 
 resource "google_compute_region_network_firewall_policy_iam_binding" "foo" {
@@ -241,8 +257,9 @@ resource "google_compute_region_network_firewall_policy_iam_binding" "foo" {
 func testAccComputeRegionNetworkFirewallPolicyIamBinding_updateGenerated(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_compute_region_network_firewall_policy" "policy" {
-  name = "%{policy_name}"
-  description = "Terraform test"
+  name          = "%{policy_name}"
+  description   = "%{description}"
+  policy_source = "%{policy_source}"
 }
 
 resource "google_compute_region_network_firewall_policy_iam_binding" "foo" {

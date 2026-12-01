@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeRegionNetworkFirewallPolicyApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -151,6 +153,18 @@ func ResourceComputeRegionNetworkFirewallPolicy() *schema.Resource {
 				Optional:    true,
 				Description: `An optional description of this resource. Provide this property when you create the resource.`,
 			},
+			"policy_source": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"USER_DEFINED", "SYSTEM", ""}),
+				Description: `Indicates the source of this Firewall Policy. This field is optional on creation and defaults to 'USER_DEFINED'.
+The 'USER_DEFINED' value indicates a regular firewall policy.
+The 'SYSTEM' value indicates a system-level policy managed by an internal service like GKE.
+This 'SYSTEM' value is reserved for internal services and cannot be set by users during policy creation.
+Policies with a 'SYSTEM' source cannot be modified or deleted by users. Possible values: ["USER_DEFINED", "SYSTEM"]`,
+			},
 			"policy_type": {
 				Type:         schema.TypeString,
 				Computed:     true,
@@ -247,6 +261,12 @@ func resourceComputeRegionNetworkFirewallPolicyCreate(d *schema.ResourceData, me
 	} else if v, ok := d.GetOkExists("policy_type"); !tpgresource.IsEmptyValue(reflect.ValueOf(policyTypeProp)) && (ok || !reflect.DeepEqual(v, policyTypeProp)) {
 		obj["policyType"] = policyTypeProp
 	}
+	policySourceProp, err := expandComputeRegionNetworkFirewallPolicyPolicySource(d.Get("policy_source"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("policy_source"); !tpgresource.IsEmptyValue(reflect.ValueOf(policySourceProp)) && (ok || !reflect.DeepEqual(v, policySourceProp)) {
+		obj["policySource"] = policySourceProp
+	}
 	fingerprintProp, err := expandComputeRegionNetworkFirewallPolicyFingerprint(d.Get("fingerprint"), d, config)
 	if err != nil {
 		return err
@@ -275,14 +295,15 @@ func resourceComputeRegionNetworkFirewallPolicyCreate(d *schema.ResourceData, me
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "POST",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutCreate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "POST",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutCreate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionNetworkFirewallPolicyApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating RegionNetworkFirewallPolicy: %s", err)
@@ -358,12 +379,13 @@ func resourceComputeRegionNetworkFirewallPolicyRead(d *schema.ResourceData, meta
 
 	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "GET",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Headers:   headers,
+		Config:     config,
+		Method:     "GET",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Headers:    headers,
+		ApiVersion: ComputeRegionNetworkFirewallPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeRegionNetworkFirewallPolicy %q", d.Id()))
@@ -496,14 +518,15 @@ func resourceComputeRegionNetworkFirewallPolicyUpdate(d *schema.ResourceData, me
 	}
 
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "PATCH",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutUpdate),
-		Headers:   headers,
+		Config:     config,
+		Method:     "PATCH",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutUpdate),
+		Headers:    headers,
+		ApiVersion: ComputeRegionNetworkFirewallPolicyApiVersion,
 	})
 
 	if err != nil {
@@ -560,14 +583,15 @@ func resourceComputeRegionNetworkFirewallPolicyDelete(d *schema.ResourceData, me
 
 	log.Printf("[DEBUG] Deleting RegionNetworkFirewallPolicy %q", d.Id())
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-		Config:    config,
-		Method:    "DELETE",
-		Project:   billingProject,
-		RawURL:    url,
-		UserAgent: userAgent,
-		Body:      obj,
-		Timeout:   d.Timeout(schema.TimeoutDelete),
-		Headers:   headers,
+		Config:     config,
+		Method:     "DELETE",
+		Project:    billingProject,
+		RawURL:     url,
+		UserAgent:  userAgent,
+		Body:       obj,
+		Timeout:    d.Timeout(schema.TimeoutDelete),
+		Headers:    headers,
+		ApiVersion: ComputeRegionNetworkFirewallPolicyApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "RegionNetworkFirewallPolicy")
@@ -626,6 +650,10 @@ func flattenComputeRegionNetworkFirewallPolicyPolicyType(v interface{}, d *schem
 	return v
 }
 
+func flattenComputeRegionNetworkFirewallPolicyPolicySource(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenComputeRegionNetworkFirewallPolicyFingerprint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -667,6 +695,10 @@ func expandComputeRegionNetworkFirewallPolicyPolicyType(v interface{}, d tpgreso
 	return v, nil
 }
 
+func expandComputeRegionNetworkFirewallPolicyPolicySource(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeRegionNetworkFirewallPolicyFingerprint(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -687,6 +719,9 @@ func ResourceComputeRegionNetworkFirewallPolicyFlatten(d *schema.ResourceData, m
 		return fmt.Errorf("Error reading RegionNetworkFirewallPolicy: %s", err)
 	}
 	if err = d.Set("policy_type", flattenComputeRegionNetworkFirewallPolicyPolicyType(res["policyType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RegionNetworkFirewallPolicy: %s", err)
+	}
+	if err = d.Set("policy_source", flattenComputeRegionNetworkFirewallPolicyPolicySource(res["policySource"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RegionNetworkFirewallPolicy: %s", err)
 	}
 	if err = d.Set("fingerprint", flattenComputeRegionNetworkFirewallPolicyFingerprint(res["fingerprint"], d, config)); err != nil {

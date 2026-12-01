@@ -36,8 +36,9 @@ The Compute NetworkFirewallPolicy resource
 
 ```hcl
 resource "google_compute_region_network_firewall_policy" "policy" {
-  name = "tf-test-policy"
-  description = "Terraform test"
+  name          = "tf-test-policy"
+  description   = "Terraform test"
+  policy_source = "USER_DEFINED"
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -77,6 +78,15 @@ The following arguments are supported:
   A policy can be associated with a network only if the network has the matching policyType in its network profile.
   Different policy types may support some of the Firewall Rules features.
   Possible values are: `VPC_POLICY`, `RDMA_ROCE_POLICY`, `RDMA_FALCON_POLICY`, `ULL_POLICY`.
+
+* `policy_source` -
+  (Optional)
+  Indicates the source of this Firewall Policy. This field is optional on creation and defaults to `USER_DEFINED`.
+  The `USER_DEFINED` value indicates a regular firewall policy.
+  The `SYSTEM` value indicates a system-level policy managed by an internal service like GKE.
+  This `SYSTEM` value is reserved for internal services and cannot be set by users during policy creation.
+  Policies with a `SYSTEM` source cannot be modified or deleted by users.
+  Possible values are: `USER_DEFINED`, `SYSTEM`.
 
 * `region` -
   (Optional)
