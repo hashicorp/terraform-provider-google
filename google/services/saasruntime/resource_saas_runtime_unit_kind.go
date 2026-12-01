@@ -292,6 +292,33 @@ will be automatically provisioned if not found. Maximum 10.`,
 					},
 				},
 			},
+			"duration_limits": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `Defines the default duration limits for UnitOperations
+created from this UnitKind. These settings provide a baseline for
+execution time constraints.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"unit_operation_timeout": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The maximum duration a UnitOperation is allowed to execute in the
+RUNNING state.
+
+- Minimum value: 60 seconds (1 minute)
+- Maximum value: 604800 seconds (7 days)
+
+If this field is not set, or if the provided value falls outside the
+allowed range, the system will use a default timeout of 10800 seconds (3
+hours).
+
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".`,
+						},
+					},
+				},
+			},
 			"input_variable_mappings": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -532,6 +559,12 @@ func resourceSaasRuntimeUnitKindCreate(d *schema.ResourceData, meta interface{})
 		return err
 	} else if v, ok := d.GetOkExists("dependencies"); !tpgresource.IsEmptyValue(reflect.ValueOf(dependenciesProp)) && (ok || !reflect.DeepEqual(v, dependenciesProp)) {
 		obj["dependencies"] = dependenciesProp
+	}
+	durationLimitsProp, err := expandSaasRuntimeUnitKindDurationLimits(d.Get("duration_limits"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("duration_limits"); !tpgresource.IsEmptyValue(reflect.ValueOf(durationLimitsProp)) && (ok || !reflect.DeepEqual(v, durationLimitsProp)) {
+		obj["durationLimits"] = durationLimitsProp
 	}
 	inputVariableMappingsProp, err := expandSaasRuntimeUnitKindInputVariableMappings(d.Get("input_variable_mappings"), d, config)
 	if err != nil {
@@ -828,6 +861,12 @@ func resourceSaasRuntimeUnitKindUpdate(d *schema.ResourceData, meta interface{})
 	} else if v, ok := d.GetOkExists("default_release"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, defaultReleaseProp)) {
 		obj["defaultRelease"] = defaultReleaseProp
 	}
+	durationLimitsProp, err := expandSaasRuntimeUnitKindDurationLimits(d.Get("duration_limits"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("duration_limits"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, durationLimitsProp)) {
+		obj["durationLimits"] = durationLimitsProp
+	}
 	inputVariableMappingsProp, err := expandSaasRuntimeUnitKindInputVariableMappings(d.Get("input_variable_mappings"), d, config)
 	if err != nil {
 		return err
@@ -872,6 +911,10 @@ func resourceSaasRuntimeUnitKindUpdate(d *schema.ResourceData, meta interface{})
 
 	if d.HasChange("default_release") {
 		updateMask = append(updateMask, "defaultRelease")
+	}
+
+	if d.HasChange("duration_limits") {
+		updateMask = append(updateMask, "durationLimits")
 	}
 
 	if d.HasChange("input_variable_mappings") {
@@ -1142,6 +1185,23 @@ func flattenSaasRuntimeUnitKindDependenciesAlias(v interface{}, d *schema.Resour
 }
 
 func flattenSaasRuntimeUnitKindDependenciesUnitKind(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenSaasRuntimeUnitKindDurationLimits(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["unit_operation_timeout"] =
+		flattenSaasRuntimeUnitKindDurationLimitsUnitOperationTimeout(original["unitOperationTimeout"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSaasRuntimeUnitKindDurationLimitsUnitOperationTimeout(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1552,6 +1612,32 @@ func expandSaasRuntimeUnitKindDependenciesUnitKind(v interface{}, d tpgresource.
 	return v, nil
 }
 
+func expandSaasRuntimeUnitKindDurationLimits(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUnitOperationTimeout, err := expandSaasRuntimeUnitKindDurationLimitsUnitOperationTimeout(original["unit_operation_timeout"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUnitOperationTimeout); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["unitOperationTimeout"] = transformedUnitOperationTimeout
+	}
+
+	return transformed, nil
+}
+
+func expandSaasRuntimeUnitKindDurationLimitsUnitOperationTimeout(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandSaasRuntimeUnitKindInputVariableMappings(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	if v == nil {
 		return nil, nil
@@ -1853,6 +1939,9 @@ func ResourceSaasRuntimeUnitKindFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading UnitKind: %s", err)
 	}
 	if err = d.Set("dependencies", flattenSaasRuntimeUnitKindDependencies(res["dependencies"], d, config)); err != nil {
+		return fmt.Errorf("Error reading UnitKind: %s", err)
+	}
+	if err = d.Set("duration_limits", flattenSaasRuntimeUnitKindDurationLimits(res["durationLimits"], d, config)); err != nil {
 		return fmt.Errorf("Error reading UnitKind: %s", err)
 	}
 	if err = d.Set("etag", flattenSaasRuntimeUnitKindEtag(res["etag"], d, config)); err != nil {
