@@ -1,0 +1,47 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_compute_network_firewall_policy_packet_mirroring_rule
+generation_type: mmv1
+source_file: products/compute/NetworkFirewallPolicyPacketMirroringRule.yaml
+api_service_name: compute.googleapis.com
+api_version: v1
+api_resource_type_kind: FirewallPolicy
+fields:
+    - api_field: packetMirroringRules.action
+      field: action
+    - api_field: packetMirroringRules.creationTimestamp
+      field: creation_timestamp
+    - api_field: packetMirroringRules.description
+      field: description
+    - api_field: packetMirroringRules.direction
+      field: direction
+    - api_field: packetMirroringRules.disabled
+      field: disabled
+    - field: firewall_policy
+      provider_only: true
+    - api_field: packetMirroringRules.kind
+      field: kind
+    - api_field: packetMirroringRules.match.destIpRanges
+      field: match.dest_ip_ranges
+    - api_field: packetMirroringRules.match.layer4Configs.ipProtocol
+      field: match.layer4_configs.ip_protocol
+    - api_field: packetMirroringRules.match.layer4Configs.ports
+      field: match.layer4_configs.ports
+    - api_field: packetMirroringRules.match.srcIpRanges
+      field: match.src_ip_ranges
+    - api_field: packetMirroringRules.priority
+      field: priority
+    - api_field: packetMirroringRules.ruleName
+      field: rule_name
+    - api_field: packetMirroringRules.ruleTupleCount
+      field: rule_tuple_count
+    - api_field: packetMirroringRules.securityProfileGroup
+      field: security_profile_group
+    - api_field: packetMirroringRules.targetSecureTags.name
+      field: target_secure_tags.name
+    - api_field: packetMirroringRules.targetSecureTags.state
+      field: target_secure_tags.state
+    - api_field: packetMirroringRules.tlsInspect
+      field: tls_inspect
+    - field: deletion_policy
+      provider_only: true
