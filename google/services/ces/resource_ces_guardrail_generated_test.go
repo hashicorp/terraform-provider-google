@@ -629,6 +629,88 @@ resource "google_ces_guardrail" "ces_guardrail_llm_policy" {
 `, context)
 }
 
+func TestAccCESGuardrail_cesGuardrailSupervisorExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"app_display_name":       "tf-test-my-app" + randomSuffix,
+		"app_id":                 "tf-test-app-id" + randomSuffix,
+		"guardrail_display_name": "tf-test-my-guardrail" + randomSuffix,
+		"guardrail_id":           "tf-test-guardrail-id" + randomSuffix,
+		"random_suffix":          randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESGuardrailDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESGuardrail_cesGuardrailSupervisorExample(context),
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app", "guardrail_id", "location"},
+			},
+			{
+				ResourceName:       "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCESGuardrail_cesGuardrailSupervisorExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "%{app_id}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "%{app_display_name}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "%{guardrail_id}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "%{guardrail_display_name}"
+  description  = "Guardrail description"
+  action {
+    respond_immediately  {
+        responses {
+            text = "Text"
+            disabled = false
+        }
+    }
+  }
+  enabled = true
+  supervisor {
+    type           = "INVALID_TEXT"
+    detection_mode = "NON_BLOCKING"
+  }
+}
+`, context)
+}
+
 func testAccCheckCESGuardrailDestroyProducer(t *testing.T) func(s *terraform.State) error {
 	return func(s *terraform.State) error {
 		for name, rs := range s.RootModule().Resources {

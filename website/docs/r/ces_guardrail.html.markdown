@@ -383,6 +383,57 @@ resource "google_ces_guardrail" "ces_guardrail_llm_policy" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=ces_guardrail_supervisor&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Ces Guardrail Supervisor
+
+
+```hcl
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "app-id"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "my-app"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "guardrail-id"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "my-guardrail"
+  description  = "Guardrail description"
+  action {
+    respond_immediately  {
+        responses {
+            text = "Text"
+            disabled = false
+        }
+    }
+  }
+  enabled = true
+  supervisor {
+    type           = "INVALID_TEXT"
+    detection_mode = "NON_BLOCKING"
+  }
+}
+```
 
 ## Argument Reference
 
@@ -450,6 +501,11 @@ The following arguments are supported:
   default settings and trigger the guardrail if the response is considered
   unsafe.
   Structure is [documented below](#nested_model_safety).
+
+* `supervisor` -
+  (Optional)
+  Guardrail that runs supervisor intervention.
+  Structure is [documented below](#nested_supervisor).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -828,6 +884,32 @@ The following arguments are supported:
   (Required)
   The harm block threshold.
   Possible values are: `BLOCK_LOW_AND_ABOVE`, `BLOCK_MEDIUM_AND_ABOVE`, `BLOCK_ONLY_HIGH`, `BLOCK_NONE`, `OFF`.
+
+<a name="nested_supervisor"></a>The `supervisor` block supports:
+
+* `detection_mode` -
+  (Optional)
+  The detection mode of the supervisor.
+  Possible values:
+  NON_BLOCKING
+  BLOCKING
+  See the [API reference](https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps/reference/rpc/google.cloud.ces.v1#google.cloud.ces.v1.Guardrail.Supervisor.DetectionMode) for more details.
+
+* `type` -
+  (Optional)
+  The type of the supervisor.
+  Possible values:
+  INVALID_TEXT
+  LANGUAGE_SHIFT
+  SPEAKER_SHIFT
+  AUDIO_MISMATCH
+  MISSING_TOOL_CALL
+  CUSTOM
+  CHOPPY_AUDIO
+  PROFANITY
+  THOUGHT_LEAKAGE
+  AUTOMATED_BOT
+  See the [API reference](https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps/reference/rpc/google.cloud.ces.v1#google.cloud.ces.v1.Guardrail.Supervisor.Type) for more details.
 
 ## Attributes Reference
 
