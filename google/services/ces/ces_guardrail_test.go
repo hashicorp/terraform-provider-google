@@ -817,3 +817,309 @@ resource "google_ces_guardrail" "ces_guardrail_llm_prompt_security_fail_open" {
 }
 `, context)
 }
+
+func TestAccCESGuardrail_cesGuardrailSupervisorExample_update(t *testing.T) {
+	t.Parallel()
+
+	context := map[string]interface{}{
+		"random_suffix": acctest.RandString(t, 10),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCESGuardrailDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCESGuardrail_cesGuardrailSupervisorExample_full(context),
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailSupervisorExample_update(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_supervisor", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailSupervisorExample_optionalOmitted(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_supervisor", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailSupervisorExample_typeOmitted(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_supervisor", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+			{
+				Config: testAccCESGuardrail_cesGuardrailSupervisorExample_supervisorOmitted(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_ces_guardrail.ces_guardrail_supervisor", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_ces_guardrail.ces_guardrail_supervisor",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"app_id", "guardrail_id"},
+			},
+		},
+	})
+}
+
+func testAccCESGuardrail_cesGuardrailSupervisorExample_full(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description"
+  action {
+    respond_immediately {
+      responses {
+        text     = "Text"
+        disabled = false
+      }
+    }
+  }
+  enabled = true
+  supervisor {
+    type           = "INVALID_TEXT"
+    detection_mode = "NON_BLOCKING"
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailSupervisorExample_update(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description updated"
+  action {
+    respond_immediately {
+      responses {
+        text     = "Text updated"
+        disabled = true
+      }
+    }
+  }
+  enabled = false
+  supervisor {
+    type           = "LANGUAGE_SHIFT"
+    detection_mode = "BLOCKING"
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailSupervisorExample_optionalOmitted(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description optional omitted"
+  action {
+    respond_immediately {
+      responses {
+        text     = "Text"
+        disabled = false
+      }
+    }
+  }
+  enabled = true
+  supervisor {
+    type = "SPEAKER_SHIFT"
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailSupervisorExample_typeOmitted(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description type omitted"
+  action {
+    respond_immediately {
+      responses {
+        text     = "Text"
+        disabled = false
+      }
+    }
+  }
+  enabled = true
+  supervisor {
+    detection_mode = "NON_BLOCKING"
+  }
+}
+`, context)
+}
+
+func testAccCESGuardrail_cesGuardrailSupervisorExample_supervisorOmitted(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_ces_app" "ces_app_for_guardrail" {
+  app_id = "tf-test-app-id%{random_suffix}"
+  location = "us"
+  description = "App used as parent for CES Guardrail example"
+  display_name = "tf-test-my-app%{random_suffix}"
+
+  language_settings {
+    default_language_code    = "en-US"
+    supported_language_codes = ["es-ES", "fr-FR"]
+    enable_multilingual_support = true
+    fallback_action          = "escalate"
+  }
+  model_settings {
+    model = "gemini-3.5-flash"
+  }
+  time_zone_settings {
+    time_zone = "America/Los_Angeles"
+  }
+}
+
+resource "google_ces_guardrail" "ces_guardrail_supervisor" {
+  guardrail_id = "tf-test-guardrail-id%{random_suffix}"
+  location     = google_ces_app.ces_app_for_guardrail.location
+  app          = google_ces_app.ces_app_for_guardrail.app_id
+  display_name = "tf-test-my-guardrail%{random_suffix}"
+  description  = "Guardrail description supervisor omitted"
+  action {
+    respond_immediately {
+      responses {
+        text     = "Text"
+        disabled = false
+      }
+    }
+  }
+  enabled = true
+  model_safety {
+    safety_settings {
+      category  = "HARM_CATEGORY_HATE_SPEECH"
+      threshold = "BLOCK_NONE"
+    }
+  }
+}
+`, context)
+}

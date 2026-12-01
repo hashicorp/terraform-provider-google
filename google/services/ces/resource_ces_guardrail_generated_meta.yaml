@@ -66,6 +66,8 @@ fields:
     - api_field: modelSafety.safetySettings.category
     - api_field: modelSafety.safetySettings.threshold
     - api_field: name
+    - api_field: supervisor.detectionMode
+    - api_field: supervisor.type
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
