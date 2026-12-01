@@ -1,0 +1,27 @@
+```release-note:new-resource
+`google_compute_region_backend_bucket` (ga)
+```
+
+```release-note:new-resource
+`google_compute_region_backend_bucket_iam_binding` (ga)
+```
+
+```release-note:new-resource
+`google_compute_region_backend_bucket_iam_member` (ga)
+```
+
+```release-note:new-resource
+`google_compute_region_backend_bucket_iam_policy` (ga)
+```
+
+```release-note:new-datasource
+`google_compute_region_backend_bucket_iam_policy` (ga)
+```
+
+```release-note:new-list-resource
+`google_compute_region_backend_bucket` (ga)
+```
+
+```release-note:bug
+compute: fixed updates on `google_compute_region_backend_bucket` to use `PATCH` instead of `PUT` (beta)
+```

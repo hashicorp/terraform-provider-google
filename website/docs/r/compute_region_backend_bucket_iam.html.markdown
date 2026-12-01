@@ -37,14 +37,11 @@ A data source can be used to retrieve policy data in advent you do not need crea
 
 ~> **Note:**  This resource supports IAM Conditions but they have some known limitations which can be found [here](https://cloud.google.com/iam/docs/conditions-overview#limitations). Please review this article if you are having issues with IAM Conditions.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 ## google_compute_region_backend_bucket_iam_policy
 
 ```hcl
 data "google_iam_policy" "admin" {
-  provider = google-beta
   binding {
     role = "roles/compute.admin"
     members = [
@@ -54,7 +51,6 @@ data "google_iam_policy" "admin" {
 }
 
 resource "google_compute_region_backend_bucket_iam_policy" "policy" {
-  provider = google-beta
   project = google_compute_region_backend_bucket.image_backend.project
   region = google_compute_region_backend_bucket.image_backend.region
   name = google_compute_region_backend_bucket.image_backend.name
@@ -66,7 +62,6 @@ With IAM Conditions:
 
 ```hcl
 data "google_iam_policy" "admin" {
-  provider = google-beta
   binding {
     role = "roles/compute.admin"
     members = [
@@ -82,7 +77,6 @@ data "google_iam_policy" "admin" {
 }
 
 resource "google_compute_region_backend_bucket_iam_policy" "policy" {
-  provider = google-beta
   project = google_compute_region_backend_bucket.image_backend.project
   region = google_compute_region_backend_bucket.image_backend.region
   name = google_compute_region_backend_bucket.image_backend.name
@@ -93,7 +87,6 @@ resource "google_compute_region_backend_bucket_iam_policy" "policy" {
 
 ```hcl
 resource "google_compute_region_backend_bucket_iam_binding" "binding" {
-  provider = google-beta
   project = google_compute_region_backend_bucket.image_backend.project
   region = google_compute_region_backend_bucket.image_backend.region
   name = google_compute_region_backend_bucket.image_backend.name
@@ -108,7 +101,6 @@ With IAM Conditions:
 
 ```hcl
 resource "google_compute_region_backend_bucket_iam_binding" "binding" {
-  provider = google-beta
   project = google_compute_region_backend_bucket.image_backend.project
   region = google_compute_region_backend_bucket.image_backend.region
   name = google_compute_region_backend_bucket.image_backend.name
@@ -128,7 +120,6 @@ resource "google_compute_region_backend_bucket_iam_binding" "binding" {
 
 ```hcl
 resource "google_compute_region_backend_bucket_iam_member" "member" {
-  provider = google-beta
   project = google_compute_region_backend_bucket.image_backend.project
   region = google_compute_region_backend_bucket.image_backend.region
   name = google_compute_region_backend_bucket.image_backend.name
@@ -141,7 +132,6 @@ With IAM Conditions:
 
 ```hcl
 resource "google_compute_region_backend_bucket_iam_member" "member" {
-  provider = google-beta
   project = google_compute_region_backend_bucket.image_backend.project
   region = google_compute_region_backend_bucket.image_backend.region
   name = google_compute_region_backend_bucket.image_backend.name
