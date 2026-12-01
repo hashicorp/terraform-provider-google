@@ -345,13 +345,11 @@ resource "google_compute_subnetwork" "default" {
 
 ```hcl
 resource "google_compute_network" "custom" {
-  provider                = google-beta
   name                    = "custom-vpc"
   auto_create_subnetworks = false
 }
 
 resource "google_compute_subnetwork" "default" {
-  provider      = google-beta
   name          = "custom-subnet"
   ip_cidr_range = "10.0.0.0/24"
   region        = "us-central1"
@@ -359,7 +357,6 @@ resource "google_compute_subnetwork" "default" {
 }
 
 resource "google_compute_instance_template" "default" {
-  provider     = google-beta
   name         = "instance-template"
   machine_type = "e2-micro"
 
@@ -386,7 +383,6 @@ resource "google_compute_instance_template" "default" {
 }
 
 resource "google_compute_region_instance_group_manager" "foobar" {
-  provider           = google-beta
   name               = "instance-group-manager"
   base_instance_name = "vm"
   region             = "us-central1"
@@ -399,7 +395,6 @@ resource "google_compute_region_instance_group_manager" "foobar" {
 }
 
 resource "google_compute_region_backend_service" "default" {
-  provider              = google-beta
   name                  = "region-service"
   region                = "us-central1"
   description           = "Hello World 1234"
@@ -419,7 +414,6 @@ resource "google_compute_region_backend_service" "default" {
 }
 
 resource "google_compute_region_health_check" "default" {
-  provider = google-beta
   name     = "rbs-health-check"
   region   = "us-central1"
 
@@ -1166,7 +1160,7 @@ The following arguments are supported:
   Changes to this field force recreation of the resource.
 
 * `subsetting` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Subsetting configuration for this BackendService. Currently this is applicable only for Internal TCP/UDP load balancing and Internal HTTP(S) load balancing.
   Structure is [documented below](#nested_subsetting).
 
@@ -1331,23 +1325,23 @@ The following arguments are supported:
   Cannot be set for INTERNAL backend services.
 
 * `max_in_flight_requests` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Defines a maximum number of in-flight requests for the whole NEG
   or instance group. Not available if backend's balancingMode is RATE
   or CONNECTION.
 
 * `max_in_flight_requests_per_instance` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Defines a maximum number of in-flight requests for a single VM.
   Not available if backend's balancingMode is RATE or CONNECTION.
 
 * `max_in_flight_requests_per_endpoint` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Defines a maximum number of in-flight requests for a single endpoint.
   Not available if backend's balancingMode is RATE or CONNECTION.
 
 * `traffic_duration` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   This field specifies how long a connection should be kept alive for:
   - LONG: Most of the requests are expected to take more than multiple
     seconds to finish.
@@ -1911,7 +1905,7 @@ The following arguments are supported:
   Possible values are: `CONSISTENT_HASH_SUBSETTING`.
 
 * `subset_size` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   The number of backends per backend group assigned to each proxy instance or each service mesh client.
   An input parameter to the CONSISTENT_HASH_SUBSETTING algorithm. Can only be set if policy is set to
   CONSISTENT_HASH_SUBSETTING. Can only be set if load balancing scheme is INTERNAL_MANAGED or INTERNAL_SELF_MANAGED.
