@@ -31,8 +31,6 @@ Kubernetes Engine VM usage.Reservations do not apply to `f1-micro` or
 services not listed above
 like Cloud SQL and Dataflow.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about FutureReservation, see:
 
@@ -46,7 +44,6 @@ To get more information about FutureReservation, see:
 
 ```hcl
 resource "google_compute_future_reservation" "gce_future_reservation" {
-  provider = google-beta
   name     = "gce-future-reservation"
   project  = "my-project-name"
   zone     = "us-central1-a"
@@ -72,7 +69,6 @@ resource "google_compute_future_reservation" "gce_future_reservation" {
 
 ```hcl
 resource "google_compute_future_reservation" "gce_future_reservation" {
-  provider = google-beta
   name     = "gce-future-reservation-aggregate-reservation"
   project  = "my-project-name"
   zone     = "us-central1-a"
@@ -154,7 +150,7 @@ The following arguments are supported:
   Name of reservations where the capacity is provisioned at the time of delivery of future reservations. If the reservation with the given name does not exist already, it is created automatically at the time of Approval with INACTIVE state till specified start-time. Either provide the reservationName or a namePrefix.
 
 * `deployment_type` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Type of the deployment requested as part of future reservation.
   Possible values are: `DENSE`, `FLEXIBLE`.
 
@@ -246,7 +242,7 @@ The following arguments are supported:
   Possible values are: `LOCAL`, `SPECIFIC_PROJECTS`.
 
 * `projects` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   list of Project names to specify consumer projects for this shared-reservation. This is only valid when shareType's value is SPECIFIC_PROJECTS.
 
 * `project_map` -
@@ -316,7 +312,7 @@ The following arguments are supported:
   Structure is [documented below](#nested_specific_sku_properties_instance_properties_local_ssds).
 
 * `maintenance_freeze_duration_hours` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Specifies the number of hours after reservation creation where instances using the reservation won't be scheduled for maintenance.
 
 * `location_hint` -
@@ -324,7 +320,7 @@ The following arguments are supported:
   An opaque location hint used to place the allocation close to other resources. This field is for use by internal tools that use the public API.
 
 * `maintenance_interval` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Specifies the frequency of planned maintenance events. The accepted values are: PERIODIC
   Possible values are: `PERIODIC`.
 
@@ -546,7 +542,7 @@ In addition to the arguments listed above, the following computed attributes are
   Structure is [documented below](#nested_status_last_known_good_state_future_reservation_specs_specific_sku_properties_instance_properties_local_ssds).
 
 * `maintenance_freeze_duration_hours` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Specifies the number of hours after reservation creation where instances using the reservation won't be scheduled for maintenance.
 
 * `location_hint` -
@@ -554,7 +550,7 @@ In addition to the arguments listed above, the following computed attributes are
   An opaque location hint used to place the allocation close to other resources. This field is for use by internal tools that use the public API.
 
 * `maintenance_interval` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Specifies the frequency of planned maintenance events. The accepted values are: PERIODIC.
   Possible values are: `PERIODIC`.
 
@@ -614,7 +610,7 @@ In addition to the arguments listed above, the following computed attributes are
   Possible values are: `LOCAL`, `ORGANIZATION`, `SPECIFIC_PROJECTS`.
 
 * `projects` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   A futureReservations.list of Project names to specify consumer projects for this shared-reservation. This is only valid when shareType's value is SPECIFIC_PROJECTS.
 
 * `project_map` -
