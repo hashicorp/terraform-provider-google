@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeUrlMapApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -4852,7 +4854,7 @@ func resourceComputeUrlMapCreate(d *schema.ResourceData, meta interface{}) error
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutCreate),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeUrlMapApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating UrlMap: %s", err)
@@ -4929,7 +4931,7 @@ func resourceComputeUrlMapRead(d *schema.ResourceData, meta interface{}) error {
 		RawURL:     url,
 		UserAgent:  userAgent,
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeUrlMapApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeUrlMap %q", d.Id()))
@@ -5113,7 +5115,7 @@ func resourceComputeUrlMapUpdate(d *schema.ResourceData, meta interface{}) error
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutUpdate),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeUrlMapApiVersion,
 	})
 
 	if err != nil {
@@ -5178,7 +5180,7 @@ func resourceComputeUrlMapDelete(d *schema.ResourceData, meta interface{}) error
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutDelete),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeUrlMapApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "UrlMap")

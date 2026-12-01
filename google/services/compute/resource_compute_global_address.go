@@ -53,6 +53,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const ComputeGlobalAddressApiVersion = "2026-11-01"
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -403,7 +405,7 @@ func resourceComputeGlobalAddressCreate(d *schema.ResourceData, meta interface{}
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutCreate),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeGlobalAddressApiVersion,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating GlobalAddress: %s", err)
@@ -457,7 +459,7 @@ func resourceComputeGlobalAddressCreate(d *schema.ResourceData, meta interface{}
 			RawURL:     url,
 			UserAgent:  userAgent,
 			Body:       obj,
-			ApiVersion: "2026-11-01",
+			ApiVersion: ComputeGlobalAddressApiVersion,
 		})
 		if err != nil {
 			return fmt.Errorf("Error adding labels to ComputeGlobalAddress %q: %s", d.Id(), err)
@@ -541,7 +543,7 @@ func resourceComputeGlobalAddressRead(d *schema.ResourceData, meta interface{}) 
 		RawURL:     url,
 		UserAgent:  userAgent,
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeGlobalAddressApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, fmt.Sprintf("ComputeGlobalAddress %q", d.Id()))
@@ -673,7 +675,7 @@ func resourceComputeGlobalAddressUpdate(d *schema.ResourceData, meta interface{}
 			UserAgent:  userAgent,
 			Body:       obj,
 			Timeout:    d.Timeout(schema.TimeoutUpdate),
-			ApiVersion: "2026-11-01",
+			ApiVersion: ComputeGlobalAddressApiVersion,
 			Headers:    headers,
 		})
 		if err != nil {
@@ -740,7 +742,7 @@ func resourceComputeGlobalAddressDelete(d *schema.ResourceData, meta interface{}
 		Body:       obj,
 		Timeout:    d.Timeout(schema.TimeoutDelete),
 		Headers:    headers,
-		ApiVersion: "2026-11-01",
+		ApiVersion: ComputeGlobalAddressApiVersion,
 	})
 	if err != nil {
 		return transport_tpg.HandleNotFoundError(err, d, "GlobalAddress")
