@@ -1,0 +1,3 @@
+```release-note:bug
+compute: fixed deletion of `GCE_VM_IP_PORTMAP` endpoints in `google_compute_region_network_endpoint` to include `instance` and `client_destination_port` (ga)
+```

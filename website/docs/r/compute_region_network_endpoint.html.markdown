@@ -30,7 +30,7 @@ part of a specific network endpoint group (NEG).
 
 To get more information about RegionNetworkEndpoint, see:
 
-* [API documentation](https://cloud.google.com/compute/docs/reference/rest/beta/regionNetworkEndpointGroups)
+* [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/regionNetworkEndpointGroups)
 * How-to Guides
     * [Internet NEGs Official Documentation](https://cloud.google.com/load-balancing/docs/negs/internet-neg-concepts)
     * [Official Documentation](https://cloud.google.com/load-balancing/docs/negs/)
@@ -107,7 +107,6 @@ resource "google_compute_network" "default" {
 resource "google_compute_network" "default" {
   name                    = "network"
   auto_create_subnetworks = false
-  provider           = google-beta
 }
 
 resource "google_compute_subnetwork" "default" {
@@ -115,7 +114,6 @@ resource "google_compute_subnetwork" "default" {
   ip_cidr_range = "10.0.0.0/16"
   region        = "us-central1"
   network       = google_compute_network.default.id
-  provider           = google-beta
 }
 
 resource "google_compute_region_network_endpoint_group" default {
@@ -125,7 +123,6 @@ resource "google_compute_region_network_endpoint_group" default {
   subnetwork            = google_compute_subnetwork.default.id
 
   network_endpoint_type = "GCE_VM_IP_PORTMAP"
-  provider           = google-beta
 }
 
 resource "google_compute_region_network_endpoint" "region_network_endpoint_portmap" {
@@ -135,13 +132,11 @@ resource "google_compute_region_network_endpoint" "region_network_endpoint_portm
   port       = 80
   ip_address = google_compute_instance.default.network_interface[0].network_ip
   client_destination_port = 8080
-  provider           = google-beta
 }
 
 data "google_compute_image" "my_image" {
   family  = "debian-13"
   project = "debian-cloud"
-  provider           = google-beta
 }
 
 resource "google_compute_instance" "default" {
@@ -160,7 +155,6 @@ resource "google_compute_instance" "default" {
     access_config {
     }
   }
-  provider           = google-beta
 }
 ```
 

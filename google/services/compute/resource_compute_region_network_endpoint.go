@@ -590,6 +590,24 @@ func resourceComputeRegionNetworkEndpointDelete(d *schema.ResourceData, meta int
 		toDelete["fqdn"] = fqdnProp
 	}
 
+	// Instance
+	instanceProp, err := expandNestedComputeRegionNetworkEndpointInstance(d.Get("instance"), d, config)
+	if err != nil {
+		return err
+	}
+	if instanceProp != "" {
+		toDelete["instance"] = instanceProp
+	}
+
+	// Client Destination Port
+	clientDestinationPortProp, err := expandNestedComputeRegionNetworkEndpointClientDestinationPort(d.Get("client_destination_port"), d, config)
+	if err != nil {
+		return err
+	}
+	if clientDestinationPortProp != "" && d.Get("client_destination_port").(int) > 0 {
+		toDelete["clientDestinationPort"] = clientDestinationPortProp
+	}
+
 	obj = map[string]interface{}{
 		"networkEndpoints": []map[string]interface{}{toDelete},
 	}
