@@ -143,6 +143,10 @@ The following arguments are supported:
   (Optional)
   If true, workers are created without any public address, which prevents network egress to public IPs.
 
+* `ranked_machine_series` -
+  (Optional)
+  Ranked list (earlier items have higher priority) of Machine Series to consider when provisioning Worker VMs. A concrete machine type will be selected based on machine availability in the given region.
+
 * `worker_release` -
   (Optional)
   The release or release channel to use for the worker. Possible values are `rapid`, `regular`, `stable`, or a specific release version.

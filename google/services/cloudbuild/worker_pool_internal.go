@@ -955,6 +955,11 @@ func canonicalizeWorkerPoolPrivatePoolV1ConfigWorkerConfig(des, initial *WorkerP
 	} else {
 		cDes.WorkerRelease = des.WorkerRelease
 	}
+	if dcl.StringArrayCanonicalize(des.RankedMachineSeries, initial.RankedMachineSeries) {
+		cDes.RankedMachineSeries = initial.RankedMachineSeries
+	} else {
+		cDes.RankedMachineSeries = des.RankedMachineSeries
+	}
 
 	return cDes
 }
@@ -1009,6 +1014,9 @@ func canonicalizeNewWorkerPoolPrivatePoolV1ConfigWorkerConfig(c *Client, des, nw
 	}
 	if dcl.StringCanonicalize(des.WorkerRelease, nw.WorkerRelease) {
 		nw.WorkerRelease = des.WorkerRelease
+	}
+	if dcl.StringArrayCanonicalize(des.RankedMachineSeries, nw.RankedMachineSeries) {
+		nw.RankedMachineSeries = des.RankedMachineSeries
 	}
 
 	return nw
@@ -1362,6 +1370,11 @@ func canonicalizeWorkerPoolWorkerConfig(des, initial *WorkerPoolWorkerConfig, op
 	} else {
 		cDes.WorkerRelease = des.WorkerRelease
 	}
+	if dcl.StringArrayCanonicalize(des.RankedMachineSeries, initial.RankedMachineSeries) {
+		cDes.RankedMachineSeries = initial.RankedMachineSeries
+	} else {
+		cDes.RankedMachineSeries = des.RankedMachineSeries
+	}
 
 	return cDes
 }
@@ -1419,6 +1432,9 @@ func canonicalizeNewWorkerPoolWorkerConfig(c *Client, des, nw *WorkerPoolWorkerC
 	}
 	if dcl.StringCanonicalize(des.WorkerRelease, nw.WorkerRelease) {
 		nw.WorkerRelease = des.WorkerRelease
+	}
+	if dcl.StringArrayCanonicalize(des.RankedMachineSeries, nw.RankedMachineSeries) {
+		nw.RankedMachineSeries = des.RankedMachineSeries
 	}
 
 	return nw
@@ -1936,6 +1952,13 @@ func compareWorkerPoolPrivatePoolV1ConfigWorkerConfigNewStyle(d, a interface{}, 
 		}
 		diffs = append(diffs, ds...)
 	}
+
+	if ds, err := dcl.Diff(desired.RankedMachineSeries, actual.RankedMachineSeries, dcl.DiffInfo{OperationSelector: dcl.TriggersOperation("updateWorkerPoolUpdateWorkerPoolOperation")}, fn.AddNest("RankedMachineSeries")); len(ds) != 0 || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, ds...)
+	}
 	return diffs, nil
 }
 
@@ -2074,6 +2097,13 @@ func compareWorkerPoolWorkerConfigNewStyle(d, a interface{}, fn dcl.FieldName) (
 	}
 
 	if ds, err := dcl.Diff(desired.WorkerRelease, actual.WorkerRelease, dcl.DiffInfo{OperationSelector: dcl.TriggersOperation("updateWorkerPoolUpdateWorkerPoolOperation")}, fn.AddNest("WorkerRelease")); len(ds) != 0 || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		diffs = append(diffs, ds...)
+	}
+
+	if ds, err := dcl.Diff(desired.RankedMachineSeries, actual.RankedMachineSeries, dcl.DiffInfo{OperationSelector: dcl.TriggersOperation("updateWorkerPoolUpdateWorkerPoolOperation")}, fn.AddNest("RankedMachineSeries")); len(ds) != 0 || err != nil {
 		if err != nil {
 			return nil, err
 		}
@@ -2523,6 +2553,9 @@ func expandWorkerPoolPrivatePoolV1ConfigWorkerConfig(c *Client, f *WorkerPoolPri
 	if v := f.WorkerRelease; !dcl.IsEmptyValueIndirect(v) {
 		m["workerRelease"] = v
 	}
+	if v := f.RankedMachineSeries; !dcl.IsEmptyValueIndirect(v) {
+		m["rankedMachineSeries"] = v
+	}
 
 	return m, nil
 }
@@ -2544,6 +2577,7 @@ func flattenWorkerPoolPrivatePoolV1ConfigWorkerConfig(c *Client, i interface{}, 
 	r.DiskSizeGb = dcl.FlattenInteger(m["diskSizeGb"])
 	r.EnableNestedVirtualization = dcl.FlattenBool(m["enableNestedVirtualization"])
 	r.WorkerRelease = dcl.FlattenString(m["workerRelease"])
+	r.RankedMachineSeries = dcl.FlattenStringSlice(m["rankedMachineSeries"])
 
 	return r
 }
@@ -2896,6 +2930,9 @@ func expandWorkerPoolWorkerConfig(c *Client, f *WorkerPoolWorkerConfig, res *Wor
 	if v := f.WorkerRelease; !dcl.IsEmptyValueIndirect(v) {
 		m["workerRelease"] = v
 	}
+	if v := f.RankedMachineSeries; !dcl.IsEmptyValueIndirect(v) {
+		m["rankedMachineSeries"] = v
+	}
 
 	return m, nil
 }
@@ -2918,6 +2955,7 @@ func flattenWorkerPoolWorkerConfig(c *Client, i interface{}, res *WorkerPool) *W
 	r.EnableNestedVirtualization = dcl.FlattenBool(m["enableNestedVirtualization"])
 	r.NoExternalIP = dcl.FlattenBool(m["noExternalIp"])
 	r.WorkerRelease = dcl.FlattenString(m["workerRelease"])
+	r.RankedMachineSeries = dcl.FlattenStringSlice(m["rankedMachineSeries"])
 
 	return r
 }

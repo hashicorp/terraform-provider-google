@@ -132,6 +132,7 @@ resource "google_cloudbuild_worker_pool" "pool" {
 		disk_size_gb = 100
 		machine_type = "e2-standard-8"
 		no_external_ip = true
+		ranked_machine_series = ["MACHINE_SERIES_E", "MACHINE_SERIES_N"]
 	}
 
 	// private_service_connect feature is not supported yet. b/394920388
@@ -154,6 +155,7 @@ resource "google_cloudbuild_worker_pool" "pool" {
 		no_external_ip = false
 		enable_nested_virtualization = true
 		worker_release = "regular"
+		ranked_machine_series = ["MACHINE_SERIES_C", "MACHINE_SERIES_E"]
 	}
 
 	annotations = {
