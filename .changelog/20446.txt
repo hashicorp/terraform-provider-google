@@ -1,0 +1,3 @@
+```release-note:enhancement
+compute: promoted `maintenance_interval` in `google_compute_node_group` to GA
+```
