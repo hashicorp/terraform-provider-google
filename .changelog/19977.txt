@@ -1,0 +1,3 @@
+```release-note:bug
+container: fixed `google_container_cluster` dropping `disruption_budget` when using `recurring_maintenance_window`
+```
