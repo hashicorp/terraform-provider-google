@@ -67,7 +67,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceBasicExample(t *test
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -125,7 +125,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceExternalIapExample(t
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -178,7 +178,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceIlbRoundRobinExample
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -235,7 +235,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceExternalWeightedExam
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -294,7 +294,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceIlbRingHashExample(t
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -369,7 +369,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceBalancingModeExample
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -482,7 +482,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceConnectionTrackingEx
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -548,7 +548,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceIpAddressSelectionPo
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -610,7 +610,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceIlbCustomMetricsExam
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -697,7 +697,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceDynamicForwardingExa
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -748,7 +748,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceDynamicForwardingFor
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -801,7 +801,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceDynamicForwardingFor
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -855,7 +855,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceHaPolicyExample(t *t
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -916,7 +916,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceHaPolicyManualLeader
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -1030,7 +1030,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceTlsSettingsExample(t
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -1111,7 +1111,7 @@ func TestAccComputeRegionBackendService_regionBackendServiceIdentityExample(t *t
 		"random_suffix":               randomSuffix,
 	}
 
-	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", "2026-11-01")
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/backendServices", compute.ComputeRegionBackendServiceApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -1209,7 +1209,7 @@ func testAccCheckComputeRegionBackendServiceDestroyProducer(t *testing.T) func(s
 				Project:    billingProject,
 				RawURL:     url,
 				UserAgent:  config.UserAgent,
-				ApiVersion: "2026-11-01",
+				ApiVersion: compute.ComputeRegionBackendServiceApiVersion,
 			})
 			if err == nil {
 				return fmt.Errorf("ComputeRegionBackendService still exists at %s", url)
