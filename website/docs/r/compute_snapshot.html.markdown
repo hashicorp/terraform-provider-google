@@ -89,7 +89,6 @@ resource "google_compute_disk" "persistent" {
 
 ```hcl
 resource "google_compute_snapshot" "snapshot" {
-  provider    = google-beta
   name        = "my-snapshot"
   source_disk = google_compute_disk.persistent.id
   zone        = "us-central1-a"
@@ -101,13 +100,11 @@ resource "google_compute_snapshot" "snapshot" {
 }
 
 data "google_compute_image" "debian" {
-  provider = google-beta
   family  = "debian-13"
   project = "debian-cloud"
 }
 
 resource "google_compute_disk" "persistent" {
-  provider = google-beta
   name  = "debian-disk"
   image = data.google_compute_image.debian.self_link
   size  = 10
@@ -238,7 +235,7 @@ The following arguments are supported:
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
 * `guest_flush` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Whether to attempt an application consistent snapshot by informing the OS to prepare for the snapshot process.
 
 * `snapshot_type` -
