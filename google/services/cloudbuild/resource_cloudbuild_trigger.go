@@ -754,6 +754,18 @@ The elements are of the form "KEY=VALUE" for the environment variable "KEY" bein
 										Optional:    true,
 										Description: `Compute Engine machine type on which to run the build.`,
 									},
+									"ranked_machine_series": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Ranked list (earlier items have higher priority) of Machine Series to consider
+when provisioning Worker VMs. A concrete machine type will be selected based on
+machine availability in the given region. This field must be empty for the Build
+to be eligible to be paired with a pre-provisioned worker VM. Possible values: ["MACHINE_SERIES_E", "MACHINE_SERIES_N", "MACHINE_SERIES_C"]`,
+										Elem: &schema.Schema{
+											Type:         schema.TypeString,
+											ValidateFunc: verify.ValidateEnum([]string{"MACHINE_SERIES_E", "MACHINE_SERIES_N", "MACHINE_SERIES_C"}),
+										},
+									},
 									"requested_verify_option": {
 										Type:         schema.TypeString,
 										Optional:     true,
@@ -3256,6 +3268,8 @@ func flattenCloudBuildTriggerBuildOptions(v interface{}, d *schema.ResourceData,
 		flattenCloudBuildTriggerBuildOptionsRequestedVerifyOption(original["requestedVerifyOption"], d, config)
 	transformed["machine_type"] =
 		flattenCloudBuildTriggerBuildOptionsMachineType(original["machineType"], d, config)
+	transformed["ranked_machine_series"] =
+		flattenCloudBuildTriggerBuildOptionsRankedMachineSeries(original["rankedMachineSeries"], d, config)
 	transformed["disk_size_gb"] =
 		flattenCloudBuildTriggerBuildOptionsDiskSizeGb(original["diskSizeGb"], d, config)
 	transformed["substitution_option"] =
@@ -3287,6 +3301,10 @@ func flattenCloudBuildTriggerBuildOptionsRequestedVerifyOption(v interface{}, d 
 }
 
 func flattenCloudBuildTriggerBuildOptionsMachineType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCloudBuildTriggerBuildOptionsRankedMachineSeries(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -5297,6 +5315,13 @@ func expandCloudBuildTriggerBuildOptions(v interface{}, d tpgresource.TerraformR
 		transformed["machineType"] = transformedMachineType
 	}
 
+	transformedRankedMachineSeries, err := expandCloudBuildTriggerBuildOptionsRankedMachineSeries(original["ranked_machine_series"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRankedMachineSeries); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["rankedMachineSeries"] = transformedRankedMachineSeries
+	}
+
 	transformedDiskSizeGb, err := expandCloudBuildTriggerBuildOptionsDiskSizeGb(original["disk_size_gb"], d, config)
 	if err != nil {
 		return nil, err
@@ -5379,6 +5404,10 @@ func expandCloudBuildTriggerBuildOptionsRequestedVerifyOption(v interface{}, d t
 }
 
 func expandCloudBuildTriggerBuildOptionsMachineType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCloudBuildTriggerBuildOptionsRankedMachineSeries(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
