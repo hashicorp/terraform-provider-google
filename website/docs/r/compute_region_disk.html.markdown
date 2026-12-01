@@ -597,7 +597,7 @@ The name of the snapshot by default will be `{{disk-name}}-YYYYMMDD-HHmm`
   **Note**: This property is sensitive and will not be displayed in the plan.
 
 * `kms_key_name` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The name of the encryption key that is stored in Google Cloud KMS.
 
 * `sha256` -

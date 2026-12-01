@@ -57,6 +57,7 @@ fields:
     - api_field: sourceImageEncryptionKey.rsaEncryptedKey
     - api_field: sourceImageEncryptionKey.sha256
     - api_field: sourceImageId
+    - api_field: sourceSnapshotEncryptionKey.kmsKeyName
     - api_field: sourceSnapshotEncryptionKey.rawKey
     - api_field: sourceSnapshotEncryptionKey.sha256
     - api_field: sourceSnapshotId
