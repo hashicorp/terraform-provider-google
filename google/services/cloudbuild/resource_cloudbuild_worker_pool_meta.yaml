@@ -32,6 +32,8 @@ fields:
     field: 'worker_config.enable_nested_virtualization'
   - api_field: 'privatePoolV1Config.workerConfig.machineType'
     field: 'worker_config.machine_type'
+  - api_field: 'privatePoolV1Config.workerConfig.rankedMachineSeries'
+    field: 'worker_config.ranked_machine_series'
   - api_field: 'privatePoolV1Config.networkConfig.egressOption'
     field: 'worker_config.no_external_ip'
   - api_field: 'privatePoolV1Config.workerConfig.workerRelease'

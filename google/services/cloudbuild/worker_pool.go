@@ -156,11 +156,12 @@ func (r *WorkerPoolPrivatePoolV1Config) HashCode() string {
 }
 
 type WorkerPoolPrivatePoolV1ConfigWorkerConfig struct {
-	empty                      bool    `json:"-"`
-	MachineType                *string `json:"machineType"`
-	DiskSizeGb                 *int64  `json:"diskSizeGb"`
-	EnableNestedVirtualization *bool   `json:"enableNestedVirtualization"`
-	WorkerRelease              *string `json:"workerRelease"`
+	empty                      bool     `json:"-"`
+	MachineType                *string  `json:"machineType"`
+	DiskSizeGb                 *int64   `json:"diskSizeGb"`
+	EnableNestedVirtualization *bool    `json:"enableNestedVirtualization"`
+	WorkerRelease              *string  `json:"workerRelease"`
+	RankedMachineSeries        []string `json:"rankedMachineSeries"`
 }
 
 type jsonWorkerPoolPrivatePoolV1ConfigWorkerConfig WorkerPoolPrivatePoolV1ConfigWorkerConfig
@@ -185,6 +186,8 @@ func (r *WorkerPoolPrivatePoolV1ConfigWorkerConfig) UnmarshalJSON(data []byte) e
 		r.EnableNestedVirtualization = res.EnableNestedVirtualization
 
 		r.WorkerRelease = res.WorkerRelease
+
+		r.RankedMachineSeries = res.RankedMachineSeries
 
 	}
 	return nil
@@ -315,12 +318,13 @@ func (r *WorkerPoolPrivatePoolV1ConfigPrivateServiceConnect) HashCode() string {
 }
 
 type WorkerPoolWorkerConfig struct {
-	empty                      bool    `json:"-"`
-	MachineType                *string `json:"machineType"`
-	DiskSizeGb                 *int64  `json:"diskSizeGb"`
-	EnableNestedVirtualization *bool   `json:"enableNestedVirtualization"`
-	NoExternalIP               *bool   `json:"noExternalIP"`
-	WorkerRelease              *string `json:"workerRelease"`
+	empty                      bool     `json:"-"`
+	MachineType                *string  `json:"machineType"`
+	DiskSizeGb                 *int64   `json:"diskSizeGb"`
+	EnableNestedVirtualization *bool    `json:"enableNestedVirtualization"`
+	NoExternalIP               *bool    `json:"noExternalIP"`
+	WorkerRelease              *string  `json:"workerRelease"`
+	RankedMachineSeries        []string `json:"rankedMachineSeries"`
 }
 
 type jsonWorkerPoolWorkerConfig WorkerPoolWorkerConfig
@@ -347,6 +351,8 @@ func (r *WorkerPoolWorkerConfig) UnmarshalJSON(data []byte) error {
 		r.NoExternalIP = res.NoExternalIP
 
 		r.WorkerRelease = res.WorkerRelease
+
+		r.RankedMachineSeries = res.RankedMachineSeries
 
 	}
 	return nil
