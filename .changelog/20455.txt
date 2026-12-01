@@ -1,0 +1,3 @@
+```release-note:enhancement
+compute: added `bundled_local_ssds` field to `google_compute_machine_types` data source (ga)
+```
