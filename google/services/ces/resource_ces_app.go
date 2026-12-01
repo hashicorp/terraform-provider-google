@@ -53,6 +53,31 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+func cesAppCustomVoiceSampleVoiceInstructionDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if d == nil || new != "" || !strings.HasSuffix(k, ".voice_instruction") {
+		return false
+	}
+	prefix := strings.TrimSuffix(k, ".voice_instruction")
+	if !d.GetRawConfig().IsNull() {
+		var path cty.Path
+		for i, part := range strings.Split(prefix+".voice_instruction_mode", ".") {
+			if i == 0 {
+				path = cty.GetAttrPath(part)
+			} else if idx, err := strconv.Atoi(part); err == nil {
+				path = path.IndexInt(idx)
+			} else {
+				path = path.GetAttr(part)
+			}
+		}
+		if modeVal, diags := d.GetRawConfigAt(path); len(diags) == 0 && modeVal.IsNull() {
+			return false
+		}
+	}
+	oldMode, newMode := d.GetChange(prefix + ".voice_instruction_mode")
+	oldUri, newUri := d.GetChange(prefix + ".voice_sample_gcs_uri")
+	return oldMode == "GENERATE_INSTRUCTION" && newMode == "GENERATE_INSTRUCTION" && oldUri == newUri
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -247,10 +272,23 @@ visually.`,
 										Description: `Text for synthesizing preview audio for custom voice.`,
 									},
 									"voice_instruction": {
-										Type:     schema.TypeString,
-										Optional: true,
+										Type:             schema.TypeString,
+										Optional:         true,
+										DiffSuppressFunc: cesAppCustomVoiceSampleVoiceInstructionDiffSuppress,
 										Description: `Natural language instructions for voice style, tone, pacing, or
 pronunciation.`,
+									},
+									"voice_instruction_mode": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `Instruction mode for the voice sample. If unspecified, defaults to
+NO_INSTRUCTION.
+Possible values:
+VOICE_INSTRUCTION_MODE_UNSPECIFIED
+NO_INSTRUCTION
+GENERATE_INSTRUCTION
+CUSTOM_INSTRUCTION
+See the [API reference](https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps/reference/rest/v1/projects.locations.apps#VoiceInstructionMode) for more details.`,
 									},
 									"voice_sample_gcs_uri": {
 										Type:     schema.TypeString,
@@ -2059,11 +2097,12 @@ func flattenCESAppAudioProcessingConfigCustomVoiceSamples(v interface{}, d *sche
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"consent_audio_gcs_uri": flattenCESAppAudioProcessingConfigCustomVoiceSamplesConsentAudioGcsUri(original["consentAudioGcsUri"], d, config),
-			"name":                  flattenCESAppAudioProcessingConfigCustomVoiceSamplesName(original["name"], d, config),
-			"preview_text":          flattenCESAppAudioProcessingConfigCustomVoiceSamplesPreviewText(original["previewText"], d, config),
-			"voice_instruction":     flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstruction(original["voiceInstruction"], d, config),
-			"voice_sample_gcs_uri":  flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceSampleGcsUri(original["voiceSampleGcsUri"], d, config),
+			"consent_audio_gcs_uri":  flattenCESAppAudioProcessingConfigCustomVoiceSamplesConsentAudioGcsUri(original["consentAudioGcsUri"], d, config),
+			"name":                   flattenCESAppAudioProcessingConfigCustomVoiceSamplesName(original["name"], d, config),
+			"preview_text":           flattenCESAppAudioProcessingConfigCustomVoiceSamplesPreviewText(original["previewText"], d, config),
+			"voice_instruction":      flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstruction(original["voiceInstruction"], d, config),
+			"voice_instruction_mode": flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstructionMode(original["voiceInstructionMode"], d, config),
+			"voice_sample_gcs_uri":   flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceSampleGcsUri(original["voiceSampleGcsUri"], d, config),
 		})
 	}
 	return transformed
@@ -2081,6 +2120,10 @@ func flattenCESAppAudioProcessingConfigCustomVoiceSamplesPreviewText(v interface
 }
 
 func flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstruction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstructionMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3234,6 +3277,13 @@ func expandCESAppAudioProcessingConfigCustomVoiceSamples(v interface{}, d tpgres
 			transformed["voiceInstruction"] = transformedVoiceInstruction
 		}
 
+		transformedVoiceInstructionMode, err := expandCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstructionMode(original["voice_instruction_mode"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedVoiceInstructionMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["voiceInstructionMode"] = transformedVoiceInstructionMode
+		}
+
 		transformedVoiceSampleGcsUri, err := expandCESAppAudioProcessingConfigCustomVoiceSamplesVoiceSampleGcsUri(original["voice_sample_gcs_uri"], d, config)
 		if err != nil {
 			return nil, err
@@ -3259,6 +3309,10 @@ func expandCESAppAudioProcessingConfigCustomVoiceSamplesPreviewText(v interface{
 }
 
 func expandCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstruction(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandCESAppAudioProcessingConfigCustomVoiceSamplesVoiceInstructionMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

@@ -651,6 +651,17 @@ The following arguments are supported:
   Natural language instructions for voice style, tone, pacing, or
   pronunciation.
 
+* `voice_instruction_mode` -
+  (Optional)
+  Instruction mode for the voice sample. If unspecified, defaults to
+  NO_INSTRUCTION.
+  Possible values:
+  VOICE_INSTRUCTION_MODE_UNSPECIFIED
+  NO_INSTRUCTION
+  GENERATE_INSTRUCTION
+  CUSTOM_INSTRUCTION
+  See the [API reference](https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps/reference/rest/v1/projects.locations.apps#VoiceInstructionMode) for more details.
+
 * `voice_sample_gcs_uri` -
   (Optional)
   The Cloud Storage URI to the audio sample for voice cloning. The

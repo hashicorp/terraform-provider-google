@@ -19,6 +19,7 @@ fields:
     - api_field: audioProcessingConfig.customVoiceSamples.name
     - api_field: audioProcessingConfig.customVoiceSamples.previewText
     - api_field: audioProcessingConfig.customVoiceSamples.voiceInstruction
+    - api_field: audioProcessingConfig.customVoiceSamples.voiceInstructionMode
     - api_field: audioProcessingConfig.customVoiceSamples.voiceSampleGcsUri
     - api_field: audioProcessingConfig.inactivityTimeout
     - api_field: audioProcessingConfig.synthesizeSpeechConfigs.key

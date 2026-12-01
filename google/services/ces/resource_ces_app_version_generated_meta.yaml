@@ -76,6 +76,12 @@ fields:
     - api_field: snapshot.app.audioProcessingConfig.ambientSoundConfig.prebuiltAmbientSound
     - api_field: snapshot.app.audioProcessingConfig.ambientSoundConfig.volumeGainDb
     - api_field: snapshot.app.audioProcessingConfig.bargeInConfig.bargeInAwareness
+    - api_field: snapshot.app.audioProcessingConfig.customVoiceSamples.consentAudioGcsUri
+    - api_field: snapshot.app.audioProcessingConfig.customVoiceSamples.name
+    - api_field: snapshot.app.audioProcessingConfig.customVoiceSamples.previewText
+    - api_field: snapshot.app.audioProcessingConfig.customVoiceSamples.voiceInstruction
+    - api_field: snapshot.app.audioProcessingConfig.customVoiceSamples.voiceInstructionMode
+    - api_field: snapshot.app.audioProcessingConfig.customVoiceSamples.voiceSampleGcsUri
     - api_field: snapshot.app.audioProcessingConfig.inactivityTimeout
     - api_field: snapshot.app.audioProcessingConfig.synthesizeSpeechConfigs.key
       field: snapshot.app.audio_processing_config.synthesize_speech_configs.language_code
