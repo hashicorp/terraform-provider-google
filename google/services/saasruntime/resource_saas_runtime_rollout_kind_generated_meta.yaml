@@ -29,6 +29,8 @@ fields:
     - api_field: uid
     - api_field: unitFilter
     - api_field: unitKind
+    - api_field: unitUpdatePacing.maxConcurrentOperationsCount
+    - api_field: unitUpdatePacing.maxConcurrentOperationsPercent.value
     - api_field: updateTime
     - api_field: updateUnitKindStrategy
     - field: deletion_policy

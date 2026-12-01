@@ -120,6 +120,12 @@ The following arguments are supported:
   Unit. The filter will be applied to determine the eligible unit population.
   This filter can only reduce, but not expand the scope of the rollout.
 
+* `unit_update_pacing` -
+  (Optional)
+  Settings for controlling the pacing of rollouts i.e. the number of
+  units to be rolled out in parallel in a region.
+  Structure is [documented below](#nested_unit_update_pacing).
+
 * `update_unit_kind_strategy` -
   (Optional)
   The config for updating the unit kind. By default, the unit kind will be
@@ -148,6 +154,29 @@ The following arguments are supported:
   (Optional)
   The maximum percentage of units allowed to fail (0, 100] within a location
   without pausing the rollout.
+
+<a name="nested_unit_update_pacing"></a>The `unit_update_pacing` block supports:
+
+* `max_concurrent_operations_count` -
+  (Optional)
+  An absolute cap on concurrent units operations.
+  If both percent and count are provided, the system uses the MINIMUM
+  (most restrictive).
+
+* `max_concurrent_operations_percent` -
+  (Optional)
+  The maximum percentage of total units in the scope that can be in-flight.
+  Example: 10.5 for 10.5%.
+  If both percent and count are provided, the system uses the MINIMUM
+  (most restrictive).
+  Structure is [documented below](#nested_unit_update_pacing_max_concurrent_operations_percent).
+
+
+<a name="nested_unit_update_pacing_max_concurrent_operations_percent"></a>The `max_concurrent_operations_percent` block supports:
+
+* `value` -
+  (Required)
+  The decimal value, as a string.
 
 ## Attributes Reference
 
