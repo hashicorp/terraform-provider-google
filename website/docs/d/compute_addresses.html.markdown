@@ -95,6 +95,6 @@ exported:
 * `description` - The IP address description.
 * `prefix_length` - The prefix length of the IP range. If not present, it means the address field is a single IP address.
 * `status` - Indicates if the address is used. Possible values are: RESERVED or IN_USE.
-* `labels` - (Beta only) A map containing IP labels.
+* `labels` - A map containing IP labels.
 * `region` - The region in which the address resides.
 * `self_link` - The URI of the created resource.
