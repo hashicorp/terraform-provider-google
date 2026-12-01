@@ -1,0 +1,7 @@
+```release-note:new-resource
+`google_compute_dhcp_options_config` (beta)
+```
+
+```release-note:new-datasource
+`google_compute_dhcp_options_config` (beta)
+```
