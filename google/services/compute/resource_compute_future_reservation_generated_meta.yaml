@@ -1,0 +1,83 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_compute_future_reservation
+generation_type: mmv1
+source_file: products/compute/FutureReservation.yaml
+api_service_name: compute.googleapis.com
+api_version: v1
+api_resource_type_kind: FutureReservation
+fields:
+    - api_field: aggregateReservation.reservedResources.accelerator.acceleratorCount
+    - api_field: aggregateReservation.reservedResources.accelerator.acceleratorType
+    - api_field: aggregateReservation.vmFamily
+    - api_field: aggregateReservation.workloadType
+    - api_field: autoCreatedReservationsDeleteTime
+    - api_field: autoCreatedReservationsDuration.nanos
+    - api_field: autoCreatedReservationsDuration.seconds
+    - api_field: autoDeleteAutoCreatedReservations
+    - api_field: commitmentInfo.commitmentName
+    - api_field: commitmentInfo.commitmentPlan
+    - api_field: commitmentInfo.previousCommitmentTerms
+    - api_field: creationTimestamp
+    - api_field: description
+    - api_field: name
+    - api_field: namePrefix
+    - api_field: params.resourceManagerTags
+    - api_field: planningStatus
+    - api_field: reservationMode
+    - api_field: reservationName
+    - api_field: schedulingType
+    - api_field: selfLinkWithId
+    - api_field: shareSettings.projectMap.key
+      field: share_settings.project_map.id
+    - api_field: shareSettings.projectMap.value.projectId
+      field: share_settings.project_map.project_id
+    - api_field: shareSettings.shareType
+    - api_field: specificReservationRequired
+    - api_field: specificSkuProperties.instanceProperties.guestAccelerators.acceleratorCount
+    - api_field: specificSkuProperties.instanceProperties.guestAccelerators.acceleratorType
+    - api_field: specificSkuProperties.instanceProperties.localSsds.diskSizeGb
+    - api_field: specificSkuProperties.instanceProperties.localSsds.interface
+    - api_field: specificSkuProperties.instanceProperties.locationHint
+    - api_field: specificSkuProperties.instanceProperties.machineType
+    - api_field: specificSkuProperties.instanceProperties.minCpuPlatform
+    - api_field: specificSkuProperties.sourceInstanceTemplate
+    - api_field: specificSkuProperties.totalCount
+    - api_field: status.amendmentStatus
+    - api_field: status.autoCreatedReservations
+    - api_field: status.fulfilledCount
+    - api_field: status.lastKnownGoodState.description
+    - api_field: status.lastKnownGoodState.existingMatchingUsageInfo.count
+    - api_field: status.lastKnownGoodState.existingMatchingUsageInfo.timeStamp
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.shareSettings.projectMap.key
+      field: status.last_known_good_state.future_reservation_specs.share_settings.project_map.project
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.shareSettings.projectMap.value.projectId
+      field: status.last_known_good_state.future_reservation_specs.share_settings.project_map.project_id
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.shareSettings.shareType
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.guestAccelerators.acceleratorCount
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.guestAccelerators.acceleratorType
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.localSsds.diskSizeGb
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.localSsds.interface
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.locationHint
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.machineType
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.instanceProperties.minCpuPlatform
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.sourceInstanceTemplate
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.specificSkuProperties.totalCount
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.timeWindow.duration.nanos
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.timeWindow.duration.seconds
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.timeWindow.endTime
+    - api_field: status.lastKnownGoodState.futureReservationSpecs.timeWindow.startTime
+    - api_field: status.lastKnownGoodState.lockTime
+    - api_field: status.lastKnownGoodState.namePrefix
+    - api_field: status.lastKnownGoodState.procurementStatus
+    - api_field: status.lockTime
+    - api_field: status.procurementStatus
+    - api_field: status.specificSkuProperties.sourceInstanceTemplateId
+    - api_field: timeWindow.duration.nanos
+    - api_field: timeWindow.duration.seconds
+    - api_field: timeWindow.endTime
+    - api_field: timeWindow.startTime
+    - api_field: zone
+    - api_field: selfLink
+    - field: deletion_policy
+      provider_only: true
