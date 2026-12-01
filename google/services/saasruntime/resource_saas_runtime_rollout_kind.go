@@ -226,6 +226,42 @@ all locations defined in the associated UnitKind's Saas Locations.`,
 Unit. The filter will be applied to determine the eligible unit population.
 This filter can only reduce, but not expand the scope of the rollout.`,
 			},
+			"unit_update_pacing": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `Settings for controlling the pacing of rollouts i.e. the number of
+units to be rolled out in parallel in a region.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"max_concurrent_operations_count": {
+							Type:     schema.TypeInt,
+							Optional: true,
+							Description: `An absolute cap on concurrent units operations.
+If both percent and count are provided, the system uses the MINIMUM
+(most restrictive).`,
+						},
+						"max_concurrent_operations_percent": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `The maximum percentage of total units in the scope that can be in-flight.
+Example: 10.5 for 10.5%.
+If both percent and count are provided, the system uses the MINIMUM
+(most restrictive).`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"value": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: `The decimal value, as a string.`,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"update_unit_kind_strategy": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -335,6 +371,12 @@ func resourceSaasRuntimeRolloutKindCreate(d *schema.ResourceData, meta interface
 		return err
 	} else if v, ok := d.GetOkExists("unit_kind"); !tpgresource.IsEmptyValue(reflect.ValueOf(unitKindProp)) && (ok || !reflect.DeepEqual(v, unitKindProp)) {
 		obj["unitKind"] = unitKindProp
+	}
+	unitUpdatePacingProp, err := expandSaasRuntimeRolloutKindUnitUpdatePacing(d.Get("unit_update_pacing"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("unit_update_pacing"); !tpgresource.IsEmptyValue(reflect.ValueOf(unitUpdatePacingProp)) && (ok || !reflect.DeepEqual(v, unitUpdatePacingProp)) {
+		obj["unitUpdatePacing"] = unitUpdatePacingProp
 	}
 	updateUnitKindStrategyProp, err := expandSaasRuntimeRolloutKindUpdateUnitKindStrategy(d.Get("update_unit_kind_strategy"), d, config)
 	if err != nil {
@@ -619,6 +661,12 @@ func resourceSaasRuntimeRolloutKindUpdate(d *schema.ResourceData, meta interface
 	} else if v, ok := d.GetOkExists("unit_filter"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, unitFilterProp)) {
 		obj["unitFilter"] = unitFilterProp
 	}
+	unitUpdatePacingProp, err := expandSaasRuntimeRolloutKindUnitUpdatePacing(d.Get("unit_update_pacing"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("unit_update_pacing"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, unitUpdatePacingProp)) {
+		obj["unitUpdatePacing"] = unitUpdatePacingProp
+	}
 	updateUnitKindStrategyProp, err := expandSaasRuntimeRolloutKindUpdateUnitKindStrategy(d.Get("update_unit_kind_strategy"), d, config)
 	if err != nil {
 		return err
@@ -657,6 +705,10 @@ func resourceSaasRuntimeRolloutKindUpdate(d *schema.ResourceData, meta interface
 
 	if d.HasChange("unit_filter") {
 		updateMask = append(updateMask, "unitFilter")
+	}
+
+	if d.HasChange("unit_update_pacing") {
+		updateMask = append(updateMask, "unitUpdatePacing")
 	}
 
 	if d.HasChange("update_unit_kind_strategy") {
@@ -888,6 +940,55 @@ func flattenSaasRuntimeRolloutKindUnitKind(v interface{}, d *schema.ResourceData
 	return v
 }
 
+func flattenSaasRuntimeRolloutKindUnitUpdatePacing(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["max_concurrent_operations_count"] =
+		flattenSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsCount(original["maxConcurrentOperationsCount"], d, config)
+	transformed["max_concurrent_operations_percent"] =
+		flattenSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercent(original["maxConcurrentOperationsPercent"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["value"] =
+		flattenSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercentValue(original["value"], d, config)
+	return []interface{}{transformed}
+}
+func flattenSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercentValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenSaasRuntimeRolloutKindUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -968,6 +1069,65 @@ func expandSaasRuntimeRolloutKindUnitKind(v interface{}, d tpgresource.Terraform
 	return v, nil
 }
 
+func expandSaasRuntimeRolloutKindUnitUpdatePacing(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedMaxConcurrentOperationsCount, err := expandSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsCount(original["max_concurrent_operations_count"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxConcurrentOperationsCount); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxConcurrentOperationsCount"] = transformedMaxConcurrentOperationsCount
+	}
+
+	transformedMaxConcurrentOperationsPercent, err := expandSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercent(original["max_concurrent_operations_percent"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedMaxConcurrentOperationsPercent); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["maxConcurrentOperationsPercent"] = transformedMaxConcurrentOperationsPercent
+	}
+
+	return transformed, nil
+}
+
+func expandSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsCount(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedValue, err := expandSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercentValue(original["value"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["value"] = transformedValue
+	}
+
+	return transformed, nil
+}
+
+func expandSaasRuntimeRolloutKindUnitUpdatePacingMaxConcurrentOperationsPercentValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandSaasRuntimeRolloutKindUpdateUnitKindStrategy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1022,6 +1182,9 @@ func ResourceSaasRuntimeRolloutKindFlatten(d *schema.ResourceData, meta interfac
 		return fmt.Errorf("Error reading RolloutKind: %s", err)
 	}
 	if err = d.Set("unit_kind", flattenSaasRuntimeRolloutKindUnitKind(res["unitKind"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RolloutKind: %s", err)
+	}
+	if err = d.Set("unit_update_pacing", flattenSaasRuntimeRolloutKindUnitUpdatePacing(res["unitUpdatePacing"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RolloutKind: %s", err)
 	}
 	if err = d.Set("update_time", flattenSaasRuntimeRolloutKindUpdateTime(res["updateTime"], d, config)); err != nil {
