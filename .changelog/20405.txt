@@ -1,0 +1,3 @@
+```release-note:enhancement
+vertexai: added `online_serving_config.scaling.cpu_utilization_target` and promoted `online_storage_ttl_days` to GA in `google_vertex_ai_featurestore`
+```
