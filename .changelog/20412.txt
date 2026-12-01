@@ -1,0 +1,7 @@
+```release-note:enhancement
+ces: added `audio_processing_config.custom_voice_samples.voice_instruction_mode` field to `google_ces_app` resource
+```
+
+```release-note:enhancement
+ces: added `snapshot.app.audio_processing_config.custom_voice_samples` field to `google_ces_app_version` resource
+```

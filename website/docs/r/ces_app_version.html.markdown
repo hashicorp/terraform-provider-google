@@ -695,6 +695,11 @@ In addition to the arguments listed above, the following computed attributes are
   Configuration for how the user barge-in activities should be handled.
   Structure is [documented below](#nested_snapshot_app_audio_processing_config_barge_in_config).
 
+* `custom_voice_samples` -
+  (Output)
+  Configures custom voice samples for voice cloning.
+  Structure is [documented below](#nested_snapshot_app_audio_processing_config_custom_voice_samples).
+
 * `inactivity_timeout` -
   (Output)
   The duration of user inactivity (no speech or interaction) before the agent
@@ -750,6 +755,41 @@ In addition to the arguments listed above, the following computed attributes are
   that the user hasn't heard the full preceding agent message.
   This should not be used in scenarios where agent responses are displayed
   visually.
+
+<a name="nested_snapshot_app_audio_processing_config_custom_voice_samples"></a>The `custom_voice_samples` block contains:
+
+* `consent_audio_gcs_uri` -
+  (Output)
+  Consent audio for voice cloning.
+
+* `name` -
+  (Output)
+  The user-defined name for the custom voice sample.
+
+* `preview_text` -
+  (Output)
+  Text for synthesizing preview audio for custom voice.
+
+* `voice_instruction` -
+  (Output)
+  Natural language instructions for voice style, tone, pacing, or
+  pronunciation.
+
+* `voice_instruction_mode` -
+  (Output)
+  Instruction mode for the voice sample. If unspecified, defaults to
+  NO_INSTRUCTION.
+  Possible values:
+  VOICE_INSTRUCTION_MODE_UNSPECIFIED
+  NO_INSTRUCTION
+  GENERATE_INSTRUCTION
+  CUSTOM_INSTRUCTION
+  See the [API reference](https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps/reference/rest/v1/projects.locations.apps#VoiceInstructionMode) for more details.
+
+* `voice_sample_gcs_uri` -
+  (Output)
+  The Cloud Storage URI to the audio sample for voice cloning. The
+  audio sample should be a mono-channel, 24kHz WAV file.
 
 <a name="nested_snapshot_app_audio_processing_config_synthesize_speech_configs"></a>The `synthesize_speech_configs` block contains:
 

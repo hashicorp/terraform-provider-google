@@ -788,6 +788,54 @@ visually.`,
 														},
 													},
 												},
+												"custom_voice_samples": {
+													Type:        schema.TypeList,
+													Computed:    true,
+													Description: `Configures custom voice samples for voice cloning.`,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"consent_audio_gcs_uri": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Consent audio for voice cloning.`,
+															},
+															"name": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `The user-defined name for the custom voice sample.`,
+															},
+															"preview_text": {
+																Type:        schema.TypeString,
+																Computed:    true,
+																Description: `Text for synthesizing preview audio for custom voice.`,
+															},
+															"voice_instruction": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Description: `Natural language instructions for voice style, tone, pacing, or
+pronunciation.`,
+															},
+															"voice_instruction_mode": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Description: `Instruction mode for the voice sample. If unspecified, defaults to
+NO_INSTRUCTION.
+Possible values:
+VOICE_INSTRUCTION_MODE_UNSPECIFIED
+NO_INSTRUCTION
+GENERATE_INSTRUCTION
+CUSTOM_INSTRUCTION
+See the [API reference](https://docs.cloud.google.com/customer-engagement-ai/conversational-agents/ps/reference/rest/v1/projects.locations.apps#VoiceInstructionMode) for more details.`,
+															},
+															"voice_sample_gcs_uri": {
+																Type:     schema.TypeString,
+																Computed: true,
+																Description: `The Cloud Storage URI to the audio sample for voice cloning. The
+audio sample should be a mono-channel, 24kHz WAV file.`,
+															},
+														},
+													},
+												},
 												"inactivity_timeout": {
 													Type:     schema.TypeString,
 													Computed: true,
@@ -4613,6 +4661,8 @@ func flattenCESAppVersionSnapshotAppAudioProcessingConfig(v interface{}, d *sche
 		flattenCESAppVersionSnapshotAppAudioProcessingConfigAmbientSoundConfig(original["ambientSoundConfig"], d, config)
 	transformed["barge_in_config"] =
 		flattenCESAppVersionSnapshotAppAudioProcessingConfigBargeInConfig(original["bargeInConfig"], d, config)
+	transformed["custom_voice_samples"] =
+		flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamples(original["customVoiceSamples"], d, config)
 	transformed["inactivity_timeout"] =
 		flattenCESAppVersionSnapshotAppAudioProcessingConfigInactivityTimeout(original["inactivityTimeout"], d, config)
 	transformed["synthesize_speech_configs"] =
@@ -4662,6 +4712,54 @@ func flattenCESAppVersionSnapshotAppAudioProcessingConfigBargeInConfig(v interfa
 	return []interface{}{transformed}
 }
 func flattenCESAppVersionSnapshotAppAudioProcessingConfigBargeInConfigBargeInAwareness(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamples(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"consent_audio_gcs_uri":  flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesConsentAudioGcsUri(original["consentAudioGcsUri"], d, config),
+			"name":                   flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesName(original["name"], d, config),
+			"preview_text":           flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesPreviewText(original["previewText"], d, config),
+			"voice_instruction":      flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesVoiceInstruction(original["voiceInstruction"], d, config),
+			"voice_instruction_mode": flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesVoiceInstructionMode(original["voiceInstructionMode"], d, config),
+			"voice_sample_gcs_uri":   flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesVoiceSampleGcsUri(original["voiceSampleGcsUri"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesConsentAudioGcsUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesPreviewText(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesVoiceInstruction(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesVoiceInstructionMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenCESAppVersionSnapshotAppAudioProcessingConfigCustomVoiceSamplesVoiceSampleGcsUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
