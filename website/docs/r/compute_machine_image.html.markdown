@@ -25,12 +25,10 @@ Represents a Machine Image resource. Machine images store all the configuration,
 metadata, permissions, and data from one or more disks required to create a
 Virtual machine (VM) instance.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about MachineImage, see:
 
-* [API documentation](https://cloud.google.com/compute/docs/reference/rest/beta/machineImages)
+* [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/machineImages)
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/compute/docs/machine-images)
 
@@ -49,7 +47,6 @@ values will be stored in the raw state as plain text: `machine_image_encryption_
 
 ```hcl
 resource "google_compute_instance" "vm" {
-  provider     = google-beta
   name         = "my-vm"
   machine_type = "e2-medium"
 
@@ -65,7 +62,6 @@ resource "google_compute_instance" "vm" {
 }
 
 resource "google_compute_machine_image" "image" {
-  provider        = google-beta
   name            = "my-image"
   source_instance = google_compute_instance.vm.self_link
 }
@@ -81,7 +77,6 @@ resource "google_compute_machine_image" "image" {
 
 ```hcl
 resource "google_compute_instance" "vm" {
-  provider     = google-beta
   name         = "my-vm"
   machine_type = "e2-medium"
 
@@ -97,7 +92,6 @@ resource "google_compute_instance" "vm" {
 }
 
 resource "google_compute_machine_image" "image" {
-  provider        = google-beta
   name            = "my-image"
   source_instance = google_compute_instance.vm.self_link
   machine_image_encryption_key {
@@ -106,13 +100,11 @@ resource "google_compute_machine_image" "image" {
 }
 
 resource "google_kms_crypto_key" "crypto_key" {
-  provider = google-beta
   name     = "key"
   key_ring = google_kms_key_ring.key_ring.id
 }
 
 resource "google_kms_key_ring" "key_ring" {
-  provider = google-beta
   name     = "keyring"
   location = "us"
 }
@@ -128,23 +120,19 @@ resource "google_kms_key_ring" "key_ring" {
 
 ```hcl
 data "google_project" "project" {
-  provider = google-beta
 }
 
 resource "google_tags_tag_key" "tag_key1" {
-  provider   = google-beta
   parent     = "projects/${data.google_project.project.number}"
   short_name = "tagkey"
 }
 
 resource "google_tags_tag_value" "tag_value1" {
-  provider   = google-beta
   parent     = google_tags_tag_key.tag_key1.id
   short_name = "tagvalue"
 }
 
 resource "google_compute_instance" "vm" {
-  provider     = google-beta
   name         = "my-vm"
   machine_type = "e2-medium"
 
@@ -160,7 +148,6 @@ resource "google_compute_instance" "vm" {
 }
 
 resource "google_compute_machine_image" "image" {
-  provider        = google-beta
   name            = "my-image"
   source_instance = google_compute_instance.vm.self_link
   params {

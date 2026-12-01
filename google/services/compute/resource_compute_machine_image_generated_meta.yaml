@@ -1,0 +1,22 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_compute_machine_image
+generation_type: mmv1
+source_file: products/compute/MachineImage.yaml
+api_service_name: compute.googleapis.com
+api_version: v1
+api_resource_type_kind: MachineImage
+fields:
+    - api_field: description
+    - api_field: guestFlush
+    - api_field: machineImageEncryptionKey.kmsKeyName
+    - api_field: machineImageEncryptionKey.kmsKeyServiceAccount
+    - api_field: machineImageEncryptionKey.rawKey
+    - api_field: machineImageEncryptionKey.sha256
+    - api_field: name
+    - api_field: params.resourceManagerTags
+    - api_field: sourceInstance
+    - api_field: storageLocations
+    - api_field: selfLink
+    - field: deletion_policy
+      provider_only: true
