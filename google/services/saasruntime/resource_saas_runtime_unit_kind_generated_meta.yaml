@@ -21,6 +21,7 @@ fields:
     - api_field: defaultRelease
     - api_field: dependencies.alias
     - api_field: dependencies.unitKind
+    - api_field: durationLimits.unitOperationTimeout
     - field: effective_annotations
       provider_only: true
     - field: effective_labels

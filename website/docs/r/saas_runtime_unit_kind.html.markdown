@@ -112,6 +112,13 @@ The following arguments are supported:
   will be automatically provisioned if not found. Maximum 10.
   Structure is [documented below](#nested_dependencies).
 
+* `duration_limits` -
+  (Optional)
+  Defines the default duration limits for UnitOperations
+  created from this UnitKind. These settings provide a baseline for
+  execution time constraints.
+  Structure is [documented below](#nested_duration_limits).
+
 * `input_variable_mappings` -
   (Optional)
   List of inputVariables for this release that will either be retrieved from
@@ -211,6 +218,19 @@ The following arguments are supported:
 * `unit_kind` -
   (Required)
   The unit kind of the dependency.
+
+<a name="nested_duration_limits"></a>The `duration_limits` block supports:
+
+* `unit_operation_timeout` -
+  (Optional)
+  The maximum duration a UnitOperation is allowed to execute in the
+  RUNNING state.
+  - Minimum value: 60 seconds (1 minute)
+  - Maximum value: 604800 seconds (7 days)
+  If this field is not set, or if the provided value falls outside the
+  allowed range, the system will use a default timeout of 10800 seconds (3
+  hours).
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
 
 <a name="nested_input_variable_mappings"></a>The `input_variable_mappings` block supports:
 
