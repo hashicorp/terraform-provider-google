@@ -93,21 +93,20 @@ resource "google_vertex_ai_featurestore" "featurestore" {
 
 ```hcl
 resource "google_vertex_ai_featurestore" "featurestore" {
-  name     = "terraform_featurestore_3"
+  name   = "terraform_featurestore_3"
   labels = {
     foo = "bar"
   }
-  region   = "us-central1"
+  region = "us-central1"
   online_serving_config {
     scaling {
-      min_node_count = 2
-      max_node_count = 10
+      min_node_count         = 2
+      max_node_count         = 10
+      cpu_utilization_target = 60
     }
   }
-  encryption_spec {
-    kms_key_name = "kms-name"
-  }
-  force_destroy = true
+  online_storage_ttl_days = 30
+  force_destroy           = true
 }
 ```
 
@@ -134,7 +133,7 @@ The following arguments are supported:
   Structure is [documented below](#nested_online_serving_config).
 
 * `online_storage_ttl_days` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   TTL in days for feature values that will be stored in online serving storage. The Feature Store online storage periodically removes obsolete feature values older than onlineStorageTtlDays since the feature generation time. Note that onlineStorageTtlDays should be less than or equal to offlineStorageTtlDays for each EntityType under a featurestore. If not set, default to 4000 days
 
 * `encryption_spec` -
@@ -179,6 +178,10 @@ The following arguments are supported:
 * `max_node_count` -
   (Required)
   The maximum number of nodes to scale up to. Must be greater than minNodeCount, and less than or equal to 10 times of 'minNodeCount'.
+
+* `cpu_utilization_target` -
+  (Optional)
+  The cpu utilization that the Autoscaler should be trying to achieve. This number is on a scale from 0 (no utilization) to 100 (total utilization), and is limited between 10 and 80. When a cluster's CPU utilization exceeds the target that you have set, Bigtable immediately adds nodes to the cluster. When CPU utilization is substantially lower than the target, Bigtable removes nodes. If not set or set to 0, default to 50.
 
 <a name="nested_encryption_spec"></a>The `encryption_spec` block supports:
 

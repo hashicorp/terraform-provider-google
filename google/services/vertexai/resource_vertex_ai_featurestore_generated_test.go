@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -115,9 +116,27 @@ func TestAccVertexAIFeaturestore_vertexAiFeaturestoreScalingExample(t *testing.T
 	randomSuffix := acctest.RandString(t, 10)
 
 	context := map[string]interface{}{
-		"kms_key_name":  kms.BootstrapKMSKeyInLocation(t, "us-central1").CryptoKey.Name,
-		"name":          "tf_test_terraform_featurestore_3" + randomSuffix,
-		"random_suffix": randomSuffix,
+		"cpu_utilization_target":  nil,
+		"label_value":             "bar",
+		"name":                    "tf_test_terraform_featurestore_3" + randomSuffix,
+		"online_storage_ttl_days": nil,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cpu_utilization_target":  60,
+		"label_value":             "bar",
+		"name":                    "tf_test_terraform_featurestore_3" + randomSuffix,
+		"online_storage_ttl_days": 30,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cpu_utilization_target":  70,
+		"label_value":             "updated",
+		"name":                    "tf_test_terraform_featurestore_3" + randomSuffix,
+		"online_storage_ttl_days": 60,
+		"random_suffix":           randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -140,6 +159,46 @@ func TestAccVertexAIFeaturestore_vertexAiFeaturestoreScalingExample(t *testing.T
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccVertexAIFeaturestore_vertexAiFeaturestoreScalingExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_featurestore.featurestore", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_featurestore.featurestore",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "force_destroy", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_featurestore.featurestore",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeaturestore_vertexAiFeaturestoreScalingExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_featurestore.featurestore", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_featurestore.featurestore",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "force_destroy", "labels", "name", "region", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_featurestore.featurestore",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -147,21 +206,20 @@ func TestAccVertexAIFeaturestore_vertexAiFeaturestoreScalingExample(t *testing.T
 func testAccVertexAIFeaturestore_vertexAiFeaturestoreScalingExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_vertex_ai_featurestore" "featurestore" {
-  name     = "%{name}"
+  name   = "%{name}"
   labels = {
-    foo = "bar"
+    foo = "%{label_value}"
   }
-  region   = "us-central1"
+  region = "us-central1"
   online_serving_config {
     scaling {
-      min_node_count = 2
-      max_node_count = 10
+      min_node_count         = 2
+      max_node_count         = 10
+      cpu_utilization_target = %{cpu_utilization_target}
     }
   }
-  encryption_spec {
-    kms_key_name = "%{kms_key_name}"
-  }
-  force_destroy = true
+  online_storage_ttl_days = %{online_storage_ttl_days}
+  force_destroy           = true
 }
 `, context)
 }

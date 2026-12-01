@@ -18,8 +18,10 @@ fields:
     - field: name
       provider_only: true
     - api_field: onlineServingConfig.fixedNodeCount
+    - api_field: onlineServingConfig.scaling.cpuUtilizationTarget
     - api_field: onlineServingConfig.scaling.maxNodeCount
     - api_field: onlineServingConfig.scaling.minNodeCount
+    - api_field: onlineStorageTtlDays
     - field: region
       provider_only: true
     - field: terraform_labels
