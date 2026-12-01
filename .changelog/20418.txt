@@ -1,0 +1,23 @@
+```release-note:new-resource
+`google_compute_machine_image` (ga)
+```
+
+```release-note:new-resource
+`google_compute_machine_image_iam_binding` (ga)
+```
+
+```release-note:new-resource
+`google_compute_machine_image_iam_member` (ga)
+```
+
+```release-note:new-resource
+`google_compute_machine_image_iam_policy` (ga)
+```
+
+```release-note:new-datasource
+`google_compute_machine_image_iam_policy` (ga)
+```
+
+```release-note:new-list-resource
+`google_compute_machine_image` (ga)
+```
