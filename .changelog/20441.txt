@@ -1,0 +1,19 @@
+```release-note:enhancement
+compute: added `backend.max_in_flight_requests`, `backend.max_in_flight_requests_per_instance`, `backend.max_in_flight_requests_per_endpoint`, and `backend.traffic_duration` fields to `google_compute_backend_service` resource (ga)
+```
+
+```release-note:new-resource
+`google_compute_backend_service_iam_binding` (ga)
+```
+
+```release-note:new-resource
+`google_compute_backend_service_iam_member` (ga)
+```
+
+```release-note:new-resource
+`google_compute_backend_service_iam_policy` (ga)
+```
+
+```release-note:new-datasource
+`google_compute_backend_service_iam_policy` (ga)
+```

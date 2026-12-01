@@ -28,6 +28,12 @@ fields:
       field: backend.max_connections_per_endpoint
     - api_field: backends.maxConnectionsPerInstance
       field: backend.max_connections_per_instance
+    - api_field: backends.maxInFlightRequests
+      field: backend.max_in_flight_requests
+    - api_field: backends.maxInFlightRequestsPerEndpoint
+      field: backend.max_in_flight_requests_per_endpoint
+    - api_field: backends.maxInFlightRequestsPerInstance
+      field: backend.max_in_flight_requests_per_instance
     - api_field: backends.maxRate
       field: backend.max_rate
     - api_field: backends.maxRatePerEndpoint
@@ -38,6 +44,8 @@ fields:
       field: backend.max_utilization
     - api_field: backends.preference
       field: backend.preference
+    - api_field: backends.trafficDuration
+      field: backend.traffic_duration
     - api_field: cdnPolicy.bypassCacheOnRequestHeaders.headerName
     - api_field: cdnPolicy.cacheKeyPolicy.includeHost
     - api_field: cdnPolicy.cacheKeyPolicy.includeHttpHeaders
