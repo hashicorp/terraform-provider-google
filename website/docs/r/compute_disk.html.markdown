@@ -184,6 +184,62 @@ resource "google_compute_disk" "default" {
   physical_block_size_bytes = 4096
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=disk_source_machine_image&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Disk Source Machine Image
+
+
+```hcl
+data "google_compute_default_service_account" "default" {
+  provider = google-beta
+}
+
+resource "google_compute_instance" "vm" {
+  provider     = google-beta
+  name         = "my-vm"
+  machine_type = "e2-micro"
+  zone         = "us-central1-a"
+
+  boot_disk {
+    device_name = "my-disk-device"
+    initialize_params {
+      image = "debian-cloud/debian-13"
+    }
+  }
+
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_machine_image" "image" {
+  provider        = google-beta
+  name            = "my-machine-image"
+  source_instance = google_compute_instance.vm.self_link
+
+  machine_image_encryption_key {
+    kms_key_name = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+  }
+}
+
+resource "google_compute_disk" "default" {
+  provider                              = google-beta
+  name                                  = "my-disk"
+  zone                                  = "us-central1-a"
+  type                                  = "pd-ssd"
+  source_machine_image                  = google_compute_machine_image.image.self_link
+  source_machine_image_disk_device_name = google_compute_instance.vm.boot_disk[0].device_name
+
+  source_machine_image_encryption_key {
+    kms_key_name            = "projects/keys-project/locations/global/keyRings/key-ring/cryptoKeys/crypto-key"
+    kms_key_service_account = data.google_compute_default_service_account.default.email
+  }
+}
+```
 
 ## Argument Reference
 
@@ -237,6 +293,30 @@ The following arguments are supported:
   if the source snapshot is protected by a customer-supplied encryption
   key.
   Structure is [documented below](#nested_source_snapshot_encryption_key).
+
+* `source_machine_image` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  The source machine image used to create this disk. If the source machine image is
+  encrypted with a customer-managed encryption key, you must also specify the
+  `source_machine_image_encryption_key` block. When creating a disk from a machine image,
+  you must also specify the `source_machine_image_disk_device_name` field.
+  You can provide this as a partial or full URL to the resource. For example, the following
+  are valid values:
+  * `https://www.googleapis.com/compute/v1/projects/{project}/global/machineImages/{machineImage}`
+  * `projects/{project}/global/machineImages/{machineImage}`
+  * `global/machineImages/{machineImage}`
+
+* `source_machine_image_disk_device_name` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  The device name of the disk in the source machine image to restore from. If
+  `source_machine_image` is set, this field is required. Otherwise, setting this
+  field is not allowed.
+
+* `source_machine_image_encryption_key` -
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  The customer-managed encryption key (CMEK) of the source machine image. Required if
+  the source machine image is protected by a customer-managed encryption key.
+  Structure is [documented below](#nested_source_machine_image_encryption_key).
 
 * `source_storage_object` -
   (Optional)
@@ -533,6 +613,17 @@ The name of the snapshot by default will be `{{disk-name}}-YYYYMMDD-HHmm`
   The service account used for the encryption request for the given KMS key.
   If absent, the Compute Engine Service Agent service account is used.
 
+<a name="nested_source_machine_image_encryption_key"></a>The `source_machine_image_encryption_key` block supports:
+
+* `kms_key_name` -
+  (Optional)
+  The name of the encryption key that is stored in Google Cloud KMS.
+
+* `kms_key_service_account` -
+  (Optional)
+  The service account used for the encryption request for the given KMS key.
+  If absent, the Compute Engine Service Agent service account is used.
+
 <a name="nested_async_primary_disk"></a>The `async_primary_disk` block supports:
 
 * `disk` -
@@ -579,6 +670,15 @@ In addition to the arguments listed above, the following computed attributes are
   disk. For example, if you created the persistent disk from a snapshot
   that was later deleted and recreated under the same name, the source
   snapshot ID would identify the exact version of the snapshot that was
+  used.
+
+* `source_machine_image_id` -
+  ([Beta](../guides/provider_versions.html.markdown))
+  The ID value of the machine image used to create this disk. This value
+  identifies the exact machine image that was used to create this persistent
+  disk. For example, if you created the persistent disk from a machine image
+  that was later deleted and recreated under the same name, the source
+  machine image ID would identify the exact version of the machine image that was
   used.
 
 * `label_fingerprint` -
