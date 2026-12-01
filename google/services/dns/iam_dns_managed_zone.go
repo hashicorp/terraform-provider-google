@@ -52,6 +52,11 @@ func init() {
 		Type:        registry.SchemaTypeIAMResource,
 		Schema:      NewDNSManagedZoneIamMemberResource(),
 	}.Register()
+	registry.FrameworkListResource{
+		Name:        "google_dns_managed_zone_iam_member",
+		ProductName: "DNS",
+		Func:        NewDNSManagedZoneIamMemberListResource,
+	}.Register()
 	registry.Schema{
 		Name:        "google_dns_managed_zone_iam_policy",
 		ProductName: "DNS",
