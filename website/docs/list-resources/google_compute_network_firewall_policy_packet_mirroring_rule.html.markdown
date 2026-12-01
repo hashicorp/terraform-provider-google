@@ -30,7 +30,7 @@ For how list resources work in this provider, file layout, Terraform version req
 
 ```hcl
 list "google_compute_network_firewall_policy_packet_mirroring_rule" "all" {
-  provider = google-beta
+  provider = google
 
   config {
     firewall_policy = "..."

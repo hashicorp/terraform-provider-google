@@ -23,12 +23,10 @@ description: |-
 
 Represents a packet mirroring rule that describes one or more match conditions along with the action to be taken when traffic matches this condition (mirror or do_not_mirror).
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about NetworkFirewallPolicyPacketMirroringRule, see:
 
-* [API documentation](https://cloud.google.com/compute/docs/reference/rest/beta/networkFirewallPolicies/addPacketMirroringRule)
+* [API documentation](https://cloud.google.com/compute/docs/reference/rest/v1/networkFirewallPolicies/addPacketMirroringRule)
 
 
 ## Example Usage - Compute Network Firewall Policy Packet Mirroring Rule
@@ -36,24 +34,20 @@ To get more information about NetworkFirewallPolicyPacketMirroringRule, see:
 
 ```hcl
 data "google_project" "project" {
-  provider = google-beta
 }
 
 resource "google_compute_network" "default" {
-  provider                = google-beta
   name                    = "fw-network"
   auto_create_subnetworks = false
 }
 
 resource "google_compute_network_firewall_policy" "basic_network_firewall_policy" {
-  provider    = google-beta
   name        = "fw-policy"
   description = "Sample global network firewall policy"
   project     = "my-project-name"
 }
 
 resource "google_compute_network_firewall_policy_packet_mirroring_rule" "primary" {
-  provider                = google-beta
   action                  = "mirror"
   description             = "This is a simple packet mirroring rule description"
   direction               = "INGRESS"
@@ -76,21 +70,18 @@ resource "google_compute_network_firewall_policy_packet_mirroring_rule" "primary
 }
 
 resource "google_network_security_mirroring_deployment_group" "default" {
-  provider                      = google-beta
   mirroring_deployment_group_id = "deployment-group"
   location                      = "global"
   network                       = google_compute_network.default.id
 }
 
 resource "google_network_security_mirroring_endpoint_group" "default" {
-  provider                      = google-beta
   mirroring_endpoint_group_id   = "endpoint-group"
   location                      = "global"
   mirroring_deployment_group    = google_network_security_mirroring_deployment_group.default.id
 }
 
 resource "google_network_security_security_profile" "default" {
-  provider    = google-beta
   name        = "sec-profile"
   parent      = "organizations/123456789"
   description = "my description"
@@ -102,7 +93,6 @@ resource "google_network_security_security_profile" "default" {
 }
 
 resource "google_network_security_security_profile_group" "security_profile_group_1" {
-  provider                 = google-beta
   name                     = "sec-profile-group"
   parent                   = "organizations/123456789"
   description              = "my description"
@@ -110,7 +100,6 @@ resource "google_network_security_security_profile_group" "security_profile_grou
 }
 
 resource "google_tags_tag_key" "secure_tag_key_1" {
-  provider    = google-beta
   description = "Test tag key description"
   parent      = "organizations/123456789"
   purpose     = "GCE_FIREWALL"
@@ -121,7 +110,6 @@ resource "google_tags_tag_key" "secure_tag_key_1" {
 }
 
 resource "google_tags_tag_value" "secure_tag_value_1" {
-  provider    = google-beta
   description = "Test tag value description."
   parent      = google_tags_tag_key.secure_tag_key_1.id
   short_name  = "tag-value"
