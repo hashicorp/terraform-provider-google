@@ -49,6 +49,7 @@ resource "google_dataplex_entry_group" "test_entry_group_full" {
   labels = { "tag": "test-tf" }
   display_name = "terraform entry group"
   description = "entry group created by Terraform"
+  type = "context-set"
 }
 ```
 
@@ -72,6 +73,12 @@ The following arguments are supported:
 
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `type` -
+  (Optional)
+  The type of this EntryGroup. The default value is an empty string.
+  Recognized values include:
+  * `context-set`: EntryGroup containing context set data assets.
 
 * `location` -
   (Optional)
