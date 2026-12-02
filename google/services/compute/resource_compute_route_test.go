@@ -43,6 +43,11 @@ func TestAccComputeRoute_defaultInternetGateway(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			{
+				ResourceName:      "google_compute_route.foobar_partial",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 		},
 	})
 }
@@ -129,7 +134,15 @@ resource "google_compute_route" "foobar" {
   next_hop_gateway = "default-internet-gateway"
   priority         = 100
 }
-`, suffix)
+
+resource "google_compute_route" "foobar_partial" {
+  name             = "tf-test-route-partial-%s"
+  dest_range       = "0.0.0.0/0"
+  network          = "global/networks/default"
+  next_hop_gateway = "global/gateways/default-internet-gateway"
+  priority         = 100
+}
+`, suffix, suffix)
 }
 
 func testAccComputeRoute_hopInstance(instanceName, zone, suffix string) string {

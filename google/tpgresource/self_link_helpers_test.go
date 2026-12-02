@@ -73,6 +73,81 @@ func TestCompareSelfLinkOrResourceName(t *testing.T) {
 			New:    "https://www.googleapis.com/compute/beta/projects/another-project/global/networks/a-network",
 			Expect: false,
 		},
+		"partial path without project (global), same": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/global/machineImages/a-image",
+			New:    "global/machineImages/a-image",
+			Expect: true,
+		},
+		"partial path without project (global), beta old, same": {
+			Old:    "https://www.googleapis.com/compute/beta/projects/your-project/global/machineImages/a-image",
+			New:    "global/machineImages/a-image",
+			Expect: true,
+		},
+		"partial path without project (global), alternate universe old, same": {
+			Old:    "https://compute.example.com/compute/v1/projects/your-project/global/machineImages/a-image",
+			New:    "global/machineImages/a-image",
+			Expect: true,
+		},
+		"partial path without project (global), different name": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/global/machineImages/a-image",
+			New:    "global/machineImages/another-image",
+			Expect: false,
+		},
+		"partial path without project (global), different collection": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/global/snapshots/a-image",
+			New:    "global/machineImages/a-image",
+			Expect: false,
+		},
+		"partial path without project (zonal), same": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/zones/us-central1-a/instantSnapshots/a-snap",
+			New:    "zones/us-central1-a/instantSnapshots/a-snap",
+			Expect: true,
+		},
+		"partial path without project (zonal), different zone": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/zones/us-central1-a/instantSnapshots/a-snap",
+			New:    "zones/us-central1-b/instantSnapshots/a-snap",
+			Expect: false,
+		},
+		"partial path without project (regional), same": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/regions/us-central1/disks/a-disk",
+			New:    "regions/us-central1/disks/a-disk",
+			Expect: true,
+		},
+		"partial path without project (regional), different region": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/regions/us-central1/disks/a-disk",
+			New:    "regions/us-east1/disks/a-disk",
+			Expect: false,
+		},
+		"partial path without project (locations), same": {
+			Old:    "https://container.googleapis.com/v1/projects/your-project/locations/us-central1/clusters/a-cluster",
+			New:    "locations/us-central1/clusters/a-cluster",
+			Expect: true,
+		},
+		"partial path missing scope segment": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/global/networks/a-network",
+			New:    "networks/a-network",
+			Expect: false,
+		},
+		"partial path with extra trailing segment": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/global/machineImages/a-image",
+			New:    "global/machineImages/a-image/extra",
+			Expect: false,
+		},
+		"empty new value": {
+			Old:    "https://www.googleapis.com/compute/v1/projects/your-project/global/machineImages/a-image",
+			New:    "",
+			Expect: false,
+		},
+		"empty old value with partial path": {
+			Old:    "",
+			New:    "global/machineImages/a-image",
+			Expect: false,
+		},
+		"malformed old link with empty project": {
+			Old:    "https://www.googleapis.com/compute/v1/projects//global/machineImages/a-image",
+			New:    "global/machineImages/a-image",
+			Expect: false,
+		},
 	}
 
 	for tn, tc := range cases {

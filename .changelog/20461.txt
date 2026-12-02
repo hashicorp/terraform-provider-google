@@ -1,0 +1,3 @@
+```release-note:bug
+compute: fixed perpetual diffs when using project-less partial URLs (such as `global/...`, `regions/...`, or `zones/...`) on many GCE fields
+```

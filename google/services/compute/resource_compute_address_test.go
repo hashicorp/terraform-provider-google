@@ -780,7 +780,7 @@ resource "google_compute_address" "internal_with_subnet" {
 // default subnetwork uses.
 resource "google_compute_address" "internal_with_subnet_and_address" {
   name         = "tf-test-address-internal-with-subnet-and-address-%s"
-  subnetwork   = google_compute_subnetwork.foo.self_link
+  subnetwork   = "regions/${google_compute_subnetwork.foo.region}/subnetworks/${google_compute_subnetwork.foo.name}"
   address_type = "INTERNAL"
   address      = "10.0.42.42"
   region       = "us-east1"
