@@ -138,6 +138,18 @@ func TestAccDesignCenterApplication_designcenterApplicationFullExample(t *testin
 		"random_suffix":                     randomSuffix,
 	}
 
+	context_2 := map[string]interface{}{
+		"application_id":                    "tf-test-example-full-application" + randomSuffix,
+		"application_template_revision_uri": BootstrapDesignCenterConnectedApplicationTemplateRevisionURI(t),
+		"connection":                        BootstrapDesignCenterConnectedConnectionURI(t),
+		"destination_component":             BootstrapDesignCenterConnectedDestinationComponentURI(t),
+		"project":                           BootstrapDesignCenterProject(t),
+		"service_account":                   BootstrapDesignCenterApplicationServiceAccount(t),
+		"source_component":                  BootstrapDesignCenterConnectedSourceComponentURI(t),
+		"space":                             BootstrapDesignCenterSpace(t),
+		"random_suffix":                     randomSuffix,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -178,6 +190,26 @@ func TestAccDesignCenterApplication_designcenterApplicationFullExample(t *testin
 				ExpectNonEmptyPlan: true,
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
+			{
+				Config: testAccDesignCenterApplication_designcenterApplicationUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_design_center_application.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_design_center_application.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"application_id", "location", "space"},
+			},
+			{
+				ResourceName:       "google_design_center_application.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
 		},
 	})
 }
@@ -185,15 +217,16 @@ func TestAccDesignCenterApplication_designcenterApplicationFullExample(t *testin
 func testAccDesignCenterApplication_designcenterApplicationFullExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_design_center_application" "example" {
-  project            = "%{project}"
-  location           = "us-central1"
-  space              = "%{space}"
-  application_id     = "%{application_id}"
-  display_name       = "Example Application"
-  description        = "Managed by Terraform"
-  deployment_region  = "us-central1"
-  deployment_project = "%{project}"
-  service_account    = "%{service_account}"
+  project                   = "%{project}"
+  location                  = "us-central1"
+  space                     = "%{space}"
+  application_id            = "%{application_id}"
+  display_name              = "Example Application"
+  description               = "Managed by Terraform"
+  deployment_region         = "us-central1"
+  deployment_project        = "%{project}"
+  service_account           = "%{service_account}"
+  import_existing_resources = true
 
   source {
     application_template_revision = "%{application_template_revision_uri}"
@@ -201,6 +234,10 @@ resource "google_design_center_application" "example" {
 
   scope {
     type = "REGIONAL"
+  }
+
+  iac_engine_config {
+    version_constraint = "1.5.7"
   }
 
   app_parameters {
@@ -220,16 +257,28 @@ resource "google_design_center_application" "example" {
     developer_owners {
       display_name = "Example Developer"
       email        = "developer@example.com"
+
+      channel {
+        uri = "https://example.com/channels/dev"
+      }
     }
 
     operator_owners {
       display_name = "Example Operator"
       email        = "operator@example.com"
+
+      channel {
+        uri = "https://example.com/channels/ops"
+      }
     }
 
     business_owners {
       display_name = "Example Business Owner"
       email        = "business@example.com"
+
+      channel {
+        uri = "https://example.com/channels/biz"
+      }
     }
   }
 
@@ -248,15 +297,16 @@ resource "google_design_center_application" "example" {
 func testAccDesignCenterApplication_designcenterApplicationUpdateExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 resource "google_design_center_application" "example" {
-  project            = "%{project}"
-  location           = "us-central1"
-  space              = "%{space}"
-  application_id     = "%{application_id}"
-  display_name       = "Updated Example Application"
-  description        = "Updated Managed by Terraform"
-  deployment_region  = "us-central1"
-  deployment_project = "%{project}"
-  service_account    = "%{service_account}"
+  project                   = "%{project}"
+  location                  = "us-central1"
+  space                     = "%{space}"
+  application_id            = "%{application_id}"
+  display_name              = "Updated Example Application"
+  description               = "Updated Managed by Terraform"
+  deployment_region         = "us-central1"
+  deployment_project        = "%{project}"
+  service_account           = "%{service_account}"
+  import_existing_resources = true
 
   source {
     application_template_revision = "%{application_template_revision_uri}"
@@ -264,6 +314,11 @@ resource "google_design_center_application" "example" {
 
   scope {
     type = "REGIONAL"
+  }
+
+  iac_engine_config {
+    engine             = "TERRAFORM"
+    version_constraint = "1.6.6"
   }
 
   app_parameters {
@@ -288,6 +343,168 @@ resource "google_design_center_application" "example" {
     developer_owners {
       display_name = "Updated Example Developer"
       email        = "updated-developer@example.com"
+
+      channel {
+        uri = "https://example.com/channels/dev-updated"
+      }
+    }
+
+    operator_owners {
+      display_name = "Updated Example Operator"
+      email        = "updated-operator@example.com"
+
+      channel {
+        uri = "https://example.com/channels/ops-updated"
+      }
+    }
+
+    business_owners {
+      display_name = "Updated Example Business Owner"
+      email        = "updated-business@example.com"
+
+      channel {
+        uri = "https://example.com/channels/biz-updated"
+      }
+    }
+  }
+
+  deployment_target {
+    gke_deployment_target {
+      cluster_self_link                   = "projects/%{project}/locations/us-central1/clusters/example-cluster"
+      namespace                           = "example-namespace"
+      kubernetes_service_account          = "default"
+      kubernetes_service_account_creation = true
+    }
+  }
+
+  component_parameters {
+    component = "%{source_component}"
+
+    parameters {
+      key   = "service_name"
+      value = jsonencode("example-service")
+    }
+
+    parameters {
+      key   = "project_id"
+      value = jsonencode("%{project}")
+    }
+
+    parameters {
+      key   = "location"
+      value = jsonencode("us-central1")
+    }
+  }
+
+  component_parameters {
+    component = "%{destination_component}"
+
+    parameters {
+      key   = "project_id"
+      value = jsonencode("%{project}")
+    }
+
+    parameters {
+      key   = "region"
+      value = jsonencode("us-central1")
+    }
+  }
+
+  connection_configs {
+    connection_uri = "%{connection}"
+
+    source_component_parameters {
+      key   = "service_account_project_roles"
+      value = jsonencode(["roles/cloudsql.client"])
+    }
+
+    destination_component_parameters {
+      key = "iam_users"
+      value = jsonencode([
+        {
+          id    = "example-sa"
+          email = "example-sa@%{project}.iam.gserviceaccount.com"
+          type  = "CLOUD_IAM_SERVICE_ACCOUNT"
+        },
+      ])
+    }
+  }
+
+  composite_application_parameters {
+    service_account_map = {
+      "%{source_component}" = "%{service_account}"
+    }
+  }
+
+  roles_apis_config {
+    project_id = "%{project}"
+
+    roles {
+      role = "roles/viewer"
+    }
+
+    apis {
+      api = "logging.googleapis.com"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDesignCenterApplication_designcenterApplicationUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_design_center_application" "example" {
+  project                   = "%{project}"
+  location                  = "us-central1"
+  space                     = "%{space}"
+  application_id            = "%{application_id}"
+  display_name              = "Updated Example Application"
+  description               = "Updated Managed by Terraform"
+  deployment_region         = "us-central1"
+  deployment_project        = "%{project}"
+  service_account           = "%{service_account}"
+  import_existing_resources = true
+
+  source {
+    application_template_revision = "%{application_template_revision_uri}"
+  }
+
+  scope {
+    type = "REGIONAL"
+  }
+
+  app_parameters {
+    key   = "project_id"
+    value = jsonencode("%{project}")
+  }
+
+  app_parameters {
+    key   = "location"
+    value = jsonencode("us-central1")
+  }
+
+  attributes {
+    criticality {
+      type = "LOW"
+    }
+
+    environment {
+      type = "DEVELOPMENT"
+    }
+
+    developer_owners {
+      display_name = "Updated Example Developer"
+      email        = "updated-developer@example.com"
+    }
+
+    operator_owners {
+      display_name = "Updated Example Operator"
+      email        = "updated-operator@example.com"
+    }
+
+    business_owners {
+      display_name = "Updated Example Business Owner"
+      email        = "updated-business@example.com"
     }
   }
 

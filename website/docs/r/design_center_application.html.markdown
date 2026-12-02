@@ -110,6 +110,10 @@ The following arguments are supported:
   Attributes of the App Hub application.
   Structure is [documented below](#nested_attributes).
 
+* `import_existing_resources` -
+  (Optional)
+  Whether to import existing resources into the application.
+
 * `deployment_region` -
   (Optional)
   Deployment region.
@@ -141,6 +145,13 @@ The following arguments are supported:
   including IAM roles and APIs. When unset, the API fills in the roles and
   APIs that the deployment needs.
   Structure is [documented below](#nested_roles_apis_config).
+
+* `iac_engine_config` -
+  (Optional)
+  Configuration of the Infrastructure as Code (IaC) engine, such as
+  Terraform, and the engine version used to actuate IaC. Overrides the IaC
+  engine configuration of the application template.
+  Structure is [documented below](#nested_iac_engine_config).
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -255,6 +266,18 @@ The following arguments are supported:
   (Required)
   Email address of the contact.
 
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_attributes_developer_owners_channel).
+
+
+<a name="nested_attributes_developer_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
 <a name="nested_attributes_operator_owners"></a>The `operator_owners` block supports:
 
 * `display_name` -
@@ -265,6 +288,18 @@ The following arguments are supported:
   (Required)
   Email address of the contact.
 
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_attributes_operator_owners_channel).
+
+
+<a name="nested_attributes_operator_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
+
 <a name="nested_attributes_business_owners"></a>The `business_owners` block supports:
 
 * `display_name` -
@@ -274,6 +309,18 @@ The following arguments are supported:
 * `email` -
   (Required)
   Email address of the contact.
+
+* `channel` -
+  (Optional)
+  Communication channel of the contacts.
+  Structure is [documented below](#nested_attributes_business_owners_channel).
+
+
+<a name="nested_attributes_business_owners_channel"></a>The `channel` block supports:
+
+* `uri` -
+  (Required)
+  URI of the channel.
 
 <a name="nested_connection_configs"></a>The `connection_configs` block supports:
 
@@ -395,6 +442,18 @@ The following arguments are supported:
   (Output)
   Whether Application Design Center added the API.
 
+<a name="nested_iac_engine_config"></a>The `iac_engine_config` block supports:
+
+* `engine` -
+  (Optional)
+  The IaC engine. Defaults to `TERRAFORM` if `version_constraint` is
+  set. Possible values include `TERRAFORM` and `OPENTOFU`.
+
+* `version_constraint` -
+  (Optional)
+  The version of the IaC engine, for example `1.5.7`. Only exact
+  Major.Minor.Patch versions are supported.
+
 ## Attributes Reference
 
 In addition to the arguments listed above, the following computed attributes are exported:
@@ -406,6 +465,10 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `state` -
   State of the application.
+
+* `type` -
+  The type of the application. Possible values include `TERRAFORM_APP` and
+  `HELM_APP`.
 
 * `deployment_metadata` -
   Deployment metadata of the application.

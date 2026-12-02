@@ -233,6 +233,21 @@ fills these in from the application template.`,
 										Required:    true,
 										Description: `Email address of the contact.`,
 									},
+									"channel": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Communication channel of the contacts.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"uri": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `URI of the channel.`,
+												},
+											},
+										},
+									},
 									"display_name": {
 										Type:        schema.TypeString,
 										Optional:    true,
@@ -268,6 +283,21 @@ fills these in from the application template.`,
 										Required:    true,
 										Description: `Email address of the contact.`,
 									},
+									"channel": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Communication channel of the contacts.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"uri": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `URI of the channel.`,
+												},
+											},
+										},
+									},
 									"display_name": {
 										Type:        schema.TypeString,
 										Optional:    true,
@@ -302,6 +332,21 @@ fills these in from the application template.`,
 										Type:        schema.TypeString,
 										Required:    true,
 										Description: `Email address of the contact.`,
+									},
+									"channel": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `Communication channel of the contacts.`,
+										MaxItems:    1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"uri": {
+													Type:        schema.TypeString,
+													Required:    true,
+													Description: `URI of the channel.`,
+												},
+											},
+										},
 									},
 									"display_name": {
 										Type:        schema.TypeString,
@@ -507,6 +552,37 @@ service account must already exist in the namespace.`,
 				Optional:    true,
 				Description: `Display name.`,
 			},
+			"iac_engine_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `Configuration of the Infrastructure as Code (IaC) engine, such as
+Terraform, and the engine version used to actuate IaC. Overrides the IaC
+engine configuration of the application template.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"engine": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Optional: true,
+							Description: `The IaC engine. Defaults to 'TERRAFORM' if 'version_constraint' is
+set. Possible values include 'TERRAFORM' and 'OPENTOFU'.`,
+						},
+						"version_constraint": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Description: `The version of the IaC engine, for example '1.5.7'. Only exact
+Major.Minor.Patch versions are supported.`,
+						},
+					},
+				},
+			},
+			"import_existing_resources": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				ForceNew:    true,
+				Description: `Whether to import existing resources into the application.`,
+			},
 			"roles_apis_config": {
 				Type:     schema.TypeList,
 				Computed: true,
@@ -682,6 +758,12 @@ non-internal errors that occurred before the deployment started.`,
 				Computed:    true,
 				Description: `State of the application.`,
 			},
+			"type": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `The type of the application. Possible values include 'TERRAFORM_APP' and
+'HELM_APP'.`,
+			},
 			"update_time": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -766,6 +848,12 @@ func resourceDesignCenterApplicationCreate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("attributes"); !tpgresource.IsEmptyValue(reflect.ValueOf(attributesProp)) && (ok || !reflect.DeepEqual(v, attributesProp)) {
 		obj["attributes"] = attributesProp
 	}
+	importExistingResourcesProp, err := expandDesignCenterApplicationImportExistingResources(d.Get("import_existing_resources"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("import_existing_resources"); !tpgresource.IsEmptyValue(reflect.ValueOf(importExistingResourcesProp)) && (ok || !reflect.DeepEqual(v, importExistingResourcesProp)) {
+		obj["importExistingResources"] = importExistingResourcesProp
+	}
 	deploymentRegionProp, err := expandDesignCenterApplicationDeploymentRegion(d.Get("deployment_region"), d, config)
 	if err != nil {
 		return err
@@ -801,6 +889,12 @@ func resourceDesignCenterApplicationCreate(d *schema.ResourceData, meta interfac
 		return err
 	} else if v, ok := d.GetOkExists("roles_apis_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(rolesApisConfigProp)) && (ok || !reflect.DeepEqual(v, rolesApisConfigProp)) {
 		obj["rolesApisConfig"] = rolesApisConfigProp
+	}
+	iacEngineConfigProp, err := expandDesignCenterApplicationIacEngineConfig(d.Get("iac_engine_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("iac_engine_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(iacEngineConfigProp)) && (ok || !reflect.DeepEqual(v, iacEngineConfigProp)) {
+		obj["iacEngineConfig"] = iacEngineConfigProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/spaces/{{space}}/applications?applicationId={{application_id}}")
@@ -1090,6 +1184,12 @@ func resourceDesignCenterApplicationUpdate(d *schema.ResourceData, meta interfac
 	} else if v, ok := d.GetOkExists("roles_apis_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, rolesApisConfigProp)) {
 		obj["rolesApisConfig"] = rolesApisConfigProp
 	}
+	iacEngineConfigProp, err := expandDesignCenterApplicationIacEngineConfig(d.Get("iac_engine_config"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("iac_engine_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, iacEngineConfigProp)) {
+		obj["iacEngineConfig"] = iacEngineConfigProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/locations/{{location}}/spaces/{{space}}/applications/{{application_id}}")
 	if err != nil {
@@ -1142,6 +1242,10 @@ func resourceDesignCenterApplicationUpdate(d *schema.ResourceData, meta interfac
 
 	if d.HasChange("roles_apis_config") {
 		updateMask = append(updateMask, "rolesApisConfig")
+	}
+
+	if d.HasChange("iac_engine_config") {
+		updateMask = append(updateMask, "iacEngineConfig")
 	}
 	// updateMask is a URL parameter but not present in the schema, so ReplaceVars
 	// won't set it
@@ -1477,6 +1581,7 @@ func flattenDesignCenterApplicationAttributesDeveloperOwners(v interface{}, d *s
 		transformed = append(transformed, map[string]interface{}{
 			"display_name": flattenDesignCenterApplicationAttributesDeveloperOwnersDisplayName(original["displayName"], d, config),
 			"email":        flattenDesignCenterApplicationAttributesDeveloperOwnersEmail(original["email"], d, config),
+			"channel":      flattenDesignCenterApplicationAttributesDeveloperOwnersChannel(original["channel"], d, config),
 		})
 	}
 	return transformed
@@ -1486,6 +1591,23 @@ func flattenDesignCenterApplicationAttributesDeveloperOwnersDisplayName(v interf
 }
 
 func flattenDesignCenterApplicationAttributesDeveloperOwnersEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationAttributesDeveloperOwnersChannel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenDesignCenterApplicationAttributesDeveloperOwnersChannelUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDesignCenterApplicationAttributesDeveloperOwnersChannelUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1505,6 +1627,7 @@ func flattenDesignCenterApplicationAttributesOperatorOwners(v interface{}, d *sc
 		transformed = append(transformed, map[string]interface{}{
 			"display_name": flattenDesignCenterApplicationAttributesOperatorOwnersDisplayName(original["displayName"], d, config),
 			"email":        flattenDesignCenterApplicationAttributesOperatorOwnersEmail(original["email"], d, config),
+			"channel":      flattenDesignCenterApplicationAttributesOperatorOwnersChannel(original["channel"], d, config),
 		})
 	}
 	return transformed
@@ -1514,6 +1637,23 @@ func flattenDesignCenterApplicationAttributesOperatorOwnersDisplayName(v interfa
 }
 
 func flattenDesignCenterApplicationAttributesOperatorOwnersEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationAttributesOperatorOwnersChannel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenDesignCenterApplicationAttributesOperatorOwnersChannelUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDesignCenterApplicationAttributesOperatorOwnersChannelUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1533,6 +1673,7 @@ func flattenDesignCenterApplicationAttributesBusinessOwners(v interface{}, d *sc
 		transformed = append(transformed, map[string]interface{}{
 			"display_name": flattenDesignCenterApplicationAttributesBusinessOwnersDisplayName(original["displayName"], d, config),
 			"email":        flattenDesignCenterApplicationAttributesBusinessOwnersEmail(original["email"], d, config),
+			"channel":      flattenDesignCenterApplicationAttributesBusinessOwnersChannel(original["channel"], d, config),
 		})
 	}
 	return transformed
@@ -1542,6 +1683,27 @@ func flattenDesignCenterApplicationAttributesBusinessOwnersDisplayName(v interfa
 }
 
 func flattenDesignCenterApplicationAttributesBusinessOwnersEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationAttributesBusinessOwnersChannel(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["uri"] =
+		flattenDesignCenterApplicationAttributesBusinessOwnersChannelUri(original["uri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDesignCenterApplicationAttributesBusinessOwnersChannelUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationImportExistingResources(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1794,11 +1956,38 @@ func flattenDesignCenterApplicationRolesApisConfigApisSystemProvided(v interface
 	return v
 }
 
+func flattenDesignCenterApplicationIacEngineConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["engine"] =
+		flattenDesignCenterApplicationIacEngineConfigEngine(original["engine"], d, config)
+	transformed["version_constraint"] =
+		flattenDesignCenterApplicationIacEngineConfigVersionConstraint(original["versionConstraint"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDesignCenterApplicationIacEngineConfigEngine(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationIacEngineConfigVersionConstraint(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDesignCenterApplicationName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
 func flattenDesignCenterApplicationState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDesignCenterApplicationType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2296,6 +2485,13 @@ func expandDesignCenterApplicationAttributesDeveloperOwners(v interface{}, d tpg
 			transformed["email"] = transformedEmail
 		}
 
+		transformedChannel, err := expandDesignCenterApplicationAttributesDeveloperOwnersChannel(original["channel"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedChannel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["channel"] = transformedChannel
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2306,6 +2502,32 @@ func expandDesignCenterApplicationAttributesDeveloperOwnersDisplayName(v interfa
 }
 
 func expandDesignCenterApplicationAttributesDeveloperOwnersEmail(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationAttributesDeveloperOwnersChannel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandDesignCenterApplicationAttributesDeveloperOwnersChannelUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandDesignCenterApplicationAttributesDeveloperOwnersChannelUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2336,6 +2558,13 @@ func expandDesignCenterApplicationAttributesOperatorOwners(v interface{}, d tpgr
 			transformed["email"] = transformedEmail
 		}
 
+		transformedChannel, err := expandDesignCenterApplicationAttributesOperatorOwnersChannel(original["channel"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedChannel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["channel"] = transformedChannel
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2346,6 +2575,32 @@ func expandDesignCenterApplicationAttributesOperatorOwnersDisplayName(v interfac
 }
 
 func expandDesignCenterApplicationAttributesOperatorOwnersEmail(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationAttributesOperatorOwnersChannel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandDesignCenterApplicationAttributesOperatorOwnersChannelUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandDesignCenterApplicationAttributesOperatorOwnersChannelUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2376,6 +2631,13 @@ func expandDesignCenterApplicationAttributesBusinessOwners(v interface{}, d tpgr
 			transformed["email"] = transformedEmail
 		}
 
+		transformedChannel, err := expandDesignCenterApplicationAttributesBusinessOwnersChannel(original["channel"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedChannel); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["channel"] = transformedChannel
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2386,6 +2648,36 @@ func expandDesignCenterApplicationAttributesBusinessOwnersDisplayName(v interfac
 }
 
 func expandDesignCenterApplicationAttributesBusinessOwnersEmail(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationAttributesBusinessOwnersChannel(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedUri, err := expandDesignCenterApplicationAttributesBusinessOwnersChannelUri(original["uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["uri"] = transformedUri
+	}
+
+	return transformed, nil
+}
+
+func expandDesignCenterApplicationAttributesBusinessOwnersChannelUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationImportExistingResources(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2773,6 +3065,43 @@ func expandDesignCenterApplicationRolesApisConfigApisSystemProvided(v interface{
 	return v, nil
 }
 
+func expandDesignCenterApplicationIacEngineConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedEngine, err := expandDesignCenterApplicationIacEngineConfigEngine(original["engine"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEngine); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["engine"] = transformedEngine
+	}
+
+	transformedVersionConstraint, err := expandDesignCenterApplicationIacEngineConfigVersionConstraint(original["version_constraint"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedVersionConstraint); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["versionConstraint"] = transformedVersionConstraint
+	}
+
+	return transformed, nil
+}
+
+func expandDesignCenterApplicationIacEngineConfigEngine(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDesignCenterApplicationIacEngineConfigVersionConstraint(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceDesignCenterApplicationFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, project string, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -2800,6 +3129,9 @@ func ResourceDesignCenterApplicationFlatten(d *schema.ResourceData, meta interfa
 	if err = d.Set("attributes", flattenDesignCenterApplicationAttributes(res["attributes"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
+	if err = d.Set("import_existing_resources", flattenDesignCenterApplicationImportExistingResources(res["importExistingResources"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Application: %s", err)
+	}
 	if err = d.Set("deployment_region", flattenDesignCenterApplicationDeploymentRegion(res["deploymentRegion"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
@@ -2818,10 +3150,16 @@ func ResourceDesignCenterApplicationFlatten(d *schema.ResourceData, meta interfa
 	if err = d.Set("roles_apis_config", flattenDesignCenterApplicationRolesApisConfig(res["rolesApisConfig"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
+	if err = d.Set("iac_engine_config", flattenDesignCenterApplicationIacEngineConfig(res["iacEngineConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Application: %s", err)
+	}
 	if err = d.Set("name", flattenDesignCenterApplicationName(res["name"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
 	if err = d.Set("state", flattenDesignCenterApplicationState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Application: %s", err)
+	}
+	if err = d.Set("type", flattenDesignCenterApplicationType(res["type"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Application: %s", err)
 	}
 	if err = d.Set("deployment_metadata", flattenDesignCenterApplicationDeploymentMetadata(res["deploymentMetadata"], d, config)); err != nil {
