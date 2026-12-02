@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -130,6 +131,118 @@ resource "google_vertex_ai_featurestore_entitytype" "entity" {
       anomaly_detection_baseline = "PREVIOUS_IMPORT_FEATURES_STATS"
     }
   }
+}
+`, context)
+}
+
+func TestAccVertexAIFeaturestoreEntitytype_vertexAiFeaturestoreEntitytypeOfflineStorageTtlExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"name":                     "tf_test_terraform_entitytype_3" + randomSuffix,
+		"offline_storage_ttl_days": nil,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"name":                     "tf_test_terraform_entitytype_3" + randomSuffix,
+		"offline_storage_ttl_days": 30,
+		"random_suffix":            randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"name":                     "tf_test_terraform_entitytype_3" + randomSuffix,
+		"offline_storage_ttl_days": 60,
+		"random_suffix":            randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckVertexAIFeaturestoreEntitytypeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccVertexAIFeaturestoreEntitytype_vertexAiFeaturestoreEntitytypeOfflineStorageTtlExample(context),
+			},
+			{
+				ResourceName:            "google_vertex_ai_featurestore_entitytype.entity",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "featurestore", "labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_featurestore_entitytype.entity",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeaturestoreEntitytype_vertexAiFeaturestoreEntitytypeOfflineStorageTtlExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_featurestore_entitytype.entity", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_featurestore_entitytype.entity",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "featurestore", "labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_featurestore_entitytype.entity",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccVertexAIFeaturestoreEntitytype_vertexAiFeaturestoreEntitytypeOfflineStorageTtlExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vertex_ai_featurestore_entitytype.entity", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_vertex_ai_featurestore_entitytype.entity",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"etag", "featurestore", "labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_vertex_ai_featurestore_entitytype.entity",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccVertexAIFeaturestoreEntitytype_vertexAiFeaturestoreEntitytypeOfflineStorageTtlExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_vertex_ai_featurestore" "featurestore" {
+  name   = "%{name}"
+  labels = {
+    foo = "bar"
+  }
+  region = "us-central1"
+  online_serving_config {
+    fixed_node_count = 2
+  }
+}
+
+resource "google_vertex_ai_featurestore_entitytype" "entity" {
+  name                     = "%{name}"
+  labels = {
+    foo = "bar"
+  }
+  description              = "test description"
+  featurestore             = google_vertex_ai_featurestore.featurestore.id
+  offline_storage_ttl_days = %{offline_storage_ttl_days}
 }
 `, context)
 }

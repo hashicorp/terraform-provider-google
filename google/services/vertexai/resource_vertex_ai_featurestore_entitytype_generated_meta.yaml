@@ -24,6 +24,7 @@ fields:
     - api_field: monitoringConfig.snapshotAnalysis.stalenessDays
     - field: name
       provider_only: true
+    - api_field: offlineStorageTtlDays
     - field: terraform_labels
       provider_only: true
     - api_field: updateTime
