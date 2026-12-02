@@ -18,8 +18,15 @@ package provider_test
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -1782,6 +1789,160 @@ func TestProvider_ProviderConfigure_batching(t *testing.T) {
 			sendAfter := v.(string)
 			if sendAfter != tc.ExpectedSendAfterValue {
 				t.Fatalf("expected send_after value set in provider data to be %s, got %s", tc.ExpectedSendAfterValue, sendAfter)
+			}
+		})
+	}
+}
+
+func writeTestServiceAccountADC(t *testing.T, universeDomain string) string {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("failed to generate test rsa key: %v", err)
+	}
+	pkcs8, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatalf("failed to marshal test private key: %v", err)
+	}
+	pemBytes := pem.EncodeToMemory(&pem.Block{
+		Type:  "PRIVATE KEY",
+		Bytes: pkcs8,
+	})
+
+	payload := map[string]any{
+		"type":           "service_account",
+		"project_id":     "test-project",
+		"private_key_id": "test-key-id",
+		"private_key":    string(pemBytes),
+		"client_email":   "source@test-project.iam.gserviceaccount.com",
+		"client_id":      "1234567890",
+		"token_uri":      "https://oauth2.googleapis.com/token",
+	}
+	if universeDomain != "" {
+		payload["universe_domain"] = universeDomain
+	}
+
+	b, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatalf("failed to marshal test ADC credentials: %v", err)
+	}
+
+	path := filepath.Join(t.TempDir(), "adc.json")
+	if err := os.WriteFile(path, b, 0600); err != nil {
+		t.Fatalf("failed to write test ADC file: %v", err)
+	}
+	return path
+}
+
+func TestProvider_ProviderConfigure_universeDomainWithADCImpersonation(t *testing.T) {
+	tpcADC := writeTestServiceAccountADC(t, "tpc.example.goog")
+	gduADC := writeTestServiceAccountADC(t, "")
+
+	cases := map[string]struct {
+		ADCPath                string
+		ProviderUniverseDomain string
+		SetProviderUniverse    bool
+		TFLog                  string
+		ExpectedUniverseDomain string
+		ExpectErrorSubstr      string
+	}{
+		"TPC ADC with impersonation and omitted universe_domain fails without TF_LOG": {
+			ADCPath:             tpcADC,
+			SetProviderUniverse: false,
+			TFLog:               "",
+			ExpectErrorSubstr:   "Universe domain mismatch",
+		},
+		"TPC ADC with impersonation and explicit googleapis.com fails without TF_LOG": {
+			ADCPath:                tpcADC,
+			SetProviderUniverse:    true,
+			ProviderUniverseDomain: "googleapis.com",
+			TFLog:                  "",
+			ExpectErrorSubstr:      "Universe domain mismatch",
+		},
+		"GDU ADC with impersonation and explicit TPC universe_domain fails without TF_LOG": {
+			ADCPath:                gduADC,
+			SetProviderUniverse:    true,
+			ProviderUniverseDomain: "tpc.example.goog",
+			TFLog:                  "",
+			ExpectErrorSubstr:      "Universe domain mismatch",
+		},
+		"TPC ADC with impersonation and mismatched TPC universe_domain fails without TF_LOG": {
+			ADCPath:                tpcADC,
+			SetProviderUniverse:    true,
+			ProviderUniverseDomain: "other-tpc.example.goog",
+			TFLog:                  "",
+			ExpectErrorSubstr:      "Universe domain mismatch",
+		},
+		"TPC ADC with impersonation and omitted universe_domain fails with TF_LOG=DEBUG": {
+			ADCPath:             tpcADC,
+			SetProviderUniverse: false,
+			TFLog:               "DEBUG",
+			ExpectErrorSubstr:   "Universe domain mismatch",
+		},
+		"TPC ADC with impersonation and matching universe_domain succeeds": {
+			ADCPath:                tpcADC,
+			SetProviderUniverse:    true,
+			ProviderUniverseDomain: "tpc.example.goog",
+			TFLog:                  "",
+			ExpectedUniverseDomain: "tpc.example.goog",
+		},
+		"GDU ADC with impersonation and omitted universe_domain succeeds": {
+			ADCPath:                gduADC,
+			SetProviderUniverse:    false,
+			TFLog:                  "",
+			ExpectedUniverseDomain: "googleapis.com",
+		},
+		"GDU ADC with impersonation and explicit googleapis.com succeeds": {
+			ADCPath:                gduADC,
+			SetProviderUniverse:    true,
+			ProviderUniverseDomain: "googleapis.com",
+			TFLog:                  "",
+			ExpectedUniverseDomain: "googleapis.com",
+		},
+	}
+
+	for tn, tc := range cases {
+		t.Run(tn, func(t *testing.T) {
+			ctx := context.Background()
+			acctest.UnsetTestProviderConfigEnvs(t)
+			t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", tc.ADCPath)
+			t.Setenv("TF_LOG", tc.TFLog)
+
+			cfgValues := map[string]interface{}{
+				"impersonate_service_account": "target@test-project.iam.gserviceaccount.com",
+			}
+			if tc.SetProviderUniverse {
+				cfgValues["universe_domain"] = tc.ProviderUniverseDomain
+			}
+
+			p := provider.Provider()
+			d := tpgresource.SetupTestResourceDataFromConfigMap(t, p.Schema, cfgValues)
+
+			c, diags := provider.ProviderConfigure(ctx, d, p)
+			if tc.ExpectErrorSubstr != "" {
+				if !diags.HasError() {
+					cfg := c.(*transport_tpg.Config)
+					t.Fatalf("expected error containing %q, got none (config.UniverseDomain=%q)", tc.ExpectErrorSubstr, cfg.UniverseDomain)
+				}
+				found := false
+				for _, diag := range diags {
+					if strings.Contains(diag.Summary, tc.ExpectErrorSubstr) || strings.Contains(diag.Detail, tc.ExpectErrorSubstr) {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("expected error containing %q, got: %#v", tc.ExpectErrorSubstr, diags)
+				}
+				return
+			}
+
+			if diags.HasError() {
+				t.Fatalf("unexpected error(s): %#v", diags)
+			}
+			cfg := c.(*transport_tpg.Config)
+			if cfg.UniverseDomain != tc.ExpectedUniverseDomain {
+				t.Fatalf("expected config.UniverseDomain=%q, got %q", tc.ExpectedUniverseDomain, cfg.UniverseDomain)
 			}
 		})
 	}
