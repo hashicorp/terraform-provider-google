@@ -1,0 +1,7 @@
+```release-note:bug
+backupdr: fixed silent diff suppression when changing `scope` on `google_backup_dr_auto_protection_policy_binding`
+```
+
+```release-note:bug
+backupdr: fixed silent diff suppression when changing the project in `backup_plan_details.backup_plan` on `google_backup_dr_auto_protection_policy`
+```
