@@ -99,6 +99,46 @@ resource "google_discovery_engine_project_provision" "saas" {
 }
 ```
 
+## Example Usage - Discoveryengine Project Provision Pre Provision
+
+
+```hcl
+resource "google_project" "project" {
+  project_id      = "pre-prj"
+  name            = "pre-prj"
+  org_id          = "123456789"
+  billing_account = "000000-0000000-0000000-000000"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "discoveryengine" {
+  project            = google_project.project.project_id
+  service            = "discoveryengine.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "google_project_service" "aiplatform" {
+  project            = google_project.project.project_id
+  service            = "aiplatform.googleapis.com"
+  disable_on_destroy = false
+  depends_on         = [google_project_service.discoveryengine]
+}
+
+resource "time_sleep" "wait_enable_service_api" {
+  depends_on      = [google_project_service.aiplatform]
+  create_duration = "30s"
+}
+
+resource "google_discovery_engine_project_provision" "pre_provision" {
+  project            = google_project.project.project_id
+  location           = "global"
+  provision_intent   = "PROVISION_INTENT_SOBI"
+  pre_provision_mode = true
+
+  depends_on = [time_sleep.wait_enable_service_api]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -132,6 +172,14 @@ The following arguments are supported:
   project was already provisioned for, and the API may reject provisioning a
   project that uses the classic experience for the new experience.
   Possible values are: `PROVISION_INTENT_SOBI`, `PROVISION_INTENT_LEGACY`.
+
+* `pre_provision_mode` -
+  (Optional)
+  Set to `true` to run only the project-level pre-provisioning steps, such as
+  creating service agents, without creating customer data, a default engine, or
+  trial licenses. When `true`, `accept_data_use_terms`, `data_use_terms_version`,
+  and `saas_params` must not be set, and `provision_intent` must be unset or
+  `PROVISION_INTENT_SOBI`.
 
 * `location` -
   (Optional)
