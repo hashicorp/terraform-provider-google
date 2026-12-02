@@ -13,12 +13,15 @@ fields:
     - api_field: apphubApplication
     - field: application_id
       provider_only: true
+    - api_field: attributes.businessOwners.channel.uri
     - api_field: attributes.businessOwners.displayName
     - api_field: attributes.businessOwners.email
     - api_field: attributes.criticality.type
+    - api_field: attributes.developerOwners.channel.uri
     - api_field: attributes.developerOwners.displayName
     - api_field: attributes.developerOwners.email
     - api_field: attributes.environment.type
+    - api_field: attributes.operatorOwners.channel.uri
     - api_field: attributes.operatorOwners.displayName
     - api_field: attributes.operatorOwners.email
     - api_field: componentParameters.component
@@ -55,6 +58,9 @@ fields:
     - api_field: deploymentTarget.gkeDeploymentTarget.namespace
     - api_field: description
     - api_field: displayName
+    - api_field: iacEngineConfig.engine
+    - api_field: iacEngineConfig.versionConstraint
+    - api_field: importExistingResources
     - field: location
       provider_only: true
     - api_field: name
@@ -69,6 +75,7 @@ fields:
     - field: space
       provider_only: true
     - api_field: state
+    - api_field: type
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
