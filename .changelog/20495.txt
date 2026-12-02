@@ -1,0 +1,3 @@
+```release-note:bug
+provider: fixed `universe_domain` validation when using ADC with `impersonate_service_account`
+```
