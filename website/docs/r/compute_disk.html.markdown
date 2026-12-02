@@ -395,7 +395,7 @@ The following arguments are supported:
   These images can be referred by family name here.
 
 * `resource_policies` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   Resource policies applied to this disk for automatic snapshot creations.
   ~>**NOTE** This value does not support updating the
   resource policy, as resource policies can not be updated more than

@@ -48,6 +48,7 @@ fields:
     - api_field: physicalBlockSizeBytes
     - api_field: provisionedIops
     - api_field: provisionedThroughput
+    - api_field: resourcePolicies
     - api_field: sizeGb
       field: size
     - api_field: sourceSnapshot
