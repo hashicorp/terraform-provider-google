@@ -1,0 +1,29 @@
+```release-note:bug
+assuredworkloadsv2: fixed perpetual diff on `google_assured_workloads_v2_workload` when `cloud_control_configs.parameters.parameter_value` uses the `$TARGET_RESOURCE$` placeholder
+```
+
+On create and update, the Assured Workloads V2 API accpets the literal `$TARGET_RESOURCE$` placeholder, while on read it returns the resolved target resource (`"under:folders/<id>"` or `"under:projects/<id>"`). So for instance, the request might look like:
+
+```
+   parameters {
+      name = "allowedCmekCryptoKeyProjects"
+      parameter_value {
+        string_list_value {
+          values = ["under:$TARGET_RESOURCE$"]
+        }
+      }
+    }
+```
+
+And the response:
+
+```
+   parameters {
+      name = "allowedCmekCryptoKeyProjects"
+      parameter_value {
+        string_list_value {
+          values = ["under:projects/foobar"]
+        }
+      }
+    }
+```

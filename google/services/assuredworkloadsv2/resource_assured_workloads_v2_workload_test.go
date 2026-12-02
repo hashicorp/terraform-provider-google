@@ -155,8 +155,40 @@ func TestAccAssuredWorkloadsV2Workload_update(t *testing.T) {
 	})
 }
 
-// Covers existing_folder, new_folder_config (with latest framework revision),
-// and new_project_config targets in a single test.
+// testAccCheckAssuredWorkloadsV2TargetResourceResolved verifies that the API
+// resolved the $TARGET_RESOURCE$ placeholder on
+// builtin-enforce-allowed-cmek-crypto-key-projects in Terraform state to match
+// computed_target_resource (so the test's post-apply plan check directly
+// exercises $TARGET_RESOURCE$ diff suppression).
+func testAccCheckAssuredWorkloadsV2TargetResourceResolved(resourceName, wantPrefix string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceName]
+		if !ok {
+			return fmt.Errorf("resource not found: %s", resourceName)
+		}
+		target := rs.Primary.Attributes["computed_target_resource"]
+		if !strings.HasPrefix(target, wantPrefix) {
+			return fmt.Errorf("%s: computed_target_resource = %q, want prefix %q", resourceName, target, wantPrefix)
+		}
+		const cmekControlSuffix = "/cloudControls/builtin-enforce-allowed-cmek-crypto-key-projects"
+		for k, v := range rs.Primary.Attributes {
+			if strings.HasSuffix(k, ".cloud_control") && strings.HasSuffix(v, cmekControlSuffix) {
+				prefix := strings.TrimSuffix(k, ".cloud_control")
+				got := rs.Primary.Attributes[prefix+".parameters.0.parameter_value.0.string_list_value.0.values.0"]
+				want := "under:" + target
+				if got != want {
+					return fmt.Errorf("%s: allowedCmekCryptoKeyProjects[0] = %q, want %q", resourceName, got, want)
+				}
+				return nil
+			}
+		}
+		return fmt.Errorf("%s: cloud control ending in %q not found in state", resourceName, cmekControlSuffix)
+	}
+}
+
+// Covers existing_folder and new_project_config (using builtin-d32-nato with
+// the $TARGET_RESOURCE$ placeholder) and new_folder_config (with latest
+// framework revision) targets in a single test.
 func TestAccAssuredWorkloadsV2Workload_resourceConfigs(t *testing.T) {
 	t.Parallel()
 
@@ -170,10 +202,10 @@ func TestAccAssuredWorkloadsV2Workload_resourceConfigs(t *testing.T) {
 			{
 				Config: testAccAssuredWorkloadsV2Workload_resourceConfigs(context),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestMatchResourceAttr("google_assured_workloads_v2_workload.existing_folder", "computed_target_resource", regexp.MustCompile("^folders/")),
+					testAccCheckAssuredWorkloadsV2TargetResourceResolved("google_assured_workloads_v2_workload.existing_folder", "folders/"),
 					resource.TestCheckResourceAttrSet("google_assured_workloads_v2_workload.new_folder", "framework.0.major_revision_id"),
 					resource.TestMatchResourceAttr("google_assured_workloads_v2_workload.new_folder", "computed_target_resource", regexp.MustCompile("^folders/")),
-					resource.TestMatchResourceAttr("google_assured_workloads_v2_workload.new_project", "computed_target_resource", regexp.MustCompile("^projects/")),
+					testAccCheckAssuredWorkloadsV2TargetResourceResolved("google_assured_workloads_v2_workload.new_project", "projects/"),
 				),
 			},
 			{
@@ -358,10 +390,10 @@ resource "google_assured_workloads_v2_workload" "existing_folder" {
   }
 
   framework {
-    framework         = "organizations/%{org_id}/locations/us-east4/frameworks/builtin-us-data-boundary"
-    major_revision_id = 62
+    framework         = "organizations/%{org_id}/locations/us-east4/frameworks/builtin-d32-nato"
+    major_revision_id = 8
   }
-`+testAccAssuredWorkloadsV2MonitorRev62Controls+`
+`+testAccAssuredWorkloadsV2D32NatoMonitorRev8Controls+`
 }
 
 resource "google_assured_workloads_v2_workload" "new_folder" {
@@ -396,13 +428,248 @@ resource "google_assured_workloads_v2_workload" "new_project" {
   }
 
   framework {
-    framework         = "organizations/%{org_id}/locations/us-east4/frameworks/builtin-us-data-boundary"
-    major_revision_id = 62
+    framework         = "organizations/%{org_id}/locations/us-east4/frameworks/builtin-d32-nato"
+    major_revision_id = 8
   }
-`+testAccAssuredWorkloadsV2MonitorRev62Controls+`
+`+testAccAssuredWorkloadsV2D32NatoMonitorRev8Controls+`
 }
 `, context)
 }
+
+const testAccAssuredWorkloadsV2D32NatoMonitorRev8Controls = `
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-cloud-dns-regulatory-settings"
+    cloud_control_revision = 2
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-cloud-logging-regulatory-settings"
+    cloud_control_revision = 9
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "framework"
+      parameter_value {
+        string_value = "DATA_BOUNDARY_FOR_D32_NATO"
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-cloud-logging-storage-locations"
+    cloud_control_revision = 5
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "cloudLoggingStorageLocations"
+      parameter_value {
+        string_list_value {
+          values = ["europe-west1", "northamerica-northeast1", "northamerica-northeast2", "europe-north1", "europe-west9", "europe-west3", "europe-west10", "europe-west8", "europe-west12", "europe-central2", "europe-southwest1", "europe-north2", "europe-west4", "europe-west2", "us-central1", "us-central2", "us-east1", "us-east4", "us-east5", "us-south1", "us-west1", "us-west2", "us-west3", "us-west4"]
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-cloud-monitoring-regulatory-settings"
+    cloud_control_revision = 2
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-dataplex-regulatory-settings"
+    cloud_control_revision = 8
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "framework"
+      parameter_value {
+        string_value = "DATA_BOUNDARY_FOR_D32_NATO"
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-disable-compute-instance-data-access"
+    cloud_control_revision = 2
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-disable-global-cloud-armor"
+    cloud_control_revision = 4
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-disable-global-load-balancing"
+    cloud_control_revision = 4
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-disable-pubsub-subscription-transforms"
+    cloud_control_revision = 6
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-disable-pubsub-topic-transforms"
+    cloud_control_revision = 6
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-disable-spanner-multi-region"
+    cloud_control_revision = 4
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-enforce-allowed-cmek-crypto-key-projects"
+    cloud_control_revision = 1
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "allowedCmekCryptoKeyProjects"
+      parameter_value {
+        string_list_value {
+          values = ["under:$TARGET_RESOURCE$"]
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-enforce-service-usage-restrictions"
+    cloud_control_revision = 5
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "serviceUsage"
+      parameter_value {
+        oneof_value {
+          name = "allowedServices"
+          parameter_value {
+            string_list_value {
+              values = ["accesscontextintelligence.googleapis.com", "accesscontextmanager.googleapis.com", "aiplatform.googleapis.com", "alloydb.googleapis.com", "anthosidentityservice.googleapis.com", "artifactregistry.googleapis.com", "bigquery.googleapis.com", "bigqueryconnection.googleapis.com", "bigquerydatapolicy.googleapis.com", "bigquerymigration.googleapis.com", "bigqueryreservation.googleapis.com", "bigquerystorage.googleapis.com", "chronicle.googleapis.com", "chronicleservicemanager.googleapis.com", "cloudbuild.googleapis.com", "cloudidentity.googleapis.com", "cloudkms.googleapis.com", "cloudresourcemanager.googleapis.com", "cloudtasks.googleapis.com", "composer.googleapis.com", "compute.googleapis.com", "connectgateway.googleapis.com", "container.googleapis.com", "containersecurity.googleapis.com", "dataflow.googleapis.com", "datafusion.googleapis.com", "datalineage.googleapis.com", "datapipelines.googleapis.com", "dataplex.googleapis.com", "dataproc-control.googleapis.com", "dataproc.googleapis.com", "dlp.googleapis.com", "dns.googleapis.com", "eventarc.googleapis.com", "file.googleapis.com", "gkeconnect.googleapis.com", "gkehub.googleapis.com", "iam.googleapis.com", "iap.googleapis.com", "logging.googleapis.com", "mesh.googleapis.com", "meshca.googleapis.com", "meshconfig.googleapis.com", "monitoring.googleapis.com", "networkconnectivity.googleapis.com", "networksecurity.googleapis.com", "networkservices.googleapis.com", "policytroubleshooter.googleapis.com", "privateca.googleapis.com", "pubsub.googleapis.com", "redis.googleapis.com", "resourcesettings.googleapis.com", "run.googleapis.com", "secretmanager.googleapis.com", "servicedirectory.googleapis.com", "servicenetworking.googleapis.com", "spanner.googleapis.com", "speech.googleapis.com", "sqladmin.googleapis.com", "storage.googleapis.com", "trafficdirector.googleapis.com", "vision.googleapis.com", "workstations.googleapis.com"]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-gce-zonal-dns-default"
+    cloud_control_revision = 4
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-gemini-enterprise-agent-platform-allow-all-compliant-apis"
+    cloud_control_revision = 3
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-gemini-enterprise-agent-platform-allow-il5-compliant-apis"
+    cloud_control_revision = 2
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-iam-disable-service-account-key-creation"
+    cloud_control_revision = 4
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-prevent-default-network-creation"
+    cloud_control_revision = 3
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-prevent-default-service-accounts-auto-editor"
+    cloud_control_revision = 3
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-require-cmek"
+    cloud_control_revision = 36
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "services"
+      parameter_value {
+        string_list_value {
+          values = ["aiplatform.googleapis.com", "alloydb.googleapis.com", "apigee.googleapis.com", "artifactregistry.googleapis.com", "backupdr.googleapis.com", "bigquery.googleapis.com", "bigquerydatatransfer.googleapis.com", "bigtable.googleapis.com", "cloudfunctions.googleapis.com", "cloudtasks.googleapis.com", "composer.googleapis.com", "compute.googleapis.com", "contactcenterinsights.googleapis.com", "container.googleapis.com", "dataflow.googleapis.com", "dataform.googleapis.com", "datafusion.googleapis.com", "dataplex.googleapis.com", "dataproc.googleapis.com", "dialogflow.googleapis.com", "discoveryengine.googleapis.com", "documentai.googleapis.com", "eventarc.googleapis.com", "file.googleapis.com", "firestore.googleapis.com", "gkebackup.googleapis.com", "integrations.googleapis.com", "logging.googleapis.com", "looker.googleapis.com", "lustre.googleapis.com", "memorystore.googleapis.com", "netapp.googleapis.com", "notebooks.googleapis.com", "observability.googleapis.com", "pubsub.googleapis.com", "redis.googleapis.com", "run.googleapis.com", "secretmanager.googleapis.com", "securesourcemanager.googleapis.com", "securitycenter.googleapis.com", "spanner.googleapis.com", "speech.googleapis.com", "sqladmin.googleapis.com", "storage.googleapis.com", "storagetransfer.googleapis.com", "tpu.googleapis.com", "workstations.googleapis.com", "chronicleservicemanager.googleapis.com", "datamigration.googleapis.com", "datastream.googleapis.com", "datastudio.googleapis.com", "managedkafka.googleapis.com"]
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-restrict-cloudsql-diagnostic-access"
+    cloud_control_revision = 2
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-restrict-kms-protection-levels"
+    cloud_control_revision = 4
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "allowedLevels"
+      parameter_value {
+        string_list_value {
+          values = ["SOFTWARE", "HSM", "EXTERNAL", "EXTERNAL_VPC"]
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-restrict-resource-locations"
+    cloud_control_revision = 9
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "locations"
+      parameter_value {
+        oneof_value {
+          name = "allowedLocations"
+          parameter_value {
+            string_list_value {
+              values = ["europe-west1", "northamerica-northeast1", "northamerica-northeast2", "europe-north1", "europe-west9", "europe-west3", "europe-west10", "europe-west8", "europe-west12", "europe-central2", "europe-southwest1", "europe-north2", "europe-west4", "europe-west2", "us-central1", "us-central2", "us-east1", "us-east4", "us-east5", "us-south1", "us-west1", "us-west2", "us-west3", "us-west4"]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-restrict-tls-versions"
+    cloud_control_revision = 2
+    enforcement_mode       = "DETECTIVE"
+    parameters {
+      name = "deniedTlsVersions"
+      parameter_value {
+        string_list_value {
+          values = ["TLS_VERSION_1", "TLS_VERSION_1_1"]
+        }
+      }
+    }
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-sql-restrict-noncompliant-resource-creation"
+    cloud_control_revision = 3
+    enforcement_mode       = "DETECTIVE"
+  }
+
+  cloud_control_configs {
+    cloud_control          = "organizations/%{org_id}/locations/us-east4/cloudControls/builtin-storage-public-access-prevention"
+    cloud_control_revision = 3
+    enforcement_mode       = "DETECTIVE"
+  }`
 
 const testAccAssuredWorkloadsV2MonitorRev60Controls = `
   cloud_control_configs {
