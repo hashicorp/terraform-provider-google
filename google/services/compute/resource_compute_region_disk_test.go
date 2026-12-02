@@ -268,6 +268,8 @@ func TestAccComputeRegionDisk_encryptionKMSUpdate(t *testing.T) {
 		},
 	})
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/disks", tpgcompute.ComputeRegionDiskApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -355,12 +357,13 @@ func testAccComputeRegionDiskUpdateKmsKeyOutOfBand(t *testing.T, project, region
 		config := acctest.GoogleProviderConfig(t)
 		url := fmt.Sprintf("%sprojects/%s/regions/%s/disks/%s/updateKmsKey", transport_tpg.BaseUrl(tpgcompute.Product, config), project, region, diskName)
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "POST",
-			Project:   project,
-			RawURL:    url,
-			UserAgent: config.UserAgent,
-			Body:      map[string]interface{}{"kmsKeyName": kmsKey},
+			Config:     config,
+			Method:     "POST",
+			Project:    project,
+			RawURL:     url,
+			UserAgent:  config.UserAgent,
+			Body:       map[string]interface{}{"kmsKeyName": kmsKey},
+			ApiVersion: tpgcompute.ComputeRegionDiskApiVersion,
 		})
 		if err != nil {
 			t.Fatalf("Error updating the KMS key of regional disk %s: %s", diskName, err)
@@ -581,11 +584,12 @@ func testAccCheckComputeRegionDiskExists(t *testing.T, n string, disk *compute.D
 
 		url := fmt.Sprintf("%sprojects/%s/regions/%s/disks/%s", transport_tpg.BaseUrl(tpgcompute.Product, config), p, rs.Primary.Attributes["region"], rs.Primary.Attributes["name"])
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-			Config:    config,
-			Method:    "GET",
-			Project:   p,
-			RawURL:    url,
-			UserAgent: config.UserAgent,
+			Config:     config,
+			Method:     "GET",
+			Project:    p,
+			RawURL:     url,
+			UserAgent:  config.UserAgent,
+			ApiVersion: tpgcompute.ComputeRegionDiskApiVersion,
 		})
 		if err != nil {
 			return err

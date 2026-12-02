@@ -57,6 +57,11 @@ fields:
     - api_field: sourceImageEncryptionKey.rsaEncryptedKey
     - api_field: sourceImageEncryptionKey.sha256
     - api_field: sourceImageId
+    - api_field: sourceMachineImage
+    - api_field: sourceMachineImageDiskDeviceName
+    - api_field: sourceMachineImageEncryptionKey.kmsKeyName
+    - api_field: sourceMachineImageEncryptionKey.kmsKeyServiceAccount
+    - api_field: sourceMachineImageId
     - api_field: sourceSnapshotEncryptionKey.kmsKeyName
     - api_field: sourceSnapshotEncryptionKey.rawKey
     - api_field: sourceSnapshotEncryptionKey.sha256

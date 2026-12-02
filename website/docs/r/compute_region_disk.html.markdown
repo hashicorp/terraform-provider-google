@@ -256,11 +256,9 @@ resource "google_compute_region_disk" "primary" {
 
 ```hcl
 data "google_compute_default_service_account" "default" {
-  provider = google-beta
 }
 
 resource "google_compute_instance" "vm" {
-  provider     = google-beta
   name         = "my-vm"
   machine_type = "e2-micro"
   zone         = "us-central1-a"
@@ -278,7 +276,6 @@ resource "google_compute_instance" "vm" {
 }
 
 resource "google_compute_machine_image" "image" {
-  provider        = google-beta
   name            = "my-machine-image"
   source_instance = google_compute_instance.vm.self_link
 
@@ -288,7 +285,6 @@ resource "google_compute_machine_image" "image" {
 }
 
 resource "google_compute_region_disk" "regiondisk" {
-  provider                              = google-beta
   name                                  = "my-region-disk"
   region                                = "us-central1"
   replica_zones                         = ["us-central1-a", "us-central1-f"]
@@ -352,7 +348,7 @@ The following arguments are supported:
   Structure is [documented below](#nested_source_snapshot_encryption_key).
 
 * `source_machine_image` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The source machine image used to create this disk. If the source machine image is
   encrypted with a customer-managed encryption key, you must also specify the
   `source_machine_image_encryption_key` block. When creating a disk from a machine image,
@@ -364,13 +360,13 @@ The following arguments are supported:
   * `global/machineImages/{machineImage}`
 
 * `source_machine_image_disk_device_name` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The device name of the disk in the source machine image to restore from. If
   `source_machine_image` is set, this field is required. Otherwise, setting this
   field is not allowed.
 
 * `source_machine_image_encryption_key` -
-  (Optional, [Beta](../guides/provider_versions.html.markdown))
+  (Optional)
   The customer-managed encryption key (CMEK) of the source machine image. Required if
   the source machine image is protected by a customer-managed encryption key.
   Structure is [documented below](#nested_source_machine_image_encryption_key).
@@ -651,7 +647,6 @@ In addition to the arguments listed above, the following computed attributes are
   used.
 
 * `source_machine_image_id` -
-  ([Beta](../guides/provider_versions.html.markdown))
   The ID value of the machine image used to create this disk. This value
   identifies the exact machine image that was used to create this persistent
   disk. For example, if you created the persistent disk from a machine image
