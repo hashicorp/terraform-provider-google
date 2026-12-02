@@ -1,0 +1,3 @@
+```release-note:enhancement
+vertexai: promoted `offline_storage_ttl_days` in `google_vertex_ai_featurestore_entitytype` to GA
+```
