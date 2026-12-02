@@ -189,6 +189,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google/google/services/storagetransfer"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/tags"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/tagslocation"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/tpuv2"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/transcoder"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/vectorsearch"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/vertexai"

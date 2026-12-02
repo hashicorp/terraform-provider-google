@@ -228,6 +228,7 @@ type ProviderModel struct {
 	StorageTransferCustomEndpoint          types.String `tfsdk:"storage_transfer_custom_endpoint"`
 	TagsCustomEndpoint                     types.String `tfsdk:"tags_custom_endpoint"`
 	TagsLocationCustomEndpoint             types.String `tfsdk:"tags_location_custom_endpoint"`
+	TpuV2CustomEndpoint                    types.String `tfsdk:"tpu_v2_custom_endpoint"`
 	TranscoderCustomEndpoint               types.String `tfsdk:"transcoder_custom_endpoint"`
 	VectorSearchCustomEndpoint             types.String `tfsdk:"vector_search_custom_endpoint"`
 	VertexAICustomEndpoint                 types.String `tfsdk:"vertex_ai_custom_endpoint"`

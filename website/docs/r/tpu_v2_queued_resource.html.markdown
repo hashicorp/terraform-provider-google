@@ -23,8 +23,6 @@ description: |-
 
 A Cloud TPU Queued Resource.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about QueuedResource, see:
 
@@ -38,19 +36,17 @@ To get more information about QueuedResource, see:
 
 ```hcl
 resource "google_tpu_v2_queued_resource" "qr" {
-  provider = google-beta
-
   name    = "test-qr"
-  zone    = "us-central1-c"
+  zone    = "us-central1-a"
   project = "my-project-name"
 
   tpu {
     node_spec {
-      parent  = "projects/my-project-name/locations/us-central1-c"
+      parent  = "projects/my-project-name/locations/us-central1-a"
       node_id = "test-tpu"
       node {
-        runtime_version  = "tpu-vm-tf-2.13.0"
-        accelerator_type = "v2-8"
+        runtime_version  = "v5e-ubuntu-2204"
+        accelerator_type = "v5litepod-4"
         description      = "Text description of the TPU."
       }
     }
@@ -63,19 +59,17 @@ resource "google_tpu_v2_queued_resource" "qr" {
 
 ```hcl
 resource "google_tpu_v2_queued_resource" "qr" {
-  provider = google-beta
-
   name    = "test-qr"
-  zone    = "us-central1-c"
+  zone    = "us-central1-a"
   project = "my-project-name"
 
   tpu {
     node_spec {
-      parent  = "projects/my-project-name/locations/us-central1-c"
+      parent  = "projects/my-project-name/locations/us-central1-a"
       node_id = "test-tpu"
       node {
-        runtime_version  = "tpu-vm-tf-2.13.0"
-        accelerator_type = "v2-8"
+        runtime_version  = "v5e-ubuntu-2204"
+        accelerator_type = "v5litepod-4"
         description      = "Text description of the TPU."
 
         network_config {
@@ -91,8 +85,6 @@ resource "google_tpu_v2_queued_resource" "qr" {
 }
 
 resource "google_compute_subnetwork" "subnet" {
-  provider = google-beta
-
   name          = "tpu-subnet"
   ip_cidr_range = "10.0.0.0/16"
   region        = "us-central1"
@@ -100,8 +92,6 @@ resource "google_compute_subnetwork" "subnet" {
 }
 
 resource "google_compute_network" "network" {
-  provider = google-beta
-
   name                    = "tpu-net"
   auto_create_subnetworks = false
 }
