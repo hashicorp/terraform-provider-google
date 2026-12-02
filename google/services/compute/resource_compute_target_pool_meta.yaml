@@ -14,6 +14,7 @@ fields:
   - api_field: 'name'
   - field: 'project'
   - api_field: 'region'
+  - api_field: 'securityPolicy'
   - api_field: 'selfLink'
   - api_field: 'sessionAffinity'
   - field: 'deletion_policy'

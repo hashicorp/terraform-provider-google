@@ -144,6 +144,11 @@ func ResourceComputeTargetPool() *schema.Resource {
 				Description: `How to distribute load. Options are "NONE" (no affinity). "CLIENT_IP" (hash of the source/dest addresses / ports), and "CLIENT_IP_PROTO" also includes the protocol (default "NONE").`,
 			},
 
+			"security_policy": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `The resource URL for the security policy associated with this target pool.`,
+			},
 			//UDP schema start
 			"deletion_policy": tpgresource.DeletionPolicySchemaEntry("DELETE"),
 			//UDP schema end
@@ -277,6 +282,41 @@ func resourceComputeTargetPoolCreate(d *schema.ResourceData, meta interface{}) e
 	err = ComputeOperationWaitTime(config, res, project, "Creating Target Pool", userAgent, d.Timeout(schema.TimeoutCreate))
 	if err != nil {
 		return err
+	}
+
+	// security_policy isn't set by Create
+	if o, n := d.GetChange("security_policy"); o.(string) != n.(string) {
+		pol, err := tpgresource.ParseSecurityPolicyRegionalFieldValue(n.(string), d, config)
+		if err != nil {
+			return fmt.Errorf("Error parsing TargetPool security policy: %s", err)
+		}
+
+		sBody := emptySecurityPolicyReference()
+		if link := pol.RelativeLink(); link != "" {
+			sBody["securityPolicy"] = link
+		}
+
+		spUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setSecurityPolicy")
+		if err != nil {
+			return err
+		}
+
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "POST",
+			Project:   project,
+			RawURL:    spUrl,
+			UserAgent: userAgent,
+			Body:      sBody,
+		})
+		if err != nil {
+			return fmt.Errorf("Error setting TargetPool security policy: %s", err)
+		}
+
+		err = ComputeOperationWaitTime(config, res, project, "Setting TargetPool Security Policy", userAgent, d.Timeout(schema.TimeoutCreate))
+		if err != nil {
+			return err
+		}
 	}
 
 	return resourceComputeTargetPoolRead(d, meta)
@@ -467,6 +507,41 @@ func resourceComputeTargetPoolUpdate(d *schema.ResourceData, meta interface{}) e
 		}
 	}
 
+	if d.HasChange("security_policy") {
+		sp := d.Get("security_policy").(string)
+		pol, err := tpgresource.ParseSecurityPolicyRegionalFieldValue(sp, d, config)
+		if err != nil {
+			return fmt.Errorf("Error parsing TargetPool security policy: %s", err)
+		}
+
+		sBody := emptySecurityPolicyReference()
+		if link := pol.RelativeLink(); link != "" {
+			sBody["securityPolicy"] = link
+		}
+
+		spUrl, err := tpgresource.ReplaceVars(d, config, "{{ComputeBasePath}}projects/{{project}}/regions/{{region}}/targetPools/{{name}}/setSecurityPolicy")
+		if err != nil {
+			return err
+		}
+
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "POST",
+			Project:   project,
+			RawURL:    spUrl,
+			UserAgent: userAgent,
+			Body:      sBody,
+		})
+		if err != nil {
+			return fmt.Errorf("Error updating TargetPool security policy: %s", err)
+		}
+
+		waitErr := ComputeOperationWaitTime(config, res, project, "Updating TargetPool Security Policy", userAgent, d.Timeout(schema.TimeoutCreate))
+		if waitErr != nil {
+			return waitErr
+		}
+	}
+
 	d.Partial(false)
 
 	return resourceComputeTargetPoolRead(d, meta)
@@ -550,6 +625,9 @@ func resourceComputeTargetPoolRead(d *schema.ResourceData, meta interface{}) err
 	}
 	if err := d.Set("project", project); err != nil {
 		return fmt.Errorf("Error setting project: %s", err)
+	}
+	if err := d.Set("security_policy", res["securityPolicy"]); err != nil {
+		return fmt.Errorf("Error setting security_policy: %s", err)
 	}
 
 	if err := tpgresource.DeletionPolicyReadDefault(d, config, "DELETE"); err != nil {
