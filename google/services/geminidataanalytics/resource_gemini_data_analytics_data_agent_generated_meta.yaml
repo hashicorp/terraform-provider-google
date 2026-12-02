@@ -7,6 +7,27 @@ api_service_name: geminidataanalytics.googleapis.com
 api_version: v1
 api_resource_type_kind: DataAgent
 fields:
+    - api_field: bigqueryAgentAnalyticsEnabled
+    - api_field: bigqueryAgentAnalyticsTable.datasetId
+    - api_field: bigqueryAgentAnalyticsTable.projectId
+    - api_field: bigqueryAgentAnalyticsTable.schema.description
+    - api_field: bigqueryAgentAnalyticsTable.schema.displayName
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.category
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.description
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.mode
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.name
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.subfields
+      json: true
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.synonyms
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.tags
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.type
+    - api_field: bigqueryAgentAnalyticsTable.schema.fields.valueFormat
+    - api_field: bigqueryAgentAnalyticsTable.schema.filters.field
+    - api_field: bigqueryAgentAnalyticsTable.schema.filters.type
+    - api_field: bigqueryAgentAnalyticsTable.schema.filters.value
+    - api_field: bigqueryAgentAnalyticsTable.schema.synonyms
+    - api_field: bigqueryAgentAnalyticsTable.schema.tags
+    - api_field: bigqueryAgentAnalyticsTable.tableId
     - api_field: createTime
     - field: data_agent_id
       provider_only: true

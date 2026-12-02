@@ -306,6 +306,20 @@ The following arguments are supported:
   as the DataAgent. The expected format is
   projects/*/locations/*/keyRings/*/cryptoKeys/*.
 
+* `bigquery_agent_analytics_enabled` -
+  (Optional)
+  Controls whether BigQuery Agent Analytics trace logging is
+  enabled for the agent.
+  Trace rows are written only when this is `true` and
+  `bigquery_agent_analytics_table` is set.
+
+* `bigquery_agent_analytics_table` -
+  (Optional)
+  The BigQuery table that BigQuery Agent Analytics trace rows are
+  written to. Has no effect unless `bigquery_agent_analytics_enabled` is
+  `true`.
+  Structure is [documented below](#nested_bigquery_agent_analytics_table).
+
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
 
@@ -1467,6 +1481,107 @@ The following arguments are supported:
 * `table_id` -
   (Optional)
   The table ID.
+
+<a name="nested_bigquery_agent_analytics_table"></a>The `bigquery_agent_analytics_table` block supports:
+
+* `project_id` -
+  (Required)
+  The project that the table belongs to.
+
+* `dataset_id` -
+  (Required)
+  The dataset that the table belongs to.
+
+* `table_id` -
+  (Required)
+  The table ID.
+
+* `schema` -
+  (Optional)
+  The schema of the datasource.
+  Structure is [documented below](#nested_bigquery_agent_analytics_table_schema).
+
+
+<a name="nested_bigquery_agent_analytics_table_schema"></a>The `schema` block supports:
+
+* `description` -
+  (Optional)
+  A textual description of the table's content and purpose.
+
+* `display_name` -
+  (Optional)
+  Table display name.
+
+* `synonyms` -
+  (Optional)
+  A list of alternative names or synonyms that can be used to refer to the table.
+
+* `tags` -
+  (Optional)
+  A list of tags or keywords associated with the table, used for categorization.
+
+* `fields` -
+  (Optional)
+  The fields in the schema.
+  Structure is [documented below](#nested_bigquery_agent_analytics_table_schema_fields).
+
+* `filters` -
+  (Optional)
+  The filters on the datasource's underlying data.
+  Structure is [documented below](#nested_bigquery_agent_analytics_table_schema_filters).
+
+
+<a name="nested_bigquery_agent_analytics_table_schema_fields"></a>The `fields` block supports:
+
+* `name` -
+  (Optional)
+  The name of the field.
+
+* `type` -
+  (Optional)
+  The type of the field.
+
+* `description` -
+  (Optional)
+  A brief description of the field.
+
+* `mode` -
+  (Optional)
+  The mode of the field (e.g., NULLABLE, REPEATED).
+
+* `synonyms` -
+  (Optional)
+  A list of alternative names or synonyms that can be used to refer to this field.
+
+* `tags` -
+  (Optional)
+  A list of tags or keywords associated with the field, used for categorization.
+
+* `subfields` -
+  (Optional)
+  Recursive property for nested schema structures, encoded as a JSON string representing a list of Field objects.
+
+* `category` -
+  (Optional)
+  Field category.
+
+* `value_format` -
+  (Optional)
+  Value format of the field.
+
+<a name="nested_bigquery_agent_analytics_table_schema_filters"></a>The `filters` block supports:
+
+* `field` -
+  (Optional)
+  The field to filter on.
+
+* `value` -
+  (Optional)
+  The default value used for this filter if the filter is not overridden in a query.
+
+* `type` -
+  (Optional)
+  The type of filter present on a datasource, such as ALWAYS_FILTER.
 
 ## Attributes Reference
 
