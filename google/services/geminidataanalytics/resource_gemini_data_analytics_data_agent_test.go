@@ -690,3 +690,269 @@ resource "google_gemini_data_analytics_data_agent" "agent" {
 }
 `, context)
 }
+
+func TestAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalytics(t *testing.T) {
+	t.Parallel()
+
+	context := map[string]interface{}{
+		"random_suffix": acctest.RandString(t, 10),
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckGeminiDataAnalyticsDataAgentDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsEnabled(context),
+			},
+			{
+				ResourceName:      "google_gemini_data_analytics_data_agent.agent",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsUpdated(context),
+			},
+			{
+				ResourceName:      "google_gemini_data_analytics_data_agent.agent",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsCleared(context),
+			},
+			{
+				ResourceName:      "google_gemini_data_analytics_data_agent.agent",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsBase(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "dataset" {
+  dataset_id                 = "tf_test_bq_analytics_ds_%{random_suffix}"
+  location                   = "US"
+  delete_contents_on_destroy = true
+}
+
+resource "google_bigquery_table" "table" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "tf_test_sales_%{random_suffix}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "order_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_1" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "tf_test_analytics_1_%{random_suffix}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+
+resource "google_bigquery_table" "analytics_table_2" {
+  dataset_id          = google_bigquery_dataset.dataset.dataset_id
+  table_id            = "tf_test_analytics_2_%{random_suffix}"
+  deletion_protection = false
+
+  schema = jsonencode([
+    {
+      name = "event_id"
+      type = "STRING"
+      mode = "REQUIRED"
+    }
+  ])
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsEnabled(context map[string]interface{}) string {
+	return testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsBase(context) + acctest.Nprintf(`
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location                         = "global"
+  data_agent_id                    = "tf-test-bq-analytics-%{random_suffix}"
+  display_name                     = "BQ Analytics Data Agent"
+  bigquery_agent_analytics_enabled = true
+
+  bigquery_agent_analytics_table {
+    project_id = google_bigquery_dataset.dataset.project
+    dataset_id = google_bigquery_dataset.dataset.dataset_id
+    table_id   = google_bigquery_table.analytics_table_1.table_id
+
+    schema {
+      description  = "Agent analytics trace table."
+      display_name = "Analytics Trace Table"
+      synonyms     = ["traces", "analytics"]
+      tags         = ["observability", "bq"]
+
+      fields {
+        name         = "event_id"
+        type         = "STRING"
+        description  = "Unique trace event ID."
+        mode         = "REQUIRED"
+        synonyms     = ["trace_id"]
+        tags         = ["identifier"]
+        category     = "DIMENSION"
+        value_format = "@"
+        subfields = jsonencode([
+          {
+            name        = "nested_event_id"
+            type        = "STRING"
+            description = "Nested event ID."
+            mode        = "NULLABLE"
+          }
+        ])
+      }
+
+      filters {
+        field = "event_id"
+        value = "1"
+        type  = "ALWAYS_FILTER"
+      }
+    }
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_bigquery_table.table,
+    google_bigquery_table.analytics_table_1,
+    google_bigquery_table.analytics_table_2,
+  ]
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsUpdated(context map[string]interface{}) string {
+	return testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsBase(context) + acctest.Nprintf(`
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location                         = "global"
+  data_agent_id                    = "tf-test-bq-analytics-%{random_suffix}"
+  display_name                     = "BQ Analytics Data Agent"
+  bigquery_agent_analytics_enabled = false
+
+  bigquery_agent_analytics_table {
+    project_id = google_bigquery_dataset.dataset.project
+    dataset_id = google_bigquery_dataset.dataset.dataset_id
+    table_id   = google_bigquery_table.analytics_table_2.table_id
+
+    schema {
+      description  = "Updated agent analytics trace table."
+      display_name = "Updated Analytics Trace Table"
+      synonyms     = ["updated_traces"]
+      tags         = ["updated_observability"]
+
+      fields {
+        name         = "event_id"
+        type         = "INTEGER"
+        description  = "Updated trace event ID."
+        mode         = "NULLABLE"
+        synonyms     = ["updated_trace_id"]
+        tags         = ["updated_identifier"]
+        category     = "MEASURE"
+        value_format = "#,##0"
+        subfields = jsonencode([
+          {
+            name        = "updated_nested_event_id"
+            type        = "INTEGER"
+            description = "Updated nested event ID."
+            mode        = "REQUIRED"
+          }
+        ])
+      }
+
+      filters {
+        field = "event_id"
+        value = "2"
+        type  = "ALWAYS_FILTER"
+      }
+    }
+  }
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_bigquery_table.table,
+    google_bigquery_table.analytics_table_1,
+    google_bigquery_table.analytics_table_2,
+  ]
+}
+`, context)
+}
+
+func testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsCleared(context map[string]interface{}) string {
+	return testAccGeminiDataAnalyticsDataAgent_bigqueryAgentAnalyticsBase(context) + acctest.Nprintf(`
+resource "google_gemini_data_analytics_data_agent" "agent" {
+  location      = "global"
+  data_agent_id = "tf-test-bq-analytics-%{random_suffix}"
+  display_name  = "BQ Analytics Data Agent"
+
+  data_analytics_agent {
+    published_context {
+      system_instruction = "Answer questions about sales orders."
+
+      datasource_references {
+        bq {
+          table_references {
+            project_id = google_bigquery_dataset.dataset.project
+            dataset_id = google_bigquery_dataset.dataset.dataset_id
+            table_id   = google_bigquery_table.table.table_id
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_bigquery_table.table,
+    google_bigquery_table.analytics_table_1,
+    google_bigquery_table.analytics_table_2,
+  ]
+}
+`, context)
+}

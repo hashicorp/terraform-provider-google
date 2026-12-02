@@ -155,6 +155,163 @@ characters in total.`,
 				ForceNew:    true,
 				Description: `The location of the DataAgent.`,
 			},
+			"bigquery_agent_analytics_enabled": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Description: `Controls whether BigQuery Agent Analytics trace logging is
+enabled for the agent.
+Trace rows are written only when this is 'true' and
+'bigquery_agent_analytics_table' is set.`,
+			},
+			"bigquery_agent_analytics_table": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: `The BigQuery table that BigQuery Agent Analytics trace rows are
+written to. Has no effect unless 'bigquery_agent_analytics_enabled' is
+'true'.`,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"dataset_id": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `The dataset that the table belongs to.`,
+						},
+						"project_id": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `The project that the table belongs to.`,
+						},
+						"table_id": {
+							Type:        schema.TypeString,
+							Required:    true,
+							Description: `The table ID.`,
+						},
+						"schema": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The schema of the datasource.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"description": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `A textual description of the table's content and purpose.`,
+									},
+									"display_name": {
+										Type:        schema.TypeString,
+										Optional:    true,
+										Description: `Table display name.`,
+									},
+									"fields": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The fields in the schema.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"category": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Field category.`,
+												},
+												"description": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `A brief description of the field.`,
+												},
+												"mode": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The mode of the field (e.g., NULLABLE, REPEATED).`,
+												},
+												"name": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The name of the field.`,
+												},
+												"subfields": {
+													Type:         schema.TypeString,
+													Optional:     true,
+													ValidateFunc: validation.StringIsJSON,
+													StateFunc:    func(v interface{}) string { s, _ := structure.NormalizeJsonString(v); return s },
+													Description:  `Recursive property for nested schema structures, encoded as a JSON string representing a list of Field objects.`,
+												},
+												"synonyms": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `A list of alternative names or synonyms that can be used to refer to this field.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"tags": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `A list of tags or keywords associated with the field, used for categorization.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"type": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The type of the field.`,
+												},
+												"value_format": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `Value format of the field.`,
+												},
+											},
+										},
+									},
+									"filters": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `The filters on the datasource's underlying data.`,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"field": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The field to filter on.`,
+												},
+												"type": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The type of filter present on a datasource, such as ALWAYS_FILTER.`,
+												},
+												"value": {
+													Type:        schema.TypeString,
+													Optional:    true,
+													Description: `The default value used for this filter if the filter is not overridden in a query.`,
+												},
+											},
+										},
+									},
+									"synonyms": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `A list of alternative names or synonyms that can be used to refer to the table.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+									"tags": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Description: `A list of tags or keywords associated with the table, used for categorization.`,
+										Elem: &schema.Schema{
+											Type: schema.TypeString,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			"data_analytics_agent": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -1826,6 +1983,18 @@ func resourceGeminiDataAnalyticsDataAgentCreate(d *schema.ResourceData, meta int
 	} else if v, ok := d.GetOkExists("kms_key"); !tpgresource.IsEmptyValue(reflect.ValueOf(kmsKeyProp)) && (ok || !reflect.DeepEqual(v, kmsKeyProp)) {
 		obj["kmsKey"] = kmsKeyProp
 	}
+	bigqueryAgentAnalyticsEnabledProp, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsEnabled(d.Get("bigquery_agent_analytics_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("bigquery_agent_analytics_enabled"); ok || !reflect.DeepEqual(v, bigqueryAgentAnalyticsEnabledProp) {
+		obj["bigqueryAgentAnalyticsEnabled"] = bigqueryAgentAnalyticsEnabledProp
+	}
+	bigqueryAgentAnalyticsTableProp, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTable(d.Get("bigquery_agent_analytics_table"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("bigquery_agent_analytics_table"); !tpgresource.IsEmptyValue(reflect.ValueOf(bigqueryAgentAnalyticsTableProp)) && (ok || !reflect.DeepEqual(v, bigqueryAgentAnalyticsTableProp)) {
+		obj["bigqueryAgentAnalyticsTable"] = bigqueryAgentAnalyticsTableProp
+	}
 	effectiveLabelsProp, err := expandGeminiDataAnalyticsDataAgentEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -2068,6 +2237,18 @@ func resourceGeminiDataAnalyticsDataAgentUpdate(d *schema.ResourceData, meta int
 	} else if v, ok := d.GetOkExists("data_analytics_agent"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dataAnalyticsAgentProp)) {
 		obj["dataAnalyticsAgent"] = dataAnalyticsAgentProp
 	}
+	bigqueryAgentAnalyticsEnabledProp, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsEnabled(d.Get("bigquery_agent_analytics_enabled"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("bigquery_agent_analytics_enabled"); ok || !reflect.DeepEqual(v, bigqueryAgentAnalyticsEnabledProp) {
+		obj["bigqueryAgentAnalyticsEnabled"] = bigqueryAgentAnalyticsEnabledProp
+	}
+	bigqueryAgentAnalyticsTableProp, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTable(d.Get("bigquery_agent_analytics_table"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("bigquery_agent_analytics_table"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, bigqueryAgentAnalyticsTableProp)) {
+		obj["bigqueryAgentAnalyticsTable"] = bigqueryAgentAnalyticsTableProp
+	}
 	effectiveLabelsProp, err := expandGeminiDataAnalyticsDataAgentEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -2094,6 +2275,14 @@ func resourceGeminiDataAnalyticsDataAgentUpdate(d *schema.ResourceData, meta int
 
 	if d.HasChange("data_analytics_agent") {
 		updateMask = append(updateMask, "dataAnalyticsAgent")
+	}
+
+	if d.HasChange("bigquery_agent_analytics_enabled") {
+		updateMask = append(updateMask, "bigqueryAgentAnalyticsEnabled")
+	}
+
+	if d.HasChange("bigquery_agent_analytics_table") {
+		updateMask = append(updateMask, "bigqueryAgentAnalyticsTable")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -4224,6 +4413,183 @@ func flattenGeminiDataAnalyticsDataAgentDataAnalyticsAgentLastPublishedContextDa
 }
 
 func flattenGeminiDataAnalyticsDataAgentKmsKey(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTable(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["project_id"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableProjectId(original["projectId"], d, config)
+	transformed["dataset_id"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableDatasetId(original["datasetId"], d, config)
+	transformed["table_id"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableTableId(original["tableId"], d, config)
+	transformed["schema"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchema(original["schema"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableProjectId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableDatasetId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableTableId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchema(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["description"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDescription(original["description"], d, config)
+	transformed["display_name"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDisplayName(original["displayName"], d, config)
+	transformed["synonyms"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaSynonyms(original["synonyms"], d, config)
+	transformed["tags"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaTags(original["tags"], d, config)
+	transformed["fields"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFields(original["fields"], d, config)
+	transformed["filters"] =
+		flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFilters(original["filters"], d, config)
+	return []interface{}{transformed}
+}
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDisplayName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaSynonyms(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaTags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFields(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"name":         flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsName(original["name"], d, config),
+			"type":         flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsType(original["type"], d, config),
+			"description":  flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsDescription(original["description"], d, config),
+			"mode":         flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsMode(original["mode"], d, config),
+			"synonyms":     flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSynonyms(original["synonyms"], d, config),
+			"tags":         flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsTags(original["tags"], d, config),
+			"subfields":    flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSubfields(original["subfields"], d, config),
+			"category":     flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsCategory(original["category"], d, config),
+			"value_format": flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsValueFormat(original["valueFormat"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSynonyms(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsTags(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSubfields(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		log.Printf("[ERROR] failed to marshal schema to JSON: %v", err)
+	}
+	return string(b)
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsCategory(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsValueFormat(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFilters(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return v
+	}
+	l := v.([]interface{})
+	transformed := make([]interface{}, 0, len(l))
+	for i, raw := range l {
+		_ = i
+		original := raw.(map[string]interface{})
+		if len(original) < 1 {
+			// Do not include empty json objects coming back from the api
+			continue
+		}
+		transformed = append(transformed, map[string]interface{}{
+			"field": flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersField(original["field"], d, config),
+			"value": flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersValue(original["value"], d, config),
+			"type":  flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersType(original["type"], d, config),
+		})
+	}
+	return transformed
+}
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersField(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersValue(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -7503,6 +7869,314 @@ func expandGeminiDataAnalyticsDataAgentKmsKey(v interface{}, d tpgresource.Terra
 	return v, nil
 }
 
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTable(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedProjectId, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableProjectId(original["project_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedProjectId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["projectId"] = transformedProjectId
+	}
+
+	transformedDatasetId, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableDatasetId(original["dataset_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDatasetId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["datasetId"] = transformedDatasetId
+	}
+
+	transformedTableId, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableTableId(original["table_id"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTableId); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tableId"] = transformedTableId
+	}
+
+	transformedSchema, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchema(original["schema"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSchema); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["schema"] = transformedSchema
+	}
+
+	return transformed, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableProjectId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableDatasetId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableTableId(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchema(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedDescription, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDescription(original["description"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["description"] = transformedDescription
+	}
+
+	transformedDisplayName, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDisplayName(original["display_name"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDisplayName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["displayName"] = transformedDisplayName
+	}
+
+	transformedSynonyms, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaSynonyms(original["synonyms"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSynonyms); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["synonyms"] = transformedSynonyms
+	}
+
+	transformedTags, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaTags(original["tags"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedTags); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["tags"] = transformedTags
+	}
+
+	transformedFields, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFields(original["fields"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFields); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["fields"] = transformedFields
+	}
+
+	transformedFilters, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFilters(original["filters"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedFilters); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["filters"] = transformedFilters
+	}
+
+	return transformed, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaSynonyms(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFields(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedName, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsName(original["name"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedName); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["name"] = transformedName
+		}
+
+		transformedType, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsType(original["type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["type"] = transformedType
+		}
+
+		transformedDescription, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsDescription(original["description"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedDescription); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["description"] = transformedDescription
+		}
+
+		transformedMode, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsMode(original["mode"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedMode); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["mode"] = transformedMode
+		}
+
+		transformedSynonyms, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSynonyms(original["synonyms"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSynonyms); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["synonyms"] = transformedSynonyms
+		}
+
+		transformedTags, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsTags(original["tags"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedTags); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["tags"] = transformedTags
+		}
+
+		transformedSubfields, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSubfields(original["subfields"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedSubfields); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["subfields"] = transformedSubfields
+		}
+
+		transformedCategory, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsCategory(original["category"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedCategory); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["category"] = transformedCategory
+		}
+
+		transformedValueFormat, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsValueFormat(original["value_format"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValueFormat); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["valueFormat"] = transformedValueFormat
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSynonyms(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsTags(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsSubfields(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	b := []byte(v.(string))
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var j interface{}
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsCategory(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFieldsValueFormat(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFilters(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	req := make([]interface{}, 0, len(l))
+	for _, raw := range l {
+		if raw == nil {
+			continue
+		}
+		original := raw.(map[string]interface{})
+		transformed := make(map[string]interface{})
+
+		transformedField, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersField(original["field"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedField); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["field"] = transformedField
+		}
+
+		transformedValue, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersValue(original["value"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedValue); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["value"] = transformedValue
+		}
+
+		transformedType, err := expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersType(original["type"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["type"] = transformedType
+		}
+
+		req = append(req, transformed)
+	}
+	return req, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersField(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersValue(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTableSchemaFiltersType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandGeminiDataAnalyticsDataAgentEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -7543,6 +8217,12 @@ func ResourceGeminiDataAnalyticsDataAgentFlatten(d *schema.ResourceData, meta in
 		return fmt.Errorf("Error reading DataAgent: %s", err)
 	}
 	if err = d.Set("kms_key", flattenGeminiDataAnalyticsDataAgentKmsKey(res["kmsKey"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataAgent: %s", err)
+	}
+	if err = d.Set("bigquery_agent_analytics_enabled", flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsEnabled(res["bigqueryAgentAnalyticsEnabled"], d, config)); err != nil {
+		return fmt.Errorf("Error reading DataAgent: %s", err)
+	}
+	if err = d.Set("bigquery_agent_analytics_table", flattenGeminiDataAnalyticsDataAgentBigqueryAgentAnalyticsTable(res["bigqueryAgentAnalyticsTable"], d, config)); err != nil {
 		return fmt.Errorf("Error reading DataAgent: %s", err)
 	}
 	if err = d.Set("create_time", flattenGeminiDataAnalyticsDataAgentCreateTime(res["createTime"], d, config)); err != nil {
