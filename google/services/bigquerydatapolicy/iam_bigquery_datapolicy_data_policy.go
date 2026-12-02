@@ -52,6 +52,11 @@ func init() {
 		Type:        registry.SchemaTypeIAMResource,
 		Schema:      NewBigqueryDatapolicyDataPolicyIamMemberResource(),
 	}.Register()
+	registry.FrameworkListResource{
+		Name:        "google_bigquery_datapolicy_data_policy_iam_member",
+		ProductName: "BigqueryDatapolicy",
+		Func:        NewBigqueryDatapolicyDataPolicyIamMemberListResource,
+	}.Register()
 	registry.Schema{
 		Name:        "google_bigquery_datapolicy_data_policy_iam_policy",
 		ProductName: "BigqueryDatapolicy",
