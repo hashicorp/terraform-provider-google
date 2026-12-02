@@ -1271,11 +1271,19 @@ func TestAccComputeDisk_sourceInstantSnapshot(t *testing.T) {
 		CheckDestroy:             testAccCheckComputeDiskDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccComputeDisk_sourceInstantSnapshot(context),
+				Config: testAccComputeDisk_sourceInstantSnapshotPartial(context),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckComputeDiskExists(
 						t, "google_compute_disk.foobar", envvar.GetTestProjectFromEnv(), &disk),
 				),
+			},
+			{
+				Config: testAccComputeDisk_sourceInstantSnapshot(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_disk.foobar", plancheck.ResourceActionNoop),
+					},
+				},
 			},
 		},
 	})
@@ -2280,6 +2288,31 @@ resource "google_compute_disk" "foobar" {
 	size = 10
 	zone = "us-central1-a"
 	architecture = "%{architecture}"
+}
+`, context)
+}
+
+func testAccComputeDisk_sourceInstantSnapshotPartial(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_disk" "to-snapshot" {
+	name = "tf-test-disk-1-%{random_suffix}"
+	type = "pd-ssd"
+	size = 10
+	zone = "us-central1-a"
+}
+
+resource "google_compute_instant_snapshot" "test" {
+	name = "tf-test-instant-snapshot-%{random_suffix}"
+	zone = "us-central1-a"
+	source_disk = google_compute_disk.to-snapshot.id
+}
+
+resource "google_compute_disk" "foobar" {
+	name = "tf-test-disk-2-%{random_suffix}"
+	type = "pd-ssd"
+	size = 10
+	zone = "us-central1-a"
+	source_instant_snapshot = "zones/${google_compute_instant_snapshot.test.zone}/instantSnapshots/${google_compute_instant_snapshot.test.name}"
 }
 `, context)
 }
