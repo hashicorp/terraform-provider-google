@@ -30,7 +30,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
+	"github.com/hashicorp/terraform-provider-google/google/services/compute"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 )
 
@@ -53,6 +53,8 @@ func TestAccComputeRegionDiskIamBindingGenerated(t *testing.T) {
 		"region_disk_name": "tf-test-my-region-disk" + randomSuffix,
 		"snapshot_name":    "tf-test-my-snapshot" + randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/disks", compute.ComputeRegionDiskApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
@@ -94,6 +96,8 @@ func TestAccComputeRegionDiskIamMemberGenerated(t *testing.T) {
 		"snapshot_name":    "tf-test-my-snapshot" + randomSuffix,
 	}
 
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/disks", compute.ComputeRegionDiskApiVersion)
+
 	acctest.VcrTest(t, resource.TestCase{
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
 			tfversion.RequireAbove(tfversion.Version1_12_0), // resource identity min version
@@ -131,6 +135,8 @@ func TestAccComputeRegionDiskIamPolicyGenerated(t *testing.T) {
 		"region_disk_name": "tf-test-my-region-disk" + randomSuffix,
 		"snapshot_name":    "tf-test-my-snapshot" + randomSuffix,
 	}
+
+	acctest.AssertRequestApiVersion(t, "projects/{{project}}/regions/{{region}}/disks", compute.ComputeRegionDiskApiVersion)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
