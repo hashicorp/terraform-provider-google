@@ -207,6 +207,16 @@ In addition to the arguments listed above, the following computed attributes are
 * `last_modified_at` -
   Time at which the developer was last modified in milliseconds since epoch.
 
+* `apps` -
+  List of apps associated with the developer.
+
+* `companies` -
+  List of companies associated with the developer.
+
+* `developer_id` -
+  ID of the developer.
+  **Note**: IDs are generated internally by Apigee and are not guaranteed to stay the same over time.
+
 
 ## Timeouts
 

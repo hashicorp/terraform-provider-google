@@ -177,10 +177,33 @@ in the format 'organizations/{{org_name}}'.`,
 					},
 				},
 			},
+			"apps": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `List of apps associated with the developer.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
+			"companies": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `List of companies associated with the developer.`,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
+			},
 			"created_at": {
 				Type:        schema.TypeString,
 				Computed:    true,
 				Description: `Time at which the developer was created in milliseconds since epoch.`,
+			},
+			"developer_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: `ID of the developer.
+
+**Note**: IDs are generated internally by Apigee and are not guaranteed to stay the same over time.`,
 			},
 			"last_modified_at": {
 				Type:        schema.TypeString,
@@ -645,6 +668,18 @@ func flattenApigeeDeveloperLastModifiedAt(v interface{}, d *schema.ResourceData,
 	return v
 }
 
+func flattenApigeeDeveloperApps(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApigeeDeveloperCompanies(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApigeeDeveloperDeveloperId(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandApigeeDeveloperEmail(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -729,6 +764,15 @@ func ResourceApigeeDeveloperFlatten(d *schema.ResourceData, meta interface{}, re
 		return fmt.Errorf("Error reading Developer: %s", err)
 	}
 	if err = d.Set("last_modified_at", flattenApigeeDeveloperLastModifiedAt(res["lastModifiedAt"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Developer: %s", err)
+	}
+	if err = d.Set("apps", flattenApigeeDeveloperApps(res["apps"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Developer: %s", err)
+	}
+	if err = d.Set("companies", flattenApigeeDeveloperCompanies(res["companies"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Developer: %s", err)
+	}
+	if err = d.Set("developer_id", flattenApigeeDeveloperDeveloperId(res["developerId"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Developer: %s", err)
 	}
 
