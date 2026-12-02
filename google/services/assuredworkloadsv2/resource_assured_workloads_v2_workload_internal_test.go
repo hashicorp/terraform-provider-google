@@ -332,6 +332,236 @@ func TestAssuredWorkloadsV2BillingAccountDiffSuppress(t *testing.T) {
 	}
 }
 
+func TestAssuredWorkloadsV2TargetResourceDiffSuppress(t *testing.T) {
+	t.Parallel()
+
+	r := ResourceAssuredWorkloadsV2Workload()
+	cases := []struct {
+		name   string
+		target string
+		nilD   bool
+		old    string
+		new    string
+		want   bool
+	}{
+		{
+			name:   "folder target with prefix matches",
+			target: "folders/12345",
+			old:    "under:folders/12345",
+			new:    "under:$TARGET_RESOURCE$",
+			want:   true,
+		},
+		{
+			name:   "project target with prefix matches",
+			target: "projects/987654321",
+			old:    "under:projects/987654321",
+			new:    "under:$TARGET_RESOURCE$",
+			want:   true,
+		},
+		{
+			name:   "bare placeholder matches",
+			target: "folders/12345",
+			old:    "folders/12345",
+			new:    "$TARGET_RESOURCE$",
+			want:   true,
+		},
+		{
+			name:   "multiple placeholders match",
+			target: "folders/12345",
+			old:    "folders/12345:folders/12345",
+			new:    "$TARGET_RESOURCE$:$TARGET_RESOURCE$",
+			want:   true,
+		},
+		{
+			name:   "equal values without placeholder",
+			target: "folders/12345",
+			old:    "under:folders/12345",
+			new:    "under:folders/12345",
+			want:   true,
+		},
+		{
+			name:   "mismatched resolved target in state",
+			target: "folders/12345",
+			old:    "under:folders/99999",
+			new:    "under:$TARGET_RESOURCE$",
+			want:   false,
+		},
+		{
+			name:   "different explicit value without placeholder",
+			target: "folders/12345",
+			old:    "under:folders/12345",
+			new:    "under:folders/99999",
+			want:   false,
+		},
+		{
+			name:   "empty old with placeholder new",
+			target: "folders/12345",
+			old:    "",
+			new:    "under:$TARGET_RESOURCE$",
+			want:   false,
+		},
+		{
+			name:   "populated old with empty new",
+			target: "folders/12345",
+			old:    "under:folders/12345",
+			new:    "",
+			want:   false,
+		},
+		{
+			name:   "empty computed_target_resource",
+			target: "",
+			old:    "under:folders/12345",
+			new:    "under:$TARGET_RESOURCE$",
+			want:   false,
+		},
+		{
+			name: "nil resource data",
+			nilD: true,
+			old:  "under:folders/12345",
+			new:  "under:$TARGET_RESOURCE$",
+			want: false,
+		},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var d *schema.ResourceData
+			if !tc.nilD {
+				raw := map[string]interface{}{}
+				if tc.target != "" {
+					raw["computed_target_resource"] = tc.target
+				}
+				d = schema.TestResourceDataRaw(t, r.Schema, raw)
+			}
+			if got := assuredWorkloadsV2TargetResourceDiffSuppress("values.0", tc.old, tc.new, d); got != tc.want {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestAssuredWorkloadsV2ExpandPreservesTargetResourcePlaceholderOnUpdate(t *testing.T) {
+	t.Parallel()
+
+	r := ResourceAssuredWorkloadsV2Workload()
+	state := &terraform.InstanceState{
+		ID: "organizations/123/locations/us-east4/workloads/nato-workload",
+		Attributes: map[string]string{
+			"id":                                    "organizations/123/locations/us-east4/workloads/nato-workload",
+			"organization":                          "123",
+			"location":                              "us-east4",
+			"workload_id":                           "nato-workload",
+			"computed_target_resource":              "folders/12345",
+			"resource_config.#":                     "1",
+			"resource_config.0.existing_folder":     "folders/12345",
+			"framework.#":                           "1",
+			"framework.0.framework":                 "organizations/123/locations/us-east4/frameworks/builtin-d32-nato",
+			"framework.0.major_revision_id":         "8",
+			"cloud_control_configs.#":               "1",
+			"cloud_control_configs.0.cloud_control": "organizations/123/locations/us-east4/cloudControls/builtin-enforce-allowed-cmek-crypto-key-projects",
+			"cloud_control_configs.0.cloud_control_revision":                                      "1",
+			"cloud_control_configs.0.enforcement_mode":                                            "DETECTIVE",
+			"cloud_control_configs.0.parameters.#":                                                "2",
+			"cloud_control_configs.0.parameters.0.name":                                           "allowedCmekCryptoKeyProjects",
+			"cloud_control_configs.0.parameters.0.parameter_value.#":                              "1",
+			"cloud_control_configs.0.parameters.0.parameter_value.0.string_list_value.#":          "1",
+			"cloud_control_configs.0.parameters.0.parameter_value.0.string_list_value.0.values.#": "1",
+			"cloud_control_configs.0.parameters.0.parameter_value.0.string_list_value.0.values.0": "under:folders/12345",
+			"cloud_control_configs.0.parameters.1.name":                                           "singleTarget",
+			"cloud_control_configs.0.parameters.1.parameter_value.#":                              "1",
+			"cloud_control_configs.0.parameters.1.parameter_value.0.string_value":                 "under:folders/12345",
+		},
+	}
+	raw := map[string]interface{}{
+		"organization": "123",
+		"location":     "us-east4",
+		"workload_id":  "nato-workload",
+		"resource_config": []interface{}{
+			map[string]interface{}{
+				"existing_folder": "folders/12345",
+			},
+		},
+		"framework": []interface{}{
+			map[string]interface{}{
+				"framework":         "organizations/123/locations/us-east4/frameworks/builtin-d32-nato",
+				"major_revision_id": 8,
+			},
+		},
+		"cloud_control_configs": []interface{}{
+			map[string]interface{}{
+				"cloud_control":          "organizations/123/locations/us-east4/cloudControls/builtin-enforce-allowed-cmek-crypto-key-projects",
+				"cloud_control_revision": 1,
+				"enforcement_mode":       "PREVENTIVE",
+				"parameters": []interface{}{
+					map[string]interface{}{
+						"name": "allowedCmekCryptoKeyProjects",
+						"parameter_value": []interface{}{
+							map[string]interface{}{
+								"string_list_value": []interface{}{
+									map[string]interface{}{
+										"values": []interface{}{"under:$TARGET_RESOURCE$"},
+									},
+								},
+							},
+						},
+					},
+					map[string]interface{}{
+						"name": "singleTarget",
+						"parameter_value": []interface{}{
+							map[string]interface{}{
+								"string_value": "under:$TARGET_RESOURCE$",
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(raw), nil)
+	if err != nil {
+		t.Fatalf("Diff failed: %v", err)
+	}
+	diff.RawConfig = assuredWorkloadsV2ToCty(raw)
+	d, err := schema.InternalMap(r.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("Data failed: %v", err)
+	}
+
+	got, err := expandAssuredWorkloadsV2WorkloadCloudControlConfigs(d.Get("cloud_control_configs"), d, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := []interface{}{
+		map[string]interface{}{
+			"cloudControl":         "organizations/123/locations/us-east4/cloudControls/builtin-enforce-allowed-cmek-crypto-key-projects",
+			"cloudControlRevision": 1,
+			"enforcementMode":      "PREVENTIVE",
+			"parameters": []interface{}{
+				map[string]interface{}{
+					"name": "allowedCmekCryptoKeyProjects",
+					"parameterValue": map[string]interface{}{
+						"stringListValue": map[string]interface{}{
+							"values": []interface{}{"under:$TARGET_RESOURCE$"},
+						},
+					},
+				},
+				map[string]interface{}{
+					"name": "singleTarget",
+					"parameterValue": map[string]interface{}{
+						"stringValue": "under:$TARGET_RESOURCE$",
+					},
+				},
+			},
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}
+
 func TestAssuredWorkloadsV2OperationURL(t *testing.T) {
 	t.Parallel()
 

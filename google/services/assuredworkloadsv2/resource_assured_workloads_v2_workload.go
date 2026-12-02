@@ -60,6 +60,20 @@ func assuredWorkloadsV2BillingAccountDiffSuppress(_, old, new string, _ *schema.
 	return strings.TrimPrefix(old, "billingAccounts/") == strings.TrimPrefix(new, "billingAccounts/")
 }
 
+func assuredWorkloadsV2TargetResourceDiffSuppress(_, old, new string, d *schema.ResourceData) bool {
+	if old == new {
+		return true
+	}
+	if d == nil || !strings.Contains(new, "$TARGET_RESOURCE$") {
+		return false
+	}
+	target, _ := d.Get("computed_target_resource").(string)
+	if target == "" {
+		return false
+	}
+	return strings.ReplaceAll(new, "$TARGET_RESOURCE$", target) == old
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -243,16 +257,18 @@ for the current list of values.`,
 																						Required:    true,
 																						Description: `The strings in the list.`,
 																						Elem: &schema.Schema{
-																							Type: schema.TypeString,
+																							Type:             schema.TypeString,
+																							DiffSuppressFunc: assuredWorkloadsV2TargetResourceDiffSuppress,
 																						},
 																					},
 																				},
 																			},
 																		},
 																		"string_value": {
-																			Type:        schema.TypeString,
-																			Optional:    true,
-																			Description: `A string value.`,
+																			Type:             schema.TypeString,
+																			Optional:         true,
+																			DiffSuppressFunc: assuredWorkloadsV2TargetResourceDiffSuppress,
+																			Description:      `A string value.`,
 																		},
 																	},
 																},
@@ -272,16 +288,18 @@ for the current list of values.`,
 																Required:    true,
 																Description: `The strings in the list.`,
 																Elem: &schema.Schema{
-																	Type: schema.TypeString,
+																	Type:             schema.TypeString,
+																	DiffSuppressFunc: assuredWorkloadsV2TargetResourceDiffSuppress,
 																},
 															},
 														},
 													},
 												},
 												"string_value": {
-													Type:        schema.TypeString,
-													Optional:    true,
-													Description: `A string value.`,
+													Type:             schema.TypeString,
+													Optional:         true,
+													DiffSuppressFunc: assuredWorkloadsV2TargetResourceDiffSuppress,
+													Description:      `A string value.`,
 												},
 											},
 										},
@@ -1358,13 +1376,17 @@ func expandAssuredWorkloadsV2WorkloadFrameworkMajorRevisionId(v interface{}, d t
 // no value. `bool_value = false`, `number_value = 0`, and `string_value = ""`
 // are zero values that the generated expanders drop, so the raw configuration
 // is inspected to send them when they are configured, while unset sibling
-// values are omitted.
+// values are omitted. Parameters configured with the `$TARGET_RESOURCE$`
+// placeholder also read the raw configuration so updates continue to send the
+// literal placeholder required by the API even when diff suppression retains
+// the resolved target resource in state.
 func expandAssuredWorkloadsV2WorkloadCloudControlConfigs(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	configured := func(string) bool { return false }
+	rawString := func(string) (string, bool) { return "", false }
 	if rd, ok := d.(interface {
 		GetRawConfigAt(cty.Path) (cty.Value, diag.Diagnostics)
 	}); ok {
-		configured = func(path string) bool {
+		rawAt := func(path string) (cty.Value, bool) {
 			var p cty.Path
 			for _, step := range strings.Split(path, ".") {
 				if i, err := strconv.Atoi(step); err == nil {
@@ -1374,10 +1396,21 @@ func expandAssuredWorkloadsV2WorkloadCloudControlConfigs(v interface{}, d tpgres
 				}
 			}
 			val, diags := rd.GetRawConfigAt(p)
-			return !diags.HasError() && !val.IsNull()
+			return val, !diags.HasError() && !val.IsNull()
+		}
+		configured = func(path string) bool {
+			_, ok := rawAt(path)
+			return ok
+		}
+		rawString = func(path string) (string, bool) {
+			val, ok := rawAt(path)
+			if !ok || !val.IsKnown() || val.Type() != cty.String {
+				return "", false
+			}
+			return val.AsString(), true
 		}
 	}
-	return assuredWorkloadsV2ExpandCloudControlConfigs(v, configured)
+	return assuredWorkloadsV2ExpandCloudControlConfigsWithRawStrings(v, configured, rawString)
 }
 
 // assuredWorkloadsV2ExpandCloudControlConfigs expands cloud_control_configs.
@@ -1385,6 +1418,10 @@ func expandAssuredWorkloadsV2WorkloadCloudControlConfigs(v interface{}, d tpgres
 // (for example "cloud_control_configs.0.parameters.1.parameter_value.0.bool_value")
 // is set in the configuration.
 func assuredWorkloadsV2ExpandCloudControlConfigs(v interface{}, configured func(string) bool) ([]interface{}, error) {
+	return assuredWorkloadsV2ExpandCloudControlConfigsWithRawStrings(v, configured, func(string) (string, bool) { return "", false })
+}
+
+func assuredWorkloadsV2ExpandCloudControlConfigsWithRawStrings(v interface{}, configured func(string) bool, rawString func(string) (string, bool)) ([]interface{}, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -1412,7 +1449,7 @@ func assuredWorkloadsV2ExpandCloudControlConfigs(v interface{}, configured func(
 				if rawParam == nil {
 					continue
 				}
-				param, err := assuredWorkloadsV2ExpandParameter(rawParam.(map[string]interface{}), fmt.Sprintf("%s.parameters.%d", path, j), configured, true)
+				param, err := assuredWorkloadsV2ExpandParameter(rawParam.(map[string]interface{}), fmt.Sprintf("%s.parameters.%d", path, j), configured, rawString, true)
 				if err != nil {
 					return nil, err
 				}
@@ -1428,7 +1465,7 @@ func assuredWorkloadsV2ExpandCloudControlConfigs(v interface{}, configured func(
 // assuredWorkloadsV2ExpandParameter expands a parameter (name and parameter_value)
 // at the dot-separated path. allowOneof is false for the sub-parameter of a oneof_value, which
 // has no oneof_value of its own.
-func assuredWorkloadsV2ExpandParameter(raw map[string]interface{}, path string, configured func(string) bool, allowOneof bool) (map[string]interface{}, error) {
+func assuredWorkloadsV2ExpandParameter(raw map[string]interface{}, path string, configured func(string) bool, rawString func(string) (string, bool), allowOneof bool) (map[string]interface{}, error) {
 	transformed := make(map[string]interface{})
 	name, _ := raw["name"].(string)
 	if name != "" {
@@ -1439,7 +1476,7 @@ func assuredWorkloadsV2ExpandParameter(raw map[string]interface{}, path string, 
 		if pv[0] != nil {
 			rawPV, _ = pv[0].(map[string]interface{})
 		}
-		value, err := assuredWorkloadsV2ExpandParamValue(rawPV, path+".parameter_value.0", configured, allowOneof)
+		value, err := assuredWorkloadsV2ExpandParamValueWithRawStrings(rawPV, path+".parameter_value.0", configured, rawString, allowOneof)
 		if err != nil {
 			return nil, fmt.Errorf("parameter %q: %w", name, err)
 		}
@@ -1453,17 +1490,30 @@ func assuredWorkloadsV2ExpandParameter(raw map[string]interface{}, path string, 
 // boolean, or number value is sent when it is non-zero or explicitly
 // configured.
 func assuredWorkloadsV2ExpandParamValue(raw map[string]interface{}, path string, configured func(string) bool, allowOneof bool) (map[string]interface{}, error) {
+	return assuredWorkloadsV2ExpandParamValueWithRawStrings(raw, path, configured, func(string) (string, bool) { return "", false }, allowOneof)
+}
+
+func assuredWorkloadsV2ExpandParamValueWithRawStrings(raw map[string]interface{}, path string, configured func(string) bool, rawString func(string) (string, bool), allowOneof bool) (map[string]interface{}, error) {
 	transformed := make(map[string]interface{})
-	if val, _ := raw["string_value"].(string); val != "" || configured(path+".string_value") {
+	val, _ := raw["string_value"].(string)
+	if rawVal, ok := rawString(path + ".string_value"); ok && strings.Contains(rawVal, "$TARGET_RESOURCE$") {
+		val = rawVal
+	}
+	if val != "" || configured(path+".string_value") {
 		transformed["stringValue"] = val
 	}
 	if list, ok := raw["string_list_value"].([]interface{}); ok && len(list) > 0 {
-		var values []interface{}
+		var srcValues []interface{}
 		if list[0] != nil {
-			values, _ = list[0].(map[string]interface{})["values"].([]interface{})
+			srcValues, _ = list[0].(map[string]interface{})["values"].([]interface{})
 		}
-		if values == nil {
-			values = []interface{}{}
+		values := make([]interface{}, len(srcValues))
+		for i, elem := range srcValues {
+			if rawVal, ok := rawString(fmt.Sprintf("%s.string_list_value.0.values.%d", path, i)); ok && strings.Contains(rawVal, "$TARGET_RESOURCE$") {
+				values[i] = rawVal
+			} else {
+				values[i] = elem
+			}
 		}
 		transformed["stringListValue"] = map[string]interface{}{"values": values}
 	}
@@ -1475,7 +1525,7 @@ func assuredWorkloadsV2ExpandParamValue(raw map[string]interface{}, path string,
 	}
 	if allowOneof {
 		if list, ok := raw["oneof_value"].([]interface{}); ok && len(list) > 0 && list[0] != nil {
-			sub, err := assuredWorkloadsV2ExpandParameter(list[0].(map[string]interface{}), path+".oneof_value.0", configured, false)
+			sub, err := assuredWorkloadsV2ExpandParameter(list[0].(map[string]interface{}), path+".oneof_value.0", configured, rawString, false)
 			if err != nil {
 				return nil, err
 			}
