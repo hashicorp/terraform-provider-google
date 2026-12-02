@@ -172,6 +172,71 @@ resource "google_discovery_engine_project_provision" "saas" {
 `, context)
 }
 
+func TestAccDiscoveryEngineProjectProvision_discoveryengineProjectProvisionPreProvisionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"project_id":      "tf-test-pre-prj" + randomSuffix,
+		"random_suffix":   randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"time": {},
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiscoveryEngineProjectProvision_discoveryengineProjectProvisionPreProvisionExample(context),
+			},
+		},
+	})
+}
+
+func testAccDiscoveryEngineProjectProvision_discoveryengineProjectProvisionPreProvisionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_project" "project" {
+  project_id      = "%{project_id}"
+  name            = "%{project_id}"
+  org_id          = "%{org_id}"
+  billing_account = "%{billing_account}"
+  deletion_policy = "DELETE"
+}
+
+resource "google_project_service" "discoveryengine" {
+  project            = google_project.project.project_id
+  service            = "discoveryengine.googleapis.com"
+  disable_on_destroy = false
+}
+
+resource "google_project_service" "aiplatform" {
+  project            = google_project.project.project_id
+  service            = "aiplatform.googleapis.com"
+  disable_on_destroy = false
+  depends_on         = [google_project_service.discoveryengine]
+}
+
+resource "time_sleep" "wait_enable_service_api" {
+  depends_on      = [google_project_service.aiplatform]
+  create_duration = "30s"
+}
+
+resource "google_discovery_engine_project_provision" "pre_provision" {
+  project            = google_project.project.project_id
+  location           = "global"
+  provision_intent   = "PROVISION_INTENT_SOBI"
+  pre_provision_mode = true
+
+  depends_on = [time_sleep.wait_enable_service_api]
+}
+`, context)
+}
+
 func TestAccDiscoveryEngineProjectProvision_discoveryengineProjectProvisionFullExample(t *testing.T) {
 	t.Parallel()
 

@@ -132,6 +132,16 @@ and this may change over time.`,
 'global', 'us', or 'eu'.`,
 				Default: "global",
 			},
+			"pre_provision_mode": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+				Description: `Set to 'true' to run only the project-level pre-provisioning steps, such as
+creating service agents, without creating customer data, a default engine, or
+trial licenses. When 'true', 'accept_data_use_terms', 'data_use_terms_version',
+and 'saas_params' must not be set, and 'provision_intent' must be unset or
+'PROVISION_INTENT_SOBI'.`,
+			},
 			"provision_intent": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -214,6 +224,12 @@ func resourceDiscoveryEngineProjectProvisionCreate(d *schema.ResourceData, meta 
 		return err
 	} else if v, ok := d.GetOkExists("provision_intent"); !tpgresource.IsEmptyValue(reflect.ValueOf(provisionIntentProp)) && (ok || !reflect.DeepEqual(v, provisionIntentProp)) {
 		obj["provisionIntent"] = provisionIntentProp
+	}
+	preProvisionModeProp, err := expandDiscoveryEngineProjectProvisionPreProvisionMode(d.Get("pre_provision_mode"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("pre_provision_mode"); !tpgresource.IsEmptyValue(reflect.ValueOf(preProvisionModeProp)) && (ok || !reflect.DeepEqual(v, preProvisionModeProp)) {
+		obj["preProvisionMode"] = preProvisionModeProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}:provision")
@@ -327,6 +343,10 @@ func flattenDiscoveryEngineProjectProvisionProvisionIntent(v interface{}, d *sch
 	return v
 }
 
+func flattenDiscoveryEngineProjectProvisionPreProvisionMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandDiscoveryEngineProjectProvisionAcceptDataUseTerms(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -373,5 +393,9 @@ func expandDiscoveryEngineProjectProvisionSaasParamsIsBiz(v interface{}, d tpgre
 }
 
 func expandDiscoveryEngineProjectProvisionProvisionIntent(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineProjectProvisionPreProvisionMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
