@@ -1,0 +1,7 @@
+```release-note:bug
+backupdr: defaulted omitted/empty summary count fields in `policy_evaluation_summary` and `binding_summary` to `"0"` on `google_backup_dr_auto_protection_policy`
+```
+
+```release-note:bug
+backupdr: defaulted omitted/empty summary count fields in `binding_evaluation_summary` to `"0"` on `google_backup_dr_auto_protection_policy_binding`
+```
