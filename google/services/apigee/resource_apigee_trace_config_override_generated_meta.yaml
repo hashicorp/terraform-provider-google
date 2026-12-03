@@ -1,0 +1,19 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_apigee_trace_config_override
+generation_type: mmv1
+source_file: products/apigee/TraceConfigOverride.yaml
+api_service_name: apigee.googleapis.com
+api_version: v1
+api_resource_type_kind: TraceConfigOverride
+fields:
+    - api_field: apiProxy
+    - field: environment
+      provider_only: true
+    - api_field: name
+    - field: org_id
+      provider_only: true
+    - api_field: samplingConfig.sampler
+    - api_field: samplingConfig.samplingRate
+    - field: deletion_policy
+      provider_only: true
