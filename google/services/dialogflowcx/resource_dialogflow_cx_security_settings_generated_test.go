@@ -188,6 +188,7 @@ resource "google_dialogflow_cx_security_settings" "basic_security_settings" {
     audio_export_pattern   = "export"
     enable_audio_redaction = true
     audio_format           = "OGG"
+    store_tts_audio        = true
   }
   insights_export_settings {
     enable_insights_export = true

@@ -185,6 +185,11 @@ This setting won't effect audio input for implicit sessions via [Sessions.Detect
 							Optional:    true,
 							Description: `Cloud Storage bucket to export audio record to. Setting this field would grant the Storage Object Creator role to the Dialogflow Service Agent. API caller that tries to modify this field should have the permission of storage.buckets.setIamPolicy.`,
 						},
+						"store_tts_audio": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `Whether to store TTS audio. By default, TTS audio from the virtual agent is not exported.`,
+						},
 					},
 				},
 			},
@@ -853,6 +858,8 @@ func flattenDialogflowCXSecuritySettingsAudioExportSettings(v interface{}, d *sc
 		flattenDialogflowCXSecuritySettingsAudioExportSettingsEnableAudioRedaction(original["enableAudioRedaction"], d, config)
 	transformed["audio_format"] =
 		flattenDialogflowCXSecuritySettingsAudioExportSettingsAudioFormat(original["audioFormat"], d, config)
+	transformed["store_tts_audio"] =
+		flattenDialogflowCXSecuritySettingsAudioExportSettingsStoreTtsAudio(original["storeTtsAudio"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowCXSecuritySettingsAudioExportSettingsGcsBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -868,6 +875,10 @@ func flattenDialogflowCXSecuritySettingsAudioExportSettingsEnableAudioRedaction(
 }
 
 func flattenDialogflowCXSecuritySettingsAudioExportSettingsAudioFormat(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXSecuritySettingsAudioExportSettingsStoreTtsAudio(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -973,6 +984,13 @@ func expandDialogflowCXSecuritySettingsAudioExportSettings(v interface{}, d tpgr
 		transformed["audioFormat"] = transformedAudioFormat
 	}
 
+	transformedStoreTtsAudio, err := expandDialogflowCXSecuritySettingsAudioExportSettingsStoreTtsAudio(original["store_tts_audio"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedStoreTtsAudio); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["storeTtsAudio"] = transformedStoreTtsAudio
+	}
+
 	return transformed, nil
 }
 
@@ -989,6 +1007,10 @@ func expandDialogflowCXSecuritySettingsAudioExportSettingsEnableAudioRedaction(v
 }
 
 func expandDialogflowCXSecuritySettingsAudioExportSettingsAudioFormat(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXSecuritySettingsAudioExportSettingsStoreTtsAudio(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

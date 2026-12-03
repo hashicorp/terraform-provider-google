@@ -100,6 +100,7 @@ resource "google_dialogflow_cx_security_settings" "basic_security_settings" {
     audio_export_pattern   = "export"
     enable_audio_redaction = true
     audio_format           = "OGG"
+    store_tts_audio        = true
   }
   insights_export_settings {
     enable_insights_export = true
@@ -209,6 +210,10 @@ The following arguments are supported:
   * MP3: MP3 file format.
   * OGG: OGG Vorbis.
   Possible values are: `MULAW`, `MP3`, `OGG`.
+
+* `store_tts_audio` -
+  (Optional)
+  Whether to store TTS audio. By default, TTS audio from the virtual agent is not exported.
 
 <a name="nested_insights_export_settings"></a>The `insights_export_settings` block supports:
 
