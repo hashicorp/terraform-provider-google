@@ -1,0 +1,28 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integration_connectors_custom_connector
+generation_type: mmv1
+source_file: products/integrationconnectors/CustomConnector.yaml
+api_service_name: connectors.googleapis.com
+api_version: v1
+api_resource_type_kind: CustomConnector
+fields:
+    - api_field: activeConnectorVersions
+    - api_field: allConnectorVersions
+    - api_field: allMarketplaceVersions
+    - api_field: createTime
+    - api_field: customConnectorType
+    - api_field: description
+    - api_field: displayName
+    - field: effective_labels
+      provider_only: true
+    - api_field: labels
+    - api_field: logo
+    - field: name
+      provider_only: true
+    - api_field: publishedMarketplaceVersions
+    - field: terraform_labels
+      provider_only: true
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
