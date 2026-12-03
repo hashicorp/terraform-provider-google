@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -318,6 +319,309 @@ resource "google_dns_managed_zone" "default" {
       network_url = google_compute_network.default.id
     }
   }
+}
+`, context)
+}
+
+func TestAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":       envvar.GetTestProjectFromEnv(),
+		"gateway_name":  "tf-test-my-swp-gateway" + randomSuffix,
+		"gateway_scope": "tf-test-my-default-scope" + randomSuffix,
+		"name":          "tf-test-my-self-managed-agent-gateway" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"project":                 envvar.GetTestProjectFromEnv(),
+		"gateway_name":            "tf-test-my-swp-gateway" + randomSuffix,
+		"gateway_scope":           "tf-test-my-default-scope" + randomSuffix,
+		"name":                    "tf-test-my-self-managed-agent-gateway" + randomSuffix,
+		"resource_uris":           "[google_network_services_gateway.secondary.id, google_network_services_gateway.default.id]",
+		"secondary_gateway_name":  "tf-test-my-swp-gateway-secondary" + randomSuffix,
+		"secondary_gateway_scope": "tf-test-my-secondary-scope" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"project":                 envvar.GetTestProjectFromEnv(),
+		"gateway_name":            "tf-test-my-swp-gateway" + randomSuffix,
+		"gateway_scope":           "tf-test-my-default-scope" + randomSuffix,
+		"name":                    "tf-test-my-self-managed-agent-gateway" + randomSuffix,
+		"resource_uris":           "[google_network_services_gateway.secondary.id]",
+		"secondary_gateway_name":  "tf-test-my-swp-gateway-secondary" + randomSuffix,
+		"secondary_gateway_scope": "tf-test-my-secondary-scope" + randomSuffix,
+		"random_suffix":           randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesAgentGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_agent_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "self_managed.0.resource_uris", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_agent_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_agent_gateway.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_agent_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "self_managed.0.resource_uris", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_agent_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisUpdateExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_agent_gateway.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_agent_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "self_managed.0.resource_uris", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_agent_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_gateway" "default" {
+  name     = "%{gateway_name}"
+  location = "us-central1"
+  type     = "OPEN_MESH"
+  ports    = [443]
+  scope    = "%{gateway_scope}"
+}
+
+resource "google_network_services_agent_gateway" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  self_managed {
+    resource_uris = [google_network_services_gateway.default.id]
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+
+  depends_on = [google_project_service.agent_registry]
+}
+
+resource "google_project_service" "agent_registry" {
+  service            = "agentregistry.googleapis.com"
+  disable_on_destroy = false
+}
+`, context)
+}
+
+func testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_network_services_gateway" "default" {
+  name     = "%{gateway_name}"
+  location = "us-central1"
+  type     = "OPEN_MESH"
+  ports    = [443]
+  scope    = "%{gateway_scope}"
+}
+
+resource "google_network_services_gateway" "secondary" {
+  name     = "%{secondary_gateway_name}"
+  location = "us-central1"
+  type     = "OPEN_MESH"
+  ports    = [443]
+  scope    = "%{secondary_gateway_scope}"
+}
+
+resource "google_network_services_agent_gateway" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  self_managed {
+    resource_uris = %{resource_uris}
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+
+  depends_on = [
+    google_project_service.agent_registry,
+    google_network_services_gateway.default,
+    google_network_services_gateway.secondary,
+  ]
+}
+
+resource "google_project_service" "agent_registry" {
+  service            = "agentregistry.googleapis.com"
+  disable_on_destroy = false
+}
+`, context)
+}
+
+func TestAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisForwardingRuleExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"project":               envvar.GetTestProjectFromEnv(),
+		"backend_service_name":  "tf-test-my-ag-fr-bs" + randomSuffix,
+		"forwarding_rule_name":  "tf-test-my-ag-fr-rule" + randomSuffix,
+		"health_check_name":     "tf-test-my-ag-fr-hc" + randomSuffix,
+		"name":                  "tf-test-my-ag-fr" + randomSuffix,
+		"network_name":          "tf-test-my-ag-fr-net" + randomSuffix,
+		"proxy_subnetwork_name": "tf-test-my-ag-fr-proxy-subnet" + randomSuffix,
+		"subnetwork_name":       "tf-test-my-ag-fr-subnet" + randomSuffix,
+		"target_proxy_name":     "tf-test-my-ag-fr-tp" + randomSuffix,
+		"url_map_name":          "tf-test-my-ag-fr-um" + randomSuffix,
+		"random_suffix":         randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesAgentGatewayDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisForwardingRuleExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_agent_gateway.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "self_managed.0.resource_uris", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_agent_gateway.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesAgentGateway_networkServicesAgentGatewaySelfManagedUrisForwardingRuleExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_network" "default" {
+  name                    = "%{network_name}"
+  auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "default" {
+  name          = "%{subnetwork_name}"
+  ip_cidr_range = "10.1.2.0/24"
+  region        = "us-central1"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_subnetwork" "proxy" {
+  name          = "%{proxy_subnetwork_name}"
+  ip_cidr_range = "10.129.0.0/23"
+  region        = "us-central1"
+  purpose       = "REGIONAL_MANAGED_PROXY"
+  role          = "ACTIVE"
+  network       = google_compute_network.default.id
+}
+
+resource "google_compute_region_health_check" "default" {
+  name   = "%{health_check_name}"
+  region = "us-central1"
+  http_health_check {
+    port_specification = "USE_SERVING_PORT"
+  }
+}
+
+resource "google_compute_region_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  region                = "us-central1"
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  health_checks         = [google_compute_region_health_check.default.id]
+}
+
+resource "google_compute_region_url_map" "default" {
+  name            = "%{url_map_name}"
+  region          = "us-central1"
+  default_service = google_compute_region_backend_service.default.id
+}
+
+resource "google_compute_region_target_http_proxy" "default" {
+  name    = "%{target_proxy_name}"
+  region  = "us-central1"
+  url_map = google_compute_region_url_map.default.id
+}
+
+resource "google_compute_forwarding_rule" "default" {
+  name                  = "%{forwarding_rule_name}"
+  region                = "us-central1"
+  ip_protocol           = "TCP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+  port_range            = "80"
+  target                = google_compute_region_target_http_proxy.default.id
+  network               = google_compute_network.default.id
+  subnetwork            = google_compute_subnetwork.default.id
+  depends_on            = [google_compute_subnetwork.proxy]
+}
+
+resource "google_network_services_agent_gateway" "default" {
+  name     = "%{name}"
+  location = "us-central1"
+
+  self_managed {
+    resource_uris = [google_compute_forwarding_rule.default.id]
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/%{project}/locations/us-central1"
+  ]
+
+  depends_on = [google_project_service.agent_registry]
+}
+
+resource "google_project_service" "agent_registry" {
+  service            = "agentregistry.googleapis.com"
+  disable_on_destroy = false
 }
 `, context)
 }
