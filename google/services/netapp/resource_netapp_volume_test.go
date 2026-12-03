@@ -17,8 +17,14 @@
 package netapp_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"regexp"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google/google/services/netapp"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
+	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
 	"github.com/hashicorp/terraform-provider-google/google/services/servicenetworking"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
@@ -1589,4 +1596,771 @@ func testAccNetappVolume_LargeCapacityScaleTypeConfig_updated(context map[string
         name = "%{network_name}"
     }
     `, context)
+}
+
+func TestAccNetappVolume_cacheConfig_update(t *testing.T) {
+	acctest.SkipIfVcr(t) // Skipped due to side effects
+
+	networkName := servicenetworking.BootstrapSharedServiceNetworkingConnection(t, "gcnv-network-config-3", servicenetworking.ServiceNetworkWithParentService("netapp.servicenetworking.goog"))
+	ontapPoolName, cachePoolName := bootstrapSharedNetappCachePools(t, networkName)
+
+	originFile := filepath.Join(t.TempDir(), "origin.json")
+	randomSuffix := acctest.RandString(t, 10)
+	context := map[string]interface{}{
+		"cache_pool_name": cachePoolName,
+		"random_suffix":   randomSuffix,
+		"origin_file":     originFile,
+	}
+
+	var ontapBaseURL string
+	var ontapOriginVolUUID string
+	var ontapSrcSVMName string
+	var cacheVolumeURL string
+
+	t.Cleanup(func() {
+		if ontapBaseURL == "" {
+			return
+		}
+		config := acctest.GoogleProviderConfig(t)
+		_ = testAccNetappVolume_deleteOntapOriginVolume(config, ontapBaseURL, ontapOriginVolUUID)
+	})
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetappVolumeDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() {
+					testAccNetappVolume_setupOntapOriginOnPool(
+						t,
+						"us-central1-a",
+						ontapPoolName,
+						"origin_vol_"+randomSuffix,
+						originFile,
+						&ontapBaseURL,
+						&ontapOriginVolUUID,
+						&ontapSrcSVMName,
+					)
+				},
+				Config: testAccNetappVolume_cacheConfig_basic(context),
+				Check: testAccNetappVolume_recordVolumeURL(
+					t,
+					"google_netapp_volume.test_volume",
+					&cacheVolumeURL,
+				),
+			},
+			{
+				PreConfig: func() {
+					testAccNetappVolume_establishCachePeering(t, ontapBaseURL, ontapSrcSVMName, cacheVolumeURL)
+				},
+				Config: testAccNetappVolume_cacheConfig_update1(context),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.writeback_enabled", "true"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.path_list.#", "1"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.path_list.0", "/dir1"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.exclude_path_list.#", "1"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.exclude_path_list.0", "/dir1/exclude1"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.recursion", "true"),
+				),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"restore_parameters", "location", "name", "deletion_policy", "labels", "terraform_labels", "cache_parameters.0.peer_ip_addresses"},
+			},
+			{
+				Config: testAccNetappVolume_cacheConfig_update2(context),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.writeback_enabled", "false"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.path_list.#", "2"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.path_list.0", "/dir1"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.path_list.1", "/dir2"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.exclude_path_list.#", "1"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.exclude_path_list.0", "/dir1/exclude2"),
+					resource.TestCheckResourceAttr("google_netapp_volume.test_volume", "cache_parameters.0.cache_config.0.cache_pre_populate.0.recursion", "false"),
+				),
+			},
+			{
+				ResourceName:            "google_netapp_volume.test_volume",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"restore_parameters", "location", "name", "deletion_policy", "labels", "terraform_labels", "cache_parameters.0.peer_ip_addresses"},
+			},
+		},
+	})
+}
+
+func bootstrapSharedNetappCachePools(t *testing.T, networkName string) (string, string) {
+	t.Helper()
+	const (
+		ontapPoolName = "tf-bootstrap-netapp-cache-ontap"
+		ontapLocation = "us-central1-a"
+		cachePoolName = "tf-bootstrap-netapp-cache-dest"
+		cacheLocation = "us-central1-c"
+	)
+
+	config := transport_tpg.BootstrapConfig(t)
+	if config == nil {
+		return "", ""
+	}
+
+	project := envvar.GetTestProjectFromEnv()
+	basePath := transport_tpg.BaseUrl(netapp.Product, config)
+	if basePath == "" {
+		basePath = "https://netapp.googleapis.com/v1/"
+	}
+
+	type poolSpec struct {
+		name     string
+		location string
+		mode     string
+	}
+	specs := []poolSpec{
+		{name: ontapPoolName, location: ontapLocation, mode: "ONTAP"},
+		{name: cachePoolName, location: cacheLocation},
+	}
+
+	// Ensure both pools exist (initiating creations in parallel if missing)
+	for _, spec := range specs {
+		poolURL := fmt.Sprintf("%sprojects/%s/locations/%s/storagePools/%s", basePath, project, spec.location, spec.name)
+		resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "GET",
+			RawURL:    poolURL,
+			UserAgent: config.UserAgent,
+		})
+		if err == nil {
+			state, _ := resp["state"].(string)
+			log.Printf("[DEBUG] Bootstrap NetApp pool %q already exists in state %q", spec.name, state)
+			if state != "DELETING" {
+				continue
+			}
+			// Wait for deletion to complete before recreating
+			delDeadline := time.Now().Add(35 * time.Minute)
+			for time.Now().Before(delDeadline) {
+				_, gErr := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+					Config:    config,
+					Method:    "GET",
+					RawURL:    poolURL,
+					UserAgent: config.UserAgent,
+				})
+				if gErr != nil && transport_tpg.IsGoogleApiErrorWithCode(gErr, 404) {
+					err = gErr
+					break
+				}
+				acctest.Sleep(15 * time.Second)
+			}
+		}
+		if err != nil && !transport_tpg.IsGoogleApiErrorWithCode(err, 404) {
+			t.Fatalf("Error getting bootstrap NetApp storage pool %q: %v", spec.name, err)
+		}
+
+		body := map[string]interface{}{
+			"capacityGib":  "2048",
+			"serviceLevel": "FLEX",
+			"type":         "UNIFIED",
+			"network":      fmt.Sprintf("projects/%s/global/networks/%s", project, networkName),
+			"labels": map[string]string{
+				"goog-terraform-provisioned": "true",
+			},
+		}
+		if spec.mode != "" {
+			body["mode"] = spec.mode
+		}
+		createURL := fmt.Sprintf("%sprojects/%s/locations/%s/storagePools?storagePoolId=%s", basePath, project, spec.location, spec.name)
+		log.Printf("[DEBUG] Bootstrapping shared NetApp storage pool %q in %s", spec.name, spec.location)
+		_, cErr := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "POST",
+			RawURL:    createURL,
+			UserAgent: config.UserAgent,
+			Body:      body,
+		})
+		if cErr != nil && !transport_tpg.IsGoogleApiErrorWithCode(cErr, 409) {
+			t.Fatalf("Error creating bootstrap NetApp storage pool %q: %v", spec.name, cErr)
+		}
+	}
+
+	// Wait for both pools to reach READY
+	deadline := time.Now().Add(45 * time.Minute)
+	for _, spec := range specs {
+		poolURL := fmt.Sprintf("%sprojects/%s/locations/%s/storagePools/%s", basePath, project, spec.location, spec.name)
+		for {
+			resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+				Config:    config,
+				Method:    "GET",
+				RawURL:    poolURL,
+				UserAgent: config.UserAgent,
+			})
+			if err != nil {
+				t.Fatalf("Error polling bootstrap NetApp storage pool %q: %v", spec.name, err)
+			}
+			state, _ := resp["state"].(string)
+			if state == "READY" {
+				log.Printf("[DEBUG] Bootstrap NetApp storage pool %q is READY", spec.name)
+				break
+			}
+			if state == "ERROR" {
+				t.Fatalf("Bootstrap NetApp storage pool %q entered ERROR state: %v", spec.name, resp["stateDetails"])
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("Timed out waiting for bootstrap NetApp storage pool %q to become READY (last state=%q)", spec.name, state)
+			}
+			acctest.Sleep(15 * time.Second)
+		}
+	}
+
+	return ontapPoolName, cachePoolName
+}
+
+func testAccNetappVolume_cacheConfig_basic(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+locals {
+  origin = jsondecode(file("%{origin_file}"))
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location        = "us-central1-c"
+  name            = "tf_test_cache_vol%{random_suffix}"
+  capacity_gib    = "100"
+  share_name      = "tf-test-cache-vol%{random_suffix}"
+  storage_pool    = "%{cache_pool_name}"
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+
+  cache_parameters {
+    peer_volume_name  = local.origin.peer_volume_name
+    peer_cluster_name = local.origin.peer_cluster_name
+    peer_svm_name     = local.origin.peer_svm_name
+    peer_ip_addresses = local.origin.peer_ip_addresses
+  }
+}
+`, context)
+}
+
+func testAccNetappVolume_cacheConfig_update1(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+locals {
+  origin = jsondecode(file("%{origin_file}"))
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location        = "us-central1-c"
+  name            = "tf_test_cache_vol%{random_suffix}"
+  capacity_gib    = "100"
+  share_name      = "tf-test-cache-vol%{random_suffix}"
+  storage_pool    = "%{cache_pool_name}"
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+
+  cache_parameters {
+    peer_volume_name  = local.origin.peer_volume_name
+    peer_cluster_name = local.origin.peer_cluster_name
+    peer_svm_name     = local.origin.peer_svm_name
+    peer_ip_addresses = local.origin.peer_ip_addresses
+
+    cache_config {
+      writeback_enabled = true
+      cache_pre_populate {
+        path_list         = ["/dir1"]
+        exclude_path_list = ["/dir1/exclude1"]
+        recursion         = true
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetappVolume_cacheConfig_update2(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+locals {
+  origin = jsondecode(file("%{origin_file}"))
+}
+
+resource "google_netapp_volume" "test_volume" {
+  location        = "us-central1-c"
+  name            = "tf_test_cache_vol%{random_suffix}"
+  capacity_gib    = "100"
+  share_name      = "tf-test-cache-vol%{random_suffix}"
+  storage_pool    = "%{cache_pool_name}"
+  protocols       = ["NFSV3"]
+  deletion_policy = "FORCE"
+
+  cache_parameters {
+    peer_volume_name  = local.origin.peer_volume_name
+    peer_cluster_name = local.origin.peer_cluster_name
+    peer_svm_name     = local.origin.peer_svm_name
+    peer_ip_addresses = local.origin.peer_ip_addresses
+
+    cache_config {
+      writeback_enabled = false
+      cache_pre_populate {
+        path_list         = ["/dir1", "/dir2"]
+        exclude_path_list = ["/dir1/exclude2"]
+        recursion         = false
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetappOntapRequest(config *transport_tpg.Config, method, url string, body map[string]interface{}) (map[string]interface{}, error) {
+	opts := transport_tpg.SendRequestOptions{
+		Config:    config,
+		Method:    method,
+		RawURL:    url,
+		UserAgent: config.UserAgent,
+		Timeout:   5 * time.Minute,
+	}
+	if body != nil {
+		opts.Body = map[string]interface{}{"body": body}
+	}
+	resp, err := transport_tpg.SendRequest(opts)
+	if err != nil {
+		return nil, err
+	}
+	if b, ok := resp["body"].(map[string]interface{}); ok {
+		return b, nil
+	}
+	return resp, nil
+}
+
+func testAccNetappOntapWaitForJob(config *transport_tpg.Config, ontapBaseURL string, resp map[string]interface{}) error {
+	job, ok := resp["job"].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	jobUUID, _ := job["uuid"].(string)
+	if jobUUID == "" {
+		return nil
+	}
+	deadline := time.Now().Add(5 * time.Minute)
+	for time.Now().Before(deadline) {
+		jobResp, err := testAccNetappOntapRequest(config, "GET", ontapBaseURL+"/ontap/api/cluster/jobs/"+jobUUID, nil)
+		if err != nil {
+			return err
+		}
+		state, _ := jobResp["state"].(string)
+		switch state {
+		case "success":
+			return nil
+		case "failure":
+			return fmt.Errorf("ONTAP job %s failed: %v", jobUUID, jobResp["message"])
+		}
+		acctest.Sleep(5 * time.Second)
+	}
+	return fmt.Errorf("timed out waiting for ONTAP job %s", jobUUID)
+}
+
+func testAccNetappVolume_setupOntapOriginOnPool(
+	t *testing.T,
+	poolLocation string,
+	poolName string,
+	originVolName string,
+	originFile string,
+	outOntapBaseURL *string,
+	outOriginVolUUID *string,
+	outSrcSVMName *string,
+) {
+	t.Helper()
+	config := acctest.GoogleProviderConfig(t)
+	project := envvar.GetTestProjectFromEnv()
+	basePath := transport_tpg.BaseUrl(netapp.Product, config)
+	if basePath == "" {
+		basePath = "https://netapp.googleapis.com/v1/"
+	}
+	baseURL := fmt.Sprintf("%sprojects/%s/locations/%s/storagePools/%s", basePath, project, poolLocation, poolName)
+	*outOntapBaseURL = baseURL
+
+	clusterResp, err := testAccNetappOntapRequest(config, "GET", baseURL+"/ontap/api/cluster", nil)
+	if err != nil {
+		t.Fatalf("failed to get ONTAP cluster: %v", err)
+	}
+	clusterName, _ := clusterResp["name"].(string)
+	if clusterName == "" {
+		t.Fatalf("empty ONTAP cluster name in response: %#v", clusterResp)
+	}
+
+	svmResp, err := testAccNetappOntapRequest(config, "GET", baseURL+"/ontap/api/svm/svms", nil)
+	if err != nil {
+		t.Fatalf("failed to list ONTAP SVMs: %v", err)
+	}
+	svmRecords, _ := svmResp["records"].([]interface{})
+	if len(svmRecords) == 0 {
+		t.Fatalf("no ONTAP SVMs found: %#v", svmResp)
+	}
+	svmName, _ := svmRecords[0].(map[string]interface{})["name"].(string)
+	*outSrcSVMName = svmName
+
+	ifResp, err := testAccNetappOntapRequest(config, "GET", baseURL+"/ontap/api/network/ip/interfaces", nil)
+	if err != nil {
+		t.Fatalf("failed to list ONTAP IP interfaces: %v", err)
+	}
+	var interclusterIPs []string
+	if ifRecords, ok := ifResp["records"].([]interface{}); ok {
+		for _, rec := range ifRecords {
+			m, _ := rec.(map[string]interface{})
+			name, _ := m["name"].(string)
+			uuid, _ := m["uuid"].(string)
+			if strings.HasPrefix(name, "intercluster") && uuid != "" {
+				detail, err := testAccNetappOntapRequest(config, "GET", baseURL+"/ontap/api/network/ip/interfaces/"+uuid, nil)
+				if err != nil {
+					t.Fatalf("failed to get intercluster interface %s: %v", uuid, err)
+				}
+				if ipObj, ok := detail["ip"].(map[string]interface{}); ok {
+					if addr, _ := ipObj["address"].(string); addr != "" {
+						interclusterIPs = append(interclusterIPs, addr)
+					}
+				}
+			}
+		}
+	}
+	if len(interclusterIPs) == 0 {
+		t.Fatalf("no intercluster IPs found in ONTAP pool")
+	}
+
+	aggrName := "aggr1"
+	if aggrResp, err := testAccNetappOntapRequest(config, "GET", baseURL+"/ontap/api/storage/aggregates", nil); err == nil {
+		if recs, ok := aggrResp["records"].([]interface{}); ok && len(recs) > 0 {
+			if n, _ := recs[0].(map[string]interface{})["name"].(string); n != "" {
+				aggrName = n
+			}
+		}
+	}
+
+	volReq := map[string]interface{}{
+		"name":       originVolName,
+		"svm":        map[string]interface{}{"name": svmName},
+		"aggregates": []interface{}{map[string]interface{}{"name": aggrName}},
+		"size":       10737418240,
+		"nas": map[string]interface{}{
+			"path":           "/" + originVolName,
+			"security_style": "unix",
+		},
+	}
+	createResp, err := testAccNetappOntapRequest(config, "POST", baseURL+"/ontap/api/storage/volumes", volReq)
+	if err != nil {
+		t.Fatalf("failed to create ONTAP origin volume: %v", err)
+	}
+	if err := testAccNetappOntapWaitForJob(config, baseURL, createResp); err != nil {
+		t.Fatalf("ONTAP origin volume creation job failed: %v", err)
+	}
+
+	volsResp, err := testAccNetappOntapRequest(config, "GET", baseURL+"/ontap/api/storage/volumes", nil)
+	if err != nil {
+		t.Fatalf("failed to list ONTAP volumes: %v", err)
+	}
+	if recs, ok := volsResp["records"].([]interface{}); ok {
+		for _, rec := range recs {
+			m, _ := rec.(map[string]interface{})
+			if m["name"] == originVolName {
+				*outOriginVolUUID, _ = m["uuid"].(string)
+				break
+			}
+		}
+	}
+
+	// Create test directories in the origin volume for cache_pre_populate
+	if *outOriginVolUUID != "" {
+		for _, dir := range []string{"dir1", "dir2", "dir1%2Fexclude1", "dir1%2Fexclude2"} {
+			_, dirErr := testAccNetappOntapRequest(config, "POST", baseURL+"/ontap/api/storage/volumes/"+*outOriginVolUUID+"/files/"+dir, map[string]interface{}{
+				"type":             "directory",
+				"unix_permissions": 755,
+			})
+			if dirErr != nil {
+				t.Logf("Note: creating directory %q on origin volume returned: %v", dir, dirErr)
+			}
+		}
+	}
+
+	originData := map[string]interface{}{
+		"peer_volume_name":  originVolName,
+		"peer_cluster_name": clusterName,
+		"peer_svm_name":     svmName,
+		"peer_ip_addresses": interclusterIPs,
+	}
+	raw, err := json.Marshal(originData)
+	if err != nil {
+		t.Fatalf("failed to marshal origin data: %v", err)
+	}
+	if err := os.WriteFile(originFile, raw, 0600); err != nil {
+		t.Fatalf("failed to write origin file: %v", err)
+	}
+}
+
+func testAccNetappVolume_recordVolumeURL(t *testing.T, volResourceName string, outURL *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		config := acctest.GoogleProviderConfig(t)
+		rs, ok := s.RootModule().Resources[volResourceName]
+		if !ok {
+			return fmt.Errorf("resource not found: %s", volResourceName)
+		}
+		url, err := tpgresource.ReplaceVarsForTest(config, rs, "{{NetappBasePath}}projects/{{project}}/locations/{{location}}/volumes/{{name}}")
+		if err != nil {
+			return err
+		}
+		*outURL = url
+		return nil
+	}
+}
+
+func testAccNetappVolume_establishCachePeering(t *testing.T, ontapBaseURL, srcSVMName, cacheVolumeURL string) {
+	t.Helper()
+	config := acctest.GoogleProviderConfig(t)
+
+	getCacheParams := func() (volState, state, command, passphrase, stateDetails string, err error) {
+		resp, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "GET",
+			RawURL:    cacheVolumeURL,
+			UserAgent: config.UserAgent,
+		})
+		if err != nil {
+			return "", "", "", "", "", err
+		}
+		volState, _ = resp["state"].(string)
+		cp, _ := resp["cacheParameters"].(map[string]interface{})
+		state, _ = cp["cacheState"].(string)
+		command, _ = cp["command"].(string)
+		passphrase, _ = cp["passphrase"].(string)
+		stateDetails, _ = cp["stateDetails"].(string)
+		return volState, state, command, passphrase, stateDetails, nil
+	}
+
+	// 1. Wait for PENDING_CLUSTER_PEERING with command & passphrase populated (or already further along)
+	var volState, state, command, passphrase, stateDetails string
+	deadline := time.Now().Add(30 * time.Minute)
+	for time.Now().Before(deadline) {
+		var err error
+		volState, state, command, passphrase, stateDetails, err = getCacheParams()
+		if err != nil {
+			t.Fatalf("failed to poll cache volume state: %v", err)
+		}
+		t.Logf("Cache volume volState=%q cacheState=%q stateDetails=%q hasCommand=%v hasPassphrase=%v", volState, state, stateDetails, command != "", passphrase != "")
+		if (state == "PENDING_CLUSTER_PEERING" && command != "" && passphrase != "") ||
+			(state == "PENDING_SVM_PEERING" && command != "") ||
+			state == "PEERED" {
+			break
+		}
+		if state == "ERROR" || volState == "ERROR" {
+			t.Fatalf("cache volume entered ERROR state while waiting for peering: %s", stateDetails)
+		}
+		acctest.Sleep(15 * time.Second)
+	}
+
+	// 2. Establish cluster peering if needed
+	if state == "PENDING_CLUSTER_PEERING" {
+		if command == "" || passphrase == "" {
+			t.Fatalf("timed out waiting for cluster peering command/passphrase (stateDetails=%q)", stateDetails)
+		}
+		reAddrs := regexp.MustCompile(`-peer-addrs\s+(\S+)`)
+		matches := reAddrs.FindStringSubmatch(command)
+		if len(matches) < 2 {
+			t.Fatalf("could not parse -peer-addrs from peering command %q", command)
+		}
+		rawAddrs := strings.Trim(matches[1], "{}")
+		var peerAddrs []string
+		for _, a := range strings.Split(rawAddrs, ",") {
+			if trimmed := strings.TrimSpace(a); trimmed != "" {
+				peerAddrs = append(peerAddrs, trimmed)
+			}
+		}
+		peerReq := map[string]interface{}{
+			"remote": map[string]interface{}{
+				"ip_addresses": peerAddrs,
+			},
+			"authentication": map[string]interface{}{
+				"passphrase": passphrase,
+			},
+			"ipspace": map[string]interface{}{
+				"name": "Gcnv",
+			},
+		}
+		resp, err := testAccNetappOntapRequest(config, "POST", ontapBaseURL+"/ontap/api/cluster/peers", peerReq)
+		if err != nil {
+			// Only tear down stale source-side peers if creating the cluster peer fails (e.g. 409 duplicate).
+			t.Logf("Creating cluster peer returned %v; cleaning up stale ONTAP peers and retrying", err)
+			if cErr := testAccNetappVolume_cleanupOntapPeers(config, ontapBaseURL); cErr != nil {
+				t.Logf("Note: cleaning up stale ONTAP peers returned: %v", cErr)
+			}
+			resp, err = testAccNetappOntapRequest(config, "POST", ontapBaseURL+"/ontap/api/cluster/peers", peerReq)
+			if err != nil {
+				t.Fatalf("failed to create cluster peer on ONTAP origin pool: %v", err)
+			}
+		}
+		if err := testAccNetappOntapWaitForJob(config, ontapBaseURL, resp); err != nil {
+			t.Fatalf("ONTAP cluster peer job failed: %v", err)
+		}
+
+		// Wait for PENDING_SVM_PEERING (with command) or PEERED
+		deadline = time.Now().Add(30 * time.Minute)
+		for time.Now().Before(deadline) {
+			volState, state, command, _, stateDetails, err = getCacheParams()
+			if err != nil {
+				t.Fatalf("failed to poll cache volume state after cluster peering: %v", err)
+			}
+			t.Logf("Cache volume after cluster peering volState=%q cacheState=%q stateDetails=%q hasCommand=%v", volState, state, stateDetails, command != "")
+			if (state == "PENDING_SVM_PEERING" && command != "") || state == "PEERED" {
+				break
+			}
+			if state == "ERROR" || volState == "ERROR" {
+				t.Fatalf("cache volume entered ERROR state after cluster peering: %s", stateDetails)
+			}
+			acctest.Sleep(15 * time.Second)
+		}
+	}
+
+	// 3. Establish/accept SVM peering if needed
+	if state == "PENDING_SVM_PEERING" {
+		accepted := false
+		svmPeersResp, err := testAccNetappOntapRequest(config, "GET", ontapBaseURL+"/ontap/api/svm/peers", nil)
+		t.Logf("PENDING_SVM_PEERING command=%q svmPeersResp=%#v err=%v", command, svmPeersResp, err)
+		if err == nil {
+			if recs, ok := svmPeersResp["records"].([]interface{}); ok {
+				for _, rec := range recs {
+					m, _ := rec.(map[string]interface{})
+					uuid, _ := m["uuid"].(string)
+					if uuid == "" {
+						continue
+					}
+					detail, dErr := testAccNetappOntapRequest(config, "GET", ontapBaseURL+"/ontap/api/svm/peers/"+uuid, nil)
+					if dErr == nil {
+						if pState, _ := detail["state"].(string); pState == "peered" {
+							t.Logf("SVM peer %s is already in state %q; reusing existing peer", uuid, pState)
+							accepted = true
+							break
+						}
+					}
+					patchResp, err := testAccNetappOntapRequest(config, "PATCH", ontapBaseURL+"/ontap/api/svm/peers/"+uuid, map[string]interface{}{
+						"state": "peered",
+					})
+					if err != nil {
+						t.Fatalf("failed to accept SVM peer %s: %v", uuid, err)
+					}
+					if err := testAccNetappOntapWaitForJob(config, ontapBaseURL, patchResp); err != nil {
+						t.Fatalf("ONTAP SVM peer accept job failed: %v", err)
+					}
+					accepted = true
+					break
+				}
+			}
+		}
+		if !accepted {
+			rePeerVserver := regexp.MustCompile(`-peer-vserver\s+(\S+)`)
+			rePeerCluster := regexp.MustCompile(`-peer-cluster\s+(\S+)`)
+			vsMatch := rePeerVserver.FindStringSubmatch(command)
+			clMatch := rePeerCluster.FindStringSubmatch(command)
+			if len(vsMatch) < 2 || len(clMatch) < 2 {
+				t.Fatalf("no pending SVM peer found and could not parse SVM peering command %q", command)
+			}
+			svmPeerReq := map[string]interface{}{
+				"svm": map[string]interface{}{"name": srcSVMName},
+				"peer": map[string]interface{}{
+					"svm":     map[string]interface{}{"name": vsMatch[1]},
+					"cluster": map[string]interface{}{"name": clMatch[1]},
+				},
+				"applications": []string{"flexcache"},
+			}
+			postResp, err := testAccNetappOntapRequest(config, "POST", ontapBaseURL+"/ontap/api/svm/peers", svmPeerReq)
+			if err != nil {
+				t.Fatalf("failed to create SVM peer on ONTAP origin pool: %v", err)
+			}
+			if err := testAccNetappOntapWaitForJob(config, ontapBaseURL, postResp); err != nil {
+				t.Fatalf("ONTAP SVM peer create job failed: %v", err)
+			}
+		}
+	}
+
+	// 4. Wait for PEERED and volume READY
+	deadline = time.Now().Add(30 * time.Minute)
+	for time.Now().Before(deadline) {
+		var err error
+		volState, state, _, _, stateDetails, err = getCacheParams()
+		if err != nil {
+			t.Fatalf("failed to poll cache volume state for PEERED/READY: %v", err)
+		}
+		t.Logf("Cache volume final wait volState=%q cacheState=%q stateDetails=%q", volState, state, stateDetails)
+		if state == "PEERED" && volState == "READY" {
+			return
+		}
+		if state == "ERROR" || volState == "ERROR" {
+			t.Fatalf("cache volume entered ERROR state while waiting for PEERED/READY: %s", stateDetails)
+		}
+		acctest.Sleep(15 * time.Second)
+	}
+
+	t.Fatalf("timed out waiting for cache volume to reach PEERED/READY, last volState=%q cacheState=%q stateDetails=%q", volState, state, stateDetails)
+}
+
+func testAccNetappVolume_cleanupOntapPeers(config *transport_tpg.Config, ontapBaseURL string) error {
+	if ontapBaseURL == "" {
+		return nil
+	}
+	var firstErr error
+	// Delete SVM peers first (ONTAP requires removing SVM peers before cluster peers).
+	if svmPeersResp, err := testAccNetappOntapRequest(config, "GET", ontapBaseURL+"/ontap/api/svm/peers", nil); err == nil {
+		if recs, ok := svmPeersResp["records"].([]interface{}); ok {
+			for _, rec := range recs {
+				m, _ := rec.(map[string]interface{})
+				if uuid, _ := m["uuid"].(string); uuid != "" {
+					if resp, dErr := testAccNetappOntapRequest(config, "DELETE", ontapBaseURL+"/ontap/api/svm/peers/"+uuid, nil); dErr == nil {
+						if jErr := testAccNetappOntapWaitForJob(config, ontapBaseURL, resp); jErr != nil && firstErr == nil {
+							firstErr = jErr
+						}
+					} else if firstErr == nil {
+						firstErr = dErr
+					}
+				}
+			}
+		}
+	} else if firstErr == nil {
+		firstErr = err
+	}
+
+	// Delete cluster peers.
+	if clusterPeersResp, err := testAccNetappOntapRequest(config, "GET", ontapBaseURL+"/ontap/api/cluster/peers", nil); err == nil {
+		if recs, ok := clusterPeersResp["records"].([]interface{}); ok {
+			for _, rec := range recs {
+				m, _ := rec.(map[string]interface{})
+				if uuid, _ := m["uuid"].(string); uuid != "" {
+					if resp, dErr := testAccNetappOntapRequest(config, "DELETE", ontapBaseURL+"/ontap/api/cluster/peers/"+uuid, nil); dErr == nil {
+						if jErr := testAccNetappOntapWaitForJob(config, ontapBaseURL, resp); jErr != nil && firstErr == nil {
+							firstErr = jErr
+						}
+					} else if firstErr == nil {
+						firstErr = dErr
+					}
+				}
+			}
+		}
+	} else if firstErr == nil {
+		firstErr = err
+	}
+
+	return firstErr
+}
+
+func testAccNetappVolume_deleteOntapOriginVolume(config *transport_tpg.Config, ontapBaseURL, originVolUUID string) error {
+	if originVolUUID == "" {
+		return nil
+	}
+	var lastErr error
+	for i := 0; i < 6; i++ {
+		resp, err := testAccNetappOntapRequest(config, "DELETE", ontapBaseURL+"/ontap/api/storage/volumes/"+originVolUUID, nil)
+		if err == nil {
+			if jErr := testAccNetappOntapWaitForJob(config, ontapBaseURL, resp); jErr == nil {
+				return nil
+			} else {
+				lastErr = jErr
+			}
+		} else {
+			lastErr = err
+		}
+		acctest.Sleep(10 * time.Second)
+	}
+	return lastErr
 }

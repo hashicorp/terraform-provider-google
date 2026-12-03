@@ -80,7 +80,7 @@ func TestAccNetappVolume_netappVolumeBasicExample(t *testing.T) {
 				ResourceName:            "google_netapp_volume.test_volume",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"deletion_policy", "labels", "location", "name", "restore_parameters", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"cache_parameters.0.peer_ip_addresses", "deletion_policy", "labels", "location", "name", "restore_parameters", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_netapp_volume.test_volume",

@@ -310,15 +310,54 @@ the parent Volume's 'capacity_gib'.`,
 					Schema: map[string]*schema.Schema{
 						"cache_config": {
 							Type:        schema.TypeList,
+							Computed:    true,
 							Optional:    true,
 							Description: `Optional. Configuration of the cache volume.`,
 							MaxItems:    1,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
+									"cache_pre_populate": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Optional: true,
+										Description: `Pre-populate cache volume with data from the origin volume.
+This field is not supported during volume creation and can only be set on update once the cache volume is peered.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"exclude_path_list": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `List of directory-paths to be excluded for pre-population for the FlexCache volume.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"path_list": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `List of directory-paths to be pre-populated for the FlexCache volume.`,
+													Elem: &schema.Schema{
+														Type: schema.TypeString,
+													},
+												},
+												"recursion": {
+													Type:        schema.TypeBool,
+													Optional:    true,
+													Description: `Flag indicating whether the directories listed with the 'path_list' need to be recursively pre-populated.`,
+												},
+											},
+										},
+									},
 									"cifs_change_notify_enabled": {
 										Type:        schema.TypeBool,
 										Optional:    true,
 										Description: `Optional. Flag indicating whether a CIFS change notification is enabled for the FlexCache volume.`,
+									},
+									"writeback_enabled": {
+										Type:        schema.TypeBool,
+										Optional:    true,
+										Description: `Flag indicating whether writeback is enabled for the FlexCache volume.`,
 									},
 								},
 							},
@@ -1559,7 +1598,9 @@ func resourceNetappVolumeUpdate(d *schema.ResourceData, meta interface{}) error 
 	}
 
 	if d.HasChange("cache_parameters") {
-		updateMask = append(updateMask, "cacheParameters")
+		updateMask = append(updateMask, "cache_parameters.cache_config.cifs_change_notify_enabled",
+			"cache_parameters.cache_config.cache_pre_populate",
+			"cache_parameters.cache_config.writeback_enabled")
 	}
 
 	if d.HasChange("block_devices") {
@@ -2670,7 +2711,7 @@ func flattenNetappVolumeCacheParametersPeerSvmName(v interface{}, d *schema.Reso
 }
 
 func flattenNetappVolumeCacheParametersPeerIpAddresses(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
-	return v
+	return d.Get("cache_parameters.0.peer_ip_addresses")
 }
 
 func flattenNetappVolumeCacheParametersEnableGlobalFileLock(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2708,9 +2749,46 @@ func flattenNetappVolumeCacheParametersCacheConfig(v interface{}, d *schema.Reso
 	transformed := make(map[string]interface{})
 	transformed["cifs_change_notify_enabled"] =
 		flattenNetappVolumeCacheParametersCacheConfigCifsChangeNotifyEnabled(original["cifsChangeNotifyEnabled"], d, config)
+	transformed["writeback_enabled"] =
+		flattenNetappVolumeCacheParametersCacheConfigWritebackEnabled(original["writebackEnabled"], d, config)
+	transformed["cache_pre_populate"] =
+		flattenNetappVolumeCacheParametersCacheConfigCachePrePopulate(original["cachePrePopulate"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetappVolumeCacheParametersCacheConfigCifsChangeNotifyEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetappVolumeCacheParametersCacheConfigWritebackEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetappVolumeCacheParametersCacheConfigCachePrePopulate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["path_list"] =
+		flattenNetappVolumeCacheParametersCacheConfigCachePrePopulatePathList(original["pathList"], d, config)
+	transformed["exclude_path_list"] =
+		flattenNetappVolumeCacheParametersCacheConfigCachePrePopulateExcludePathList(original["excludePathList"], d, config)
+	transformed["recursion"] =
+		flattenNetappVolumeCacheParametersCacheConfigCachePrePopulateRecursion(original["recursion"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetappVolumeCacheParametersCacheConfigCachePrePopulatePathList(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetappVolumeCacheParametersCacheConfigCachePrePopulateExcludePathList(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetappVolumeCacheParametersCacheConfigCachePrePopulateRecursion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -3746,10 +3824,76 @@ func expandNetappVolumeCacheParametersCacheConfig(v interface{}, d tpgresource.T
 		transformed["cifsChangeNotifyEnabled"] = transformedCifsChangeNotifyEnabled
 	}
 
+	transformedWritebackEnabled, err := expandNetappVolumeCacheParametersCacheConfigWritebackEnabled(original["writeback_enabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["writebackEnabled"] = transformedWritebackEnabled
+	}
+
+	transformedCachePrePopulate, err := expandNetappVolumeCacheParametersCacheConfigCachePrePopulate(original["cache_pre_populate"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedCachePrePopulate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["cachePrePopulate"] = transformedCachePrePopulate
+	}
+
 	return transformed, nil
 }
 
 func expandNetappVolumeCacheParametersCacheConfigCifsChangeNotifyEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetappVolumeCacheParametersCacheConfigWritebackEnabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetappVolumeCacheParametersCacheConfigCachePrePopulate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPathList, err := expandNetappVolumeCacheParametersCacheConfigCachePrePopulatePathList(original["path_list"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPathList); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pathList"] = transformedPathList
+	}
+
+	transformedExcludePathList, err := expandNetappVolumeCacheParametersCacheConfigCachePrePopulateExcludePathList(original["exclude_path_list"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedExcludePathList); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["excludePathList"] = transformedExcludePathList
+	}
+
+	transformedRecursion, err := expandNetappVolumeCacheParametersCacheConfigCachePrePopulateRecursion(original["recursion"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["recursion"] = transformedRecursion
+	}
+
+	return transformed, nil
+}
+
+func expandNetappVolumeCacheParametersCacheConfigCachePrePopulatePathList(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetappVolumeCacheParametersCacheConfigCachePrePopulateExcludePathList(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetappVolumeCacheParametersCacheConfigCachePrePopulateRecursion(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
