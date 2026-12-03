@@ -14,6 +14,7 @@ fields:
     - api_field: description
     - api_field: displayName
     - api_field: forwardProxyUri
+    - api_field: hasAttachedFlowHooks
     - api_field: name
     - api_field: nodeConfig.currentAggregateNodeCount
     - api_field: nodeConfig.maxNodeCount

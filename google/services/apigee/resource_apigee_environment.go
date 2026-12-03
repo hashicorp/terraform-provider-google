@@ -282,6 +282,11 @@ limited by capability and capacity. Refer to Apigee's public documentation
 to understand about each of these types in details.
 An Apigee org can support heterogeneous Environments. Possible values: ["ENVIRONMENT_TYPE_UNSPECIFIED", "BASE", "INTERMEDIATE", "COMPREHENSIVE"]`,
 			},
+			"has_attached_flow_hooks": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Whether the environment has attached flow hooks.`,
+			},
 
 			"deletion_policy": {
 				Type:     schema.TypeString,
@@ -899,6 +904,10 @@ func flattenApigeeEnvironmentClientIpResolutionConfigHeaderIndexAlgorithmIpHeade
 	return v // let terraform core handle it otherwise
 }
 
+func flattenApigeeEnvironmentHasAttachedFlowHooks(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandApigeeEnvironmentName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -1127,6 +1136,9 @@ func ResourceApigeeEnvironmentFlatten(d *schema.ResourceData, meta interface{}, 
 		return fmt.Errorf("Error reading Environment: %s", err)
 	}
 	if err = d.Set("client_ip_resolution_config", flattenApigeeEnvironmentClientIpResolutionConfig(res["clientIpResolutionConfig"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Environment: %s", err)
+	}
+	if err = d.Set("has_attached_flow_hooks", flattenApigeeEnvironmentHasAttachedFlowHooks(res["hasAttachedFlowHooks"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Environment: %s", err)
 	}
 
