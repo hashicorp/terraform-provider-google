@@ -90,6 +90,21 @@ fields:
     - api_field: dataAnalyticsAgent.publishedContext.glossaryTerms.displayName
     - api_field: dataAnalyticsAgent.publishedContext.glossaryTerms.labels
     - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.clientId
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.args
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.basedOn
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.calculationType
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.category
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.description
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.expression
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.filterExpression
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.isDisabled
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.kindHint
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.label
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.name
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.type
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.typeHint
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.valueFormat
+    - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.dynamicFields.valueFormatName
     - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.explore
     - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.fields
     - api_field: dataAnalyticsAgent.publishedContext.lookerGoldenQueries.lookerQuery.filters.field
@@ -168,6 +183,21 @@ fields:
     - api_field: dataAnalyticsAgent.stagingContext.glossaryTerms.displayName
     - api_field: dataAnalyticsAgent.stagingContext.glossaryTerms.labels
     - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.clientId
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.args
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.basedOn
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.calculationType
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.category
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.description
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.expression
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.filterExpression
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.isDisabled
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.kindHint
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.label
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.name
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.type
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.typeHint
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.valueFormat
+    - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.dynamicFields.valueFormatName
     - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.explore
     - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.fields
     - api_field: dataAnalyticsAgent.stagingContext.lookerGoldenQueries.lookerQuery.filters.field

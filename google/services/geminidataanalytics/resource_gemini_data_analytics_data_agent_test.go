@@ -219,6 +219,28 @@ resource "google_gemini_data_analytics_data_agent" "agent" {
             field = "orders.status"
             value = "COMPLETE"
           }
+
+          dynamic_fields {
+            category          = "table_calculation"
+            name              = "percent_of_total"
+            label             = "Percent of Total"
+            based_on          = "orders.total_sales"
+            type              = "sum"
+            description       = "Percentage of total sales."
+            expression        = "$${orders.total_sales} / sum($${orders.total_sales})"
+            filter_expression = "$${orders.status} = \"COMPLETE\""
+            value_format      = "0.0%"
+            value_format_name = "percent_1"
+            calculation_type  = "percent_of_column_sum"
+            args              = ["orders.total_sales"]
+            kind_hint         = "measure"
+            type_hint         = "number"
+            is_disabled       = true
+          }
+
+          dynamic_fields {
+            name = "minimal_published_field"
+          }
         }
       }
 
@@ -340,6 +362,28 @@ resource "google_gemini_data_analytics_data_agent" "agent" {
           filters {
             field = "orders.id"
             value = "100"
+          }
+
+          dynamic_fields {
+            category          = "dimension"
+            name              = "order_bucket"
+            label             = "Order Bucket"
+            based_on          = "orders.id"
+            type              = "count"
+            description       = "Staging order bucket."
+            expression        = "if($${orders.id} > 100, \"high\", \"low\")"
+            filter_expression = "$${orders.id} > 0"
+            value_format      = "#,##0"
+            value_format_name = "decimal_0"
+            calculation_type  = "bin"
+            args              = ["orders.id", "10"]
+            kind_hint         = "dimension"
+            type_hint         = "string"
+            is_disabled       = false
+          }
+
+          dynamic_fields {
+            label = "Minimal Staging Field"
           }
         }
       }
@@ -484,6 +528,24 @@ resource "google_gemini_data_analytics_data_agent" "agent" {
             field = "orders.status"
             value = "SHIPPED"
           }
+
+          dynamic_fields {
+            category          = "measure"
+            name              = "high_value_orders"
+            label             = "High Value Orders"
+            based_on          = "orders.total"
+            type              = "count"
+            description       = "Count of high value orders."
+            expression        = "count($${orders.total})"
+            filter_expression = "$${orders.total} > 100"
+            value_format      = "$#,##0.00"
+            value_format_name = "usd"
+            calculation_type  = "running_total"
+            args              = ["orders.total", "100"]
+            kind_hint         = "dimension"
+            type_hint         = "string"
+            is_disabled       = false
+          }
         }
       }
 
@@ -607,6 +669,24 @@ resource "google_gemini_data_analytics_data_agent" "agent" {
           filters {
             field = "staging_orders.id"
             value = "999"
+          }
+
+          dynamic_fields {
+            category          = "table_calculation"
+            name              = "staging_running_total"
+            label             = "Staging Running Total"
+            based_on          = "staging_orders.id"
+            type              = "sum"
+            description       = "Updated staging running total."
+            expression        = "running_total($${staging_orders.id})"
+            filter_expression = "$${staging_orders.id} > 10"
+            value_format      = "0.00"
+            value_format_name = "decimal_2"
+            calculation_type  = "percent_of_previous"
+            args              = ["staging_orders.id"]
+            kind_hint         = "measure"
+            type_hint         = "number"
+            is_disabled       = true
           }
         }
       }
