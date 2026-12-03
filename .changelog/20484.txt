@@ -1,0 +1,3 @@
+```release-note:bug
+provider: fixed an issue where `external_credentials` sent service account impersonation requests to `iamcredentials.googleapis.com` instead of the configured `universe_domain`
+```

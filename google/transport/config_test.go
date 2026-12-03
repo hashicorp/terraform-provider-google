@@ -26,7 +26,9 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,6 +38,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
+	"golang.org/x/oauth2"
 	googleoauth "golang.org/x/oauth2/google"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -431,6 +434,123 @@ func TestGetCredentials_impersonationUniverseDomain(t *testing.T) {
 				if !strings.Contains(err.Error(), "does not match the universe domain found in the credentials") {
 					t.Fatalf("expected universe domain mismatch error from impersonate client, got: %v", err)
 				}
+			}
+		})
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestConfigLoadAndValidate_externalCredentialsUniverseDomain(t *testing.T) {
+	const saEmail = "test-sa@my-proj.iam.gserviceaccount.com"
+	const testJWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+
+	cases := map[string]struct {
+		universeDomain string
+		wantSTSHost    string
+		wantIAMHost    string
+	}{
+		"default universe domain when unset": {
+			universeDomain: "",
+			wantSTSHost:    "sts.googleapis.com",
+			wantIAMHost:    "iamcredentials.googleapis.com",
+		},
+		"explicit googleapis.com universe domain": {
+			universeDomain: "googleapis.com",
+			wantSTSHost:    "sts.googleapis.com",
+			wantIAMHost:    "iamcredentials.googleapis.com",
+		},
+		"custom universe domain": {
+			universeDomain: "fakedomain.test",
+			wantSTSHost:    "sts.fakedomain.test",
+			wantIAMHost:    "iamcredentials.fakedomain.test",
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("TF_LOG", "")
+
+			type recordedReq struct {
+				url  string
+				host string
+				auth string
+			}
+			var recorded []recordedReq
+
+			mockClient := &http.Client{
+				Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+					recorded = append(recorded, recordedReq{
+						url:  req.URL.String(),
+						host: req.URL.Host,
+						auth: req.Header.Get("Authorization"),
+					})
+
+					switch {
+					case strings.HasPrefix(req.URL.Host, "sts."):
+						return &http.Response{
+							StatusCode: http.StatusOK,
+							Header:     http.Header{"Content-Type": []string{"application/json"}},
+							Body: io.NopCloser(strings.NewReader(
+								`{"access_token":"fake-sts-bearer-token","issued_token_type":"urn:ietf:params:oauth:token-type:access_token","token_type":"Bearer","expires_in":3600}`,
+							)),
+						}, nil
+					case strings.HasPrefix(req.URL.Host, "iamcredentials."):
+						expireTime := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+						return &http.Response{
+							StatusCode: http.StatusOK,
+							Header:     http.Header{"Content-Type": []string{"application/json"}},
+							Body: io.NopCloser(strings.NewReader(
+								`{"accessToken":"fake-impersonated-token","expireTime":"` + expireTime + `"}`,
+							)),
+						}, nil
+					default:
+						return nil, fmt.Errorf("unexpected outbound request to %s", req.URL.String())
+					}
+				}),
+			}
+
+			ctx := context.WithValue(context.Background(), oauth2.HTTPClient, mockClient)
+			config := &transport_tpg.Config{
+				UniverseDomain: tc.universeDomain,
+				ExternalCredentials: &transport_tpg.ExternalCredentials{
+					Audience:            "//iam.googleapis.com/projects/123456/locations/global/workloadIdentityPools/pool/providers/provider",
+					ServiceAccountEmail: saEmail,
+					IdentityToken:       testJWT,
+				},
+			}
+
+			if err := config.LoadAndValidate(ctx); err != nil {
+				t.Fatalf("LoadAndValidate failed: %v", err)
+			}
+
+			tok, err := config.TokenSource.Token()
+			if err != nil {
+				t.Fatalf("Token() failed: %v", err)
+			}
+			if tok.AccessToken != "fake-impersonated-token" {
+				t.Fatalf("unexpected access token: got %q, want %q", tok.AccessToken, "fake-impersonated-token")
+			}
+
+			if len(recorded) != 2 {
+				t.Fatalf("expected 2 requests (STS and IAMCredentials), got %d: %+v", len(recorded), recorded)
+			}
+
+			wantSTSURL := fmt.Sprintf("https://%s/v1/token", tc.wantSTSHost)
+			if recorded[0].url != wantSTSURL {
+				t.Errorf("STS request URL = %q, want %q", recorded[0].url, wantSTSURL)
+			}
+
+			wantIAMURL := fmt.Sprintf("https://%s/v1/projects/-/serviceAccounts/%s:generateAccessToken", tc.wantIAMHost, saEmail)
+			if recorded[1].url != wantIAMURL {
+				t.Errorf("IAMCredentials request URL = %q, want %q", recorded[1].url, wantIAMURL)
+			}
+			if recorded[1].auth != "Bearer fake-sts-bearer-token" {
+				t.Errorf("IAMCredentials Authorization header = %q, want %q", recorded[1].auth, "Bearer fake-sts-bearer-token")
 			}
 		})
 	}
