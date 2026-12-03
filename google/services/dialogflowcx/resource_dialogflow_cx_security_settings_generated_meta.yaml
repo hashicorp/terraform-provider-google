@@ -11,6 +11,7 @@ fields:
     - api_field: audioExportSettings.audioFormat
     - api_field: audioExportSettings.enableAudioRedaction
     - api_field: audioExportSettings.gcsBucket
+    - api_field: audioExportSettings.storeTtsAudio
     - api_field: deidentifyTemplate
     - api_field: displayName
     - api_field: insightsExportSettings.enableInsightsExport
