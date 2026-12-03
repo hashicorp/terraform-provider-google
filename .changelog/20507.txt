@@ -1,0 +1,7 @@
+```release-note:enhancement
+container: added `IPV6` support for `ip_allocation_policy.stack_type` on `google_container_cluster` (beta)
+```
+
+```release-note:bug
+container: fixed `google_container_cluster` to send `private_cluster_config.private_endpoint_subnetwork` on create when `control_plane_endpoints_config.ip_endpoints_config.enabled` is `false`
+```
