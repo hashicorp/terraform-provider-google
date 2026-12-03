@@ -1,0 +1,3 @@
+```release-note:enhancement
+bigqueryreservation: promoted `max_slots` and `scaling_mode` fields on `google_bigquery_reservation` resource to GA
+```
