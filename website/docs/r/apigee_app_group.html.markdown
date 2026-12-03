@@ -126,6 +126,7 @@ resource "google_apigee_app_group" "apigee_app_group" {
   channel_id   = "storefront"
   channel_uri  = "https://my-dev-portal.org/groups/my-group"
   status       = "active"
+  email        = "test@example.com"
   org_id       = google_apigee_organization.apigee_org.id
   attributes {
     name = "business_unit"
@@ -177,6 +178,10 @@ The following arguments are supported:
   (Optional)
   A list of attributes
   Structure is [documented below](#nested_attributes).
+
+* `email` -
+  (Optional)
+  Email of the AppGroup. Once set, this field can be updated to a new valid email address, but cannot be cleared.
 
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,

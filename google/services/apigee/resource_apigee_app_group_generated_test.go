@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -182,7 +183,6 @@ resource "google_apigee_app_group" "apigee_app_group" {
 }
 
 func TestAccApigeeAppGroup_apigeeAppGroupWithAttributesTestExample(t *testing.T) {
-	acctest.SkipIfVcr(t)
 	t.Parallel()
 
 	randomSuffix := acctest.RandString(t, 10)
@@ -190,6 +190,21 @@ func TestAccApigeeAppGroup_apigeeAppGroupWithAttributesTestExample(t *testing.T)
 	context := map[string]interface{}{
 		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
 		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"email":           nil,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"email":           "test@example.com",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"email":           "updated@example.com",
 		"random_suffix":   randomSuffix,
 	}
 
@@ -203,6 +218,46 @@ func TestAccApigeeAppGroup_apigeeAppGroupWithAttributesTestExample(t *testing.T)
 		Steps: []resource.TestStep{
 			{
 				Config: testAccApigeeAppGroup_apigeeAppGroupWithAttributesTestExample(context),
+			},
+			{
+				ResourceName:            "google_apigee_app_group.apigee_app_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_app_group.apigee_app_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeAppGroup_apigeeAppGroupWithAttributesTestExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_app_group.apigee_app_group", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_app_group.apigee_app_group",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_app_group.apigee_app_group",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeAppGroup_apigeeAppGroupWithAttributesTestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_app_group.apigee_app_group", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_apigee_app_group.apigee_app_group",
@@ -297,6 +352,7 @@ resource "google_apigee_app_group" "apigee_app_group" {
   channel_id   = "storefront"
   channel_uri  = "https://my-dev-portal.org/groups/my-group"
   status       = "active"
+  email        = "%{email}"
   org_id       = google_apigee_organization.apigee_org.id
   attributes {
     name = "business_unit"
