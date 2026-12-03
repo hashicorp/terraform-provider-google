@@ -368,17 +368,19 @@ func (c *Config) LoadAndValidate(ctx context.Context) error {
 // getExternalAccountConfig returns an externalaccount.Config based on the Config object.
 // The external account config is intended to be used to create a token source.
 func (c *Config) getExternalAccountConfig(clientScopes []string) externalaccount.Config {
+	universeDomain := "googleapis.com"
 	eaConfig := externalaccount.Config{
-		Audience:                       c.ExternalCredentials.Audience,
-		SubjectTokenType:               "urn:ietf:params:oauth:token-type:jwt",
-		ServiceAccountImpersonationURL: fmt.Sprintf("https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/%s:generateAccessToken", c.ExternalCredentials.ServiceAccountEmail),
-		Scopes:                         clientScopes,
-		SubjectTokenSupplier:           c.ExternalCredentials,
+		Audience:             c.ExternalCredentials.Audience,
+		SubjectTokenType:     "urn:ietf:params:oauth:token-type:jwt",
+		Scopes:               clientScopes,
+		SubjectTokenSupplier: c.ExternalCredentials,
 	}
 	// If UniverseDomain is set, the externalaccount package will use it to set the TokenURL (https://sts.UNIVERSE_DOMAIN/v1/token). Otherwise TokenURL defaults to https://sts.googleapis.com/v1/token
 	if c.UniverseDomain != "" && c.UniverseDomain != "googleapis.com" {
+		universeDomain = c.UniverseDomain
 		eaConfig.UniverseDomain = c.UniverseDomain
 	}
+	eaConfig.ServiceAccountImpersonationURL = fmt.Sprintf("https://iamcredentials.%s/v1/projects/-/serviceAccounts/%s:generateAccessToken", universeDomain, c.ExternalCredentials.ServiceAccountEmail)
 	return eaConfig
 }
 
