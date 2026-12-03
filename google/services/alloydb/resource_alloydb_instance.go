@@ -353,7 +353,7 @@ The range name must comply with RFC 1035. Specifically, the name must be 1-63 ch
 							Optional: true,
 							Description: `A list of external networks authorized to access this instance. This
 field is only allowed to be set when 'enable_public_ip' is set to
-true.`,
+true (or when 'public_dns_enabled' is set to true in 'google-beta').`,
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"cidr_range": {
@@ -363,7 +363,6 @@ true.`,
 									},
 								},
 							},
-							RequiredWith: []string{"network_config.0.enable_public_ip"},
 						},
 						"enable_outbound_public_ip": {
 							Type:        schema.TypeBool,

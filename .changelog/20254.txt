@@ -1,0 +1,7 @@
+```release-note:enhancement
+alloydb: added `network_config.public_dns_enabled` and `network_info.public_dns_name` fields to `google_alloydb_instance` resource (beta)
+```
+
+```release-note:enhancement
+alloydb: removed `required_with` constraint on `network_config.authorized_external_networks` in `google_alloydb_instance` resource
+```
