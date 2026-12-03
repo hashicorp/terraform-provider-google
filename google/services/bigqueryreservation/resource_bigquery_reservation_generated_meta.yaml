@@ -17,6 +17,7 @@ fields:
     - api_field: labels
     - field: location
       provider_only: true
+    - api_field: maxSlots
     - field: name
       provider_only: true
     - api_field: originalPrimaryLocation
@@ -26,6 +27,7 @@ fields:
     - api_field: replicationStatus.lastErrorTime
     - api_field: replicationStatus.lastReplicationTime
     - api_field: reservationGroup
+    - api_field: scalingMode
     - api_field: schedulingPolicy.concurrency
     - api_field: schedulingPolicy.maxSlots
     - api_field: secondaryLocation
