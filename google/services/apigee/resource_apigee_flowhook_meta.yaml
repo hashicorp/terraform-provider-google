@@ -11,6 +11,7 @@ fields:
   - field: 'environment'
   - api_field: 'flowHookPoint'
   - field: 'org_id'
-  - field: 'sharedflow'
+  - api_field: 'sharedFlow'
+    field: 'sharedflow'
   - field: 'deletion_policy'
     provider_only: true
