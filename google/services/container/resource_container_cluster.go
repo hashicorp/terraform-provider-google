@@ -6641,6 +6641,12 @@ func expandControlPlaneEndpointsConfig(d *schema.ResourceData, isCreate bool) *c
 		ip.ForceSendFields = []string{"Enabled"}
 
 		if !ip.Enabled {
+			// GKE still needs private_endpoint_subnetwork on create when IP endpoints are
+			// disabled (e.g. for single-stack IPv6 clusters). The field is ForceNew, so it is
+			// only sent on create.
+			if v, ok := d.GetOk("private_cluster_config.0.private_endpoint_subnetwork"); ok && isCreate {
+				ip.PrivateEndpointSubnetwork = v.(string)
+			}
 			return &container.ControlPlaneEndpointsConfig{
 				DnsEndpointConfig: dns,
 				IpEndpointsConfig: ip,
@@ -7709,7 +7715,9 @@ func flattenNetworkTierConfig(ntc *container.NetworkTierConfig) []map[string]int
 
 func flattenIPAllocationPolicy(c *container.Cluster, d *schema.ResourceData, config *transport_tpg.Config) ([]map[string]interface{}, error) {
 	// If IP aliasing isn't enabled, none of the values in this block can be set.
-	if c == nil || c.IpAllocationPolicy == nil || !c.IpAllocationPolicy.UseIpAliases {
+	// Single-stack IPv6 clusters report use_ip_aliases = false, but this block (including
+	// stack_type) still applies to them.
+	if c == nil || c.IpAllocationPolicy == nil || (!c.IpAllocationPolicy.UseIpAliases && c.IpAllocationPolicy.StackType != "IPV6") {
 		if err := d.Set("networking_mode", "ROUTES"); err != nil {
 			return nil, fmt.Errorf("Error setting networking_mode: %s", err)
 		}

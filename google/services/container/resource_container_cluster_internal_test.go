@@ -1353,6 +1353,26 @@ func TestUnitContainerCluster_expandControlPlaneEndpointsAndManConfig(t *testing
 			isCreate:  true,
 			wantJSON:  `{"dnsEndpointConfig":{"allowExternalTraffic":true,"enableK8sCertsViaDns":false,"enableK8sTokensViaDns":false},"ipEndpointsConfig":{"authorizedNetworksConfig":{},"enablePublicEndpoint":true,"enabled":true,"globalAccess":false,"privateEndpointSubnetwork":""}}`,
 		},
+		"create with ip endpoints disabled sends private_endpoint_subnetwork": {
+			attrs: map[string]string{
+				"id":                       "id",
+				"private_cluster_config.#": "1",
+				"private_cluster_config.0.private_endpoint_subnetwork": "psc-subnet",
+			},
+			rawConfig: cpecRawConfig(cty.NullVal(cty.Bool), cty.False),
+			isCreate:  true,
+			wantJSON:  `{"dnsEndpointConfig":{"enableK8sCertsViaDns":false,"enableK8sTokensViaDns":false},"ipEndpointsConfig":{"enabled":false,"privateEndpointSubnetwork":"psc-subnet"}}`,
+		},
+		"update with ip endpoints disabled omits private_endpoint_subnetwork": {
+			attrs: map[string]string{
+				"id":                       "id",
+				"private_cluster_config.#": "1",
+				"private_cluster_config.0.private_endpoint_subnetwork": "psc-subnet",
+			},
+			rawConfig: cpecRawConfig(cty.NullVal(cty.Bool), cty.False),
+			isCreate:  false,
+			wantJSON:  `{"dnsEndpointConfig":{"enableK8sCertsViaDns":false,"enableK8sTokensViaDns":false},"ipEndpointsConfig":{"enabled":false}}`,
+		},
 		"update with omitted ip_endpoints_config when disabled in state": {
 			attrs: map[string]string{
 				"id":                               "id",
@@ -1441,6 +1461,79 @@ func TestUnitContainerCluster_expandControlPlaneEndpointsAndManConfig(t *testing
 			}
 			if string(got) != tc.wantJSON {
 				t.Errorf("got %s, want %s", got, tc.wantJSON)
+			}
+		})
+	}
+}
+
+func TestUnitContainerCluster_flattenIPAllocationPolicy(t *testing.T) {
+	t.Parallel()
+
+	r := ResourceContainerCluster()
+
+	cases := map[string]struct {
+		cluster            *container.Cluster
+		wantNetworkingMode string
+		wantStackType      string
+		wantNil            bool
+	}{
+		"routes cluster with use_ip_aliases=false and IPV4 returns nil": {
+			cluster: &container.Cluster{
+				IpAllocationPolicy: &container.IPAllocationPolicy{
+					UseIpAliases: false,
+					StackType:    "IPV4",
+				},
+			},
+			wantNetworkingMode: "ROUTES",
+			wantNil:            true,
+		},
+		"single-stack IPV6 cluster with use_ip_aliases=false preserves block": {
+			cluster: &container.Cluster{
+				IpAllocationPolicy: &container.IPAllocationPolicy{
+					UseIpAliases: false,
+					StackType:    "IPV6",
+				},
+			},
+			wantNetworkingMode: "VPC_NATIVE",
+			wantStackType:      "IPV6",
+			wantNil:            false,
+		},
+		"vpc-native cluster with empty stack_type defaults to IPV4": {
+			cluster: &container.Cluster{
+				IpAllocationPolicy: &container.IPAllocationPolicy{
+					UseIpAliases: true,
+				},
+			},
+			wantNetworkingMode: "VPC_NATIVE",
+			wantStackType:      "IPV4",
+			wantNil:            false,
+		},
+	}
+
+	for name, tc := range cases {
+		tc := tc
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			d := r.TestResourceData()
+			got, err := flattenIPAllocationPolicy(tc.cluster, d, &transport_tpg.Config{})
+			if err != nil {
+				t.Fatalf("flattenIPAllocationPolicy: %v", err)
+			}
+			if gotMode := d.Get("networking_mode").(string); gotMode != tc.wantNetworkingMode {
+				t.Errorf("networking_mode = %q, want %q", gotMode, tc.wantNetworkingMode)
+			}
+			if tc.wantNil {
+				if got != nil {
+					t.Errorf("got %v, want nil", got)
+				}
+				return
+			}
+			if len(got) != 1 {
+				t.Fatalf("len(got) = %d, want 1", len(got))
+			}
+			if gotStack := got[0]["stack_type"]; gotStack != tc.wantStackType {
+				t.Errorf("stack_type = %v, want %q", gotStack, tc.wantStackType)
 			}
 		})
 	}
