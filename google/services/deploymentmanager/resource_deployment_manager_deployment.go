@@ -401,9 +401,11 @@ func resourceDeploymentManagerDeploymentCreate(d *schema.ResourceData, meta inte
 
 	if err != nil {
 		err = resourceDeploymentManagerDeploymentPostCreateFailure(d, meta, err)
-		// The resource didn't actually create
-		d.SetId("")
-		return fmt.Errorf("Error waiting to create Deployment: %s", err)
+		if err != nil {
+			// The resource didn't actually create
+			d.SetId("")
+			return fmt.Errorf("Error waiting to create Deployment: %s", err)
+		}
 	}
 
 	log.Printf("[DEBUG] Finished creating Deployment %q: %#v", d.Id(), res)
