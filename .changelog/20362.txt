@@ -1,0 +1,7 @@
+```release-note:enhancement
+bigquery: added `replicas` and `failover_reservation_id` fields to `google_bigquery_dataset` resource
+```
+
+```release-note:enhancement
+bigquery: added `replicas` and `failover_reservation_id` fields to `google_bigquery_dataset` datasource
+```
