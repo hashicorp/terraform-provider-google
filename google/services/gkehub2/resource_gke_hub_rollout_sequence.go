@@ -685,9 +685,11 @@ func resourceGKEHub2RolloutSequenceCreate(d *schema.ResourceData, meta interface
 
 	if err != nil {
 		err = resourceGKEHub2RolloutSequencePostCreateFailure(d, meta, err)
-		// The resource didn't actually create
-		d.SetId("")
-		return fmt.Errorf("Error waiting to create RolloutSequence: %s", err)
+		if err != nil {
+			// The resource didn't actually create
+			d.SetId("")
+			return fmt.Errorf("Error waiting to create RolloutSequence: %s", err)
+		}
 	}
 
 	if err := func() error {

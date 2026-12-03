@@ -1220,9 +1220,11 @@ func resourceWorkbenchInstanceCreate(d *schema.ResourceData, meta interface{}) e
 
 			if err != nil {
 				err = resourceWorkbenchInstancePostCreateFailure(d, meta, err)
-				// The resource didn't actually create
-				d.SetId("")
-				return fmt.Errorf("Error waiting to create Instance: %s", err)
+				if err != nil {
+					// The resource didn't actually create
+					d.SetId("")
+					return fmt.Errorf("Error waiting to create Instance: %s", err)
+				}
 			}
 
 			return nil

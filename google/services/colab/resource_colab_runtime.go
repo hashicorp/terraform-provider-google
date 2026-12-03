@@ -381,9 +381,11 @@ func resourceColabRuntimeCreate(d *schema.ResourceData, meta interface{}) error 
 
 			if err != nil {
 				err = resourceColabRuntimePostCreateFailure(d, meta, err)
-				// The resource didn't actually create
-				d.SetId("")
-				return fmt.Errorf("Error waiting to create Runtime: %s", err)
+				if err != nil {
+					// The resource didn't actually create
+					d.SetId("")
+					return fmt.Errorf("Error waiting to create Runtime: %s", err)
+				}
 			}
 
 			return nil
