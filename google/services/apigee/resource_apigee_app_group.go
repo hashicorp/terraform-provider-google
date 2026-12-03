@@ -177,6 +177,11 @@ in the format 'organizations/{{org_name}}'.`,
 				Optional:    true,
 				Description: `App group name displayed in the UI`,
 			},
+			"email": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `Email of the AppGroup. Once set, this field can be updated to a new valid email address, but cannot be cleared.`,
+			},
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -264,6 +269,12 @@ func resourceApigeeAppGroupCreate(d *schema.ResourceData, meta interface{}) erro
 		return err
 	} else if v, ok := d.GetOkExists("attributes"); !tpgresource.IsEmptyValue(reflect.ValueOf(attributesProp)) && (ok || !reflect.DeepEqual(v, attributesProp)) {
 		obj["attributes"] = attributesProp
+	}
+	emailProp, err := expandApigeeAppGroupEmail(d.Get("email"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("email"); !tpgresource.IsEmptyValue(reflect.ValueOf(emailProp)) && (ok || !reflect.DeepEqual(v, emailProp)) {
+		obj["email"] = emailProp
 	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{org_id}}/appgroups")
@@ -470,6 +481,12 @@ func resourceApigeeAppGroupUpdate(d *schema.ResourceData, meta interface{}) erro
 	} else if v, ok := d.GetOkExists("attributes"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, attributesProp)) {
 		obj["attributes"] = attributesProp
 	}
+	emailProp, err := expandApigeeAppGroupEmail(d.Get("email"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("email"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, emailProp)) {
+		obj["email"] = emailProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{org_id}}/appgroups/{{name}}")
 	if err != nil {
@@ -667,6 +684,10 @@ func flattenApigeeAppGroupLastModifiedAt(v interface{}, d *schema.ResourceData, 
 	return v
 }
 
+func flattenApigeeAppGroupEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandApigeeAppGroupName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -727,6 +748,10 @@ func expandApigeeAppGroupAttributesValue(v interface{}, d tpgresource.TerraformR
 	return v, nil
 }
 
+func expandApigeeAppGroupEmail(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func ResourceApigeeAppGroupFlatten(d *schema.ResourceData, meta interface{}, res map[string]interface{}, config *transport_tpg.Config, userAgent string, billingProject string, url string, headers http.Header) error {
 	var err error
 
@@ -758,6 +783,9 @@ func ResourceApigeeAppGroupFlatten(d *schema.ResourceData, meta interface{}, res
 		return fmt.Errorf("Error reading AppGroup: %s", err)
 	}
 	if err = d.Set("last_modified_at", flattenApigeeAppGroupLastModifiedAt(res["lastModifiedAt"], d, config)); err != nil {
+		return fmt.Errorf("Error reading AppGroup: %s", err)
+	}
+	if err = d.Set("email", flattenApigeeAppGroupEmail(res["email"], d, config)); err != nil {
 		return fmt.Errorf("Error reading AppGroup: %s", err)
 	}
 
