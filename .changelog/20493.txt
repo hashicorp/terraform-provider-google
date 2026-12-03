@@ -1,0 +1,7 @@
+```release-note:enhancement
+netapp: added `cache_parameters.cache_config.writeback_enabled` and `cache_parameters.cache_config.cache_pre_populate` fields to `google_netapp_volume` resource
+```
+
+```release-note:bug
+netapp: added `ignore_read` to `cache_parameters.peer_ip_addresses` to fix a permadiff in `google_netapp_volume` resource
+```

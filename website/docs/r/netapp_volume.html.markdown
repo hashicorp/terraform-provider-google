@@ -532,6 +532,31 @@ Possible values: DEFAULT, FORCE, PREVENT, ABANDON, DELETE.
   (Optional)
   Optional. Flag indicating whether a CIFS change notification is enabled for the FlexCache volume.
 
+* `writeback_enabled` -
+  (Optional)
+  Flag indicating whether writeback is enabled for the FlexCache volume.
+
+* `cache_pre_populate` -
+  (Optional)
+  Pre-populate cache volume with data from the origin volume.
+  This field is not supported during volume creation and can only be set on update once the cache volume is peered.
+  Structure is [documented below](#nested_cache_parameters_cache_config_cache_pre_populate).
+
+
+<a name="nested_cache_parameters_cache_config_cache_pre_populate"></a>The `cache_pre_populate` block supports:
+
+* `path_list` -
+  (Optional)
+  List of directory-paths to be pre-populated for the FlexCache volume.
+
+* `exclude_path_list` -
+  (Optional)
+  List of directory-paths to be excluded for pre-population for the FlexCache volume.
+
+* `recursion` -
+  (Optional)
+  Flag indicating whether the directories listed with the `path_list` need to be recursively pre-populated.
+
 <a name="nested_block_devices"></a>The `block_devices` block supports:
 
 * `name` -

@@ -16,7 +16,11 @@ fields:
     - api_field: blockDevices.name
     - api_field: blockDevices.osType
     - api_field: blockDevices.sizeGib
+    - api_field: cacheParameters.cacheConfig.cachePrePopulate.excludePathList
+    - api_field: cacheParameters.cacheConfig.cachePrePopulate.pathList
+    - api_field: cacheParameters.cacheConfig.cachePrePopulate.recursion
     - api_field: cacheParameters.cacheConfig.cifsChangeNotifyEnabled
+    - api_field: cacheParameters.cacheConfig.writebackEnabled
     - api_field: cacheParameters.cacheState
     - api_field: cacheParameters.command
     - api_field: cacheParameters.enableGlobalFileLock
