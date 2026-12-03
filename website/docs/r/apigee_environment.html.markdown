@@ -212,6 +212,9 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `id` - an identifier for the resource with format `{{org_id}}/environments/{{name}}`
 
+* `has_attached_flow_hooks` -
+  Whether the environment has attached flow hooks.
+
 
 ## Timeouts
 
