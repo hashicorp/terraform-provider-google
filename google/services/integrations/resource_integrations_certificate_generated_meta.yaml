@@ -1,0 +1,28 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integrations_certificate
+generation_type: mmv1
+source_file: products/integrations/Certificate.yaml
+api_service_name: integrations.googleapis.com
+api_version: v1
+api_resource_type_kind: Certificate
+api_variant_patterns:
+    - projects/{project}/locations/{location}/certificates/{certificate}
+fields:
+    - api_field: name
+      field: certificate_id
+    - api_field: certificateStatus
+    - api_field: credentialId
+    - api_field: description
+    - api_field: displayName
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: rawCertificate.encryptedPrivateKey
+    - api_field: rawCertificate.passphrase
+    - api_field: rawCertificate.sslCertificate
+    - api_field: requestorId
+    - api_field: validEndTime
+    - api_field: validStartTime
+    - field: deletion_policy
+      provider_only: true

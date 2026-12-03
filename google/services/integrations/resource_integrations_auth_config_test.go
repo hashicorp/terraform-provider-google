@@ -79,18 +79,24 @@ func BootstrapIntegrationsClient(t *testing.T, locationID string) BootstrapClien
 			}
 		}
 
-		if shouldDeprovision {
-			_, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
-				Config:    config,
-				Method:    "POST",
-				Project:   projectID,
-				RawURL:    fmt.Sprintf("%s/clients:deprovision", baseURL),
-				UserAgent: config.UserAgent,
-				Timeout:   2 * time.Minute,
-			})
-			if err != nil {
-				t.Fatalf("Unable to deprovision client: %s", err)
+		if !shouldDeprovision {
+			return BootstrapClient{
+				ProjectID: projectID,
+				Region:    locationID,
+				IsGMEK:    true,
 			}
+		}
+
+		_, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "POST",
+			Project:   projectID,
+			RawURL:    fmt.Sprintf("%s/clients:deprovision", baseURL),
+			UserAgent: config.UserAgent,
+			Timeout:   2 * time.Minute,
+		})
+		if err != nil {
+			t.Fatalf("Unable to deprovision client: %s", err)
 		}
 	}
 
