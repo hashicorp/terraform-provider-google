@@ -786,6 +786,11 @@ The following arguments are supported:
   (Optional)
   Optional. Limit in the query.
 
+* `dynamic_fields` -
+  (Optional)
+  The dynamic fields used in the query.
+  Structure is [documented below](#nested_data_analytics_agent_staging_context_looker_golden_queries_looker_query_dynamic_fields).
+
 * `query_id` -
   (Optional)
   Optional. The primary identifier for the query resource in Looker.
@@ -804,6 +809,81 @@ The following arguments are supported:
 * `value` -
   (Optional)
   Optional. The value for the field to filter on.
+
+<a name="nested_data_analytics_agent_staging_context_looker_golden_queries_looker_query_dynamic_fields"></a>The `dynamic_fields` block supports:
+
+* `category` -
+  (Optional)
+  The type of dynamic field: dimension, measure, table_calculation.
+  Looker can use the category type to specify the name of the dynamic field.
+  However, Looker Conversational Analytics keeps the category separate from
+  the name of the dynamic field. For more details, see
+  https://docs.cloud.google.com/looker/docs/reference/param-lookml-dashboard-table-chart#dynamic_fields.
+
+* `name` -
+  (Optional)
+  The name of the dynamic field in LookML.
+
+* `label` -
+  (Optional)
+  The label defines the display name of the dynamic field.
+
+* `based_on` -
+  (Optional)
+  For custom measures, this identifies the measure the field is
+  based on.
+
+* `type` -
+  (Optional)
+  For custom measures, this identifies the type of aggregation
+  (e.g. sum).
+
+* `description` -
+  (Optional)
+  Description of the dynamic field.
+
+* `expression` -
+  (Optional)
+  Looker expression to create a table calculation.
+
+* `filter_expression` -
+  (Optional)
+  Looker expression to filter a base measure.
+
+* `value_format` -
+  (Optional)
+  Value format for the dynamic field.
+
+* `value_format_name` -
+  (Optional)
+  Value format name for the dynamic field if using a default named
+  format.
+
+* `calculation_type` -
+  (Optional)
+  Calculation type for table calculations. Refer to
+  https://docs.cloud.google.com/looker/docs/reference/param-lookml-dashboard-table-chart#calculation_type
+  for all possible values depending on the category of dynamic field.
+
+* `args` -
+  (Optional)
+  Arguments for custom groups, custom bins, or shortcut
+  calculations. For more details, refer to
+  https://docs.cloud.google.com/looker/docs/reference/param-lookml-dashboard-table-chart#args_for_custom_groups.
+
+* `kind_hint` -
+  (Optional)
+  Identifies whether the dynamic field returns a dimension or
+  measure.
+
+* `type_hint` -
+  (Optional)
+  Identifies the data type the dynamic field's expression should
+  produce.
+
+* `is_disabled` -
+  (Optional)
+  Whether the dynamic field is disabled.
 
 <a name="nested_data_analytics_agent_staging_context_glossary_terms"></a>The `glossary_terms` block supports:
 
@@ -1330,6 +1410,11 @@ The following arguments are supported:
   (Optional)
   Optional. Limit in the query.
 
+* `dynamic_fields` -
+  (Optional)
+  The dynamic fields used in the query.
+  Structure is [documented below](#nested_data_analytics_agent_published_context_looker_golden_queries_looker_query_dynamic_fields).
+
 * `query_id` -
   (Optional)
   Optional. The primary identifier for the query resource in Looker.
@@ -1348,6 +1433,81 @@ The following arguments are supported:
 * `value` -
   (Optional)
   Optional. The value for the field to filter on.
+
+<a name="nested_data_analytics_agent_published_context_looker_golden_queries_looker_query_dynamic_fields"></a>The `dynamic_fields` block supports:
+
+* `category` -
+  (Optional)
+  The type of dynamic field: dimension, measure, table_calculation.
+  Looker can use the category type to specify the name of the dynamic field.
+  However, Looker Conversational Analytics keeps the category separate from
+  the name of the dynamic field. For more details, see
+  https://docs.cloud.google.com/looker/docs/reference/param-lookml-dashboard-table-chart#dynamic_fields.
+
+* `name` -
+  (Optional)
+  The name of the dynamic field in LookML.
+
+* `label` -
+  (Optional)
+  The label defines the display name of the dynamic field.
+
+* `based_on` -
+  (Optional)
+  For custom measures, this identifies the measure the field is
+  based on.
+
+* `type` -
+  (Optional)
+  For custom measures, this identifies the type of aggregation
+  (e.g. sum).
+
+* `description` -
+  (Optional)
+  Description of the dynamic field.
+
+* `expression` -
+  (Optional)
+  Looker expression to create a table calculation.
+
+* `filter_expression` -
+  (Optional)
+  Looker expression to filter a base measure.
+
+* `value_format` -
+  (Optional)
+  Value format for the dynamic field.
+
+* `value_format_name` -
+  (Optional)
+  Value format name for the dynamic field if using a default named
+  format.
+
+* `calculation_type` -
+  (Optional)
+  Calculation type for table calculations. Refer to
+  https://docs.cloud.google.com/looker/docs/reference/param-lookml-dashboard-table-chart#calculation_type
+  for all possible values depending on the category of dynamic field.
+
+* `args` -
+  (Optional)
+  Arguments for custom groups, custom bins, or shortcut
+  calculations. For more details, refer to
+  https://docs.cloud.google.com/looker/docs/reference/param-lookml-dashboard-table-chart#args_for_custom_groups.
+
+* `kind_hint` -
+  (Optional)
+  Identifies whether the dynamic field returns a dimension or
+  measure.
+
+* `type_hint` -
+  (Optional)
+  Identifies the data type the dynamic field's expression should
+  produce.
+
+* `is_disabled` -
+  (Optional)
+  Whether the dynamic field is disabled.
 
 <a name="nested_data_analytics_agent_published_context_glossary_terms"></a>The `glossary_terms` block supports:
 
