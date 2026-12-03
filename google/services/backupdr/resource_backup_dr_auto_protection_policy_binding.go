@@ -623,9 +623,6 @@ func flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummary(v interf
 		return nil
 	}
 	original := v.(map[string]interface{})
-	if len(original) == 0 {
-		return nil
-	}
 	transformed := make(map[string]interface{})
 	transformed["matching_resource_count"] =
 		flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummaryMatchingResourceCount(original["matchingResourceCount"], d, config)
@@ -636,14 +633,23 @@ func flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummary(v interf
 	return []interface{}{transformed}
 }
 func flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummaryMatchingResourceCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil || v == "" {
+		return "0"
+	}
 	return v
 }
 
 func flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummaryProtectedResourceCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil || v == "" {
+		return "0"
+	}
 	return v
 }
 
 func flattenBackupDRAutoProtectionPolicyBindingBindingEvaluationSummaryFailedResourceCount(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil || v == "" {
+		return "0"
+	}
 	return v
 }
 
