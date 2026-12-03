@@ -119,6 +119,39 @@ resource "google_dns_managed_zone" "default" {
 }
 ```
 
+## Example Usage - Network Services Agent Gateway Self Managed Uris
+
+
+```hcl
+resource "google_network_services_gateway" "default" {
+  name     = "my-swp-gateway"
+  location = "us-central1"
+  type     = "OPEN_MESH"
+  ports    = [443]
+  scope    = "my-default-scope"
+}
+
+resource "google_network_services_agent_gateway" "default" {
+  name     = "my-self-managed-agent-gateway"
+  location = "us-central1"
+
+  self_managed {
+    resource_uris = [google_network_services_gateway.default.id]
+  }
+
+  registries = [
+    "//agentregistry.googleapis.com/projects/my-project-name/locations/us-central1"
+  ]
+
+  depends_on = [google_project_service.agent_registry]
+}
+
+resource "google_project_service" "agent_registry" {
+  service            = "agentregistry.googleapis.com"
+  disable_on_destroy = false
+}
+```
+
 ## Example Usage - Network Services Agent Gateway Client To Agent
 
 
@@ -244,8 +277,13 @@ The following arguments are supported:
 <a name="nested_self_managed"></a>The `self_managed` block supports:
 
 * `resource_uri` -
-  (Required)
+  (Optional)
   A supported Google Cloud networking proxy in the Project and Location.
+
+* `resource_uris` -
+  (Optional)
+  List of supported Google Cloud networking proxies in the Project and Location.
+  resource_uris is mutually exclusive with resource_uri.
 
 <a name="nested_network_config"></a>The `network_config` block supports:
 

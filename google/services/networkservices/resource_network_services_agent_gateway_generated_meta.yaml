@@ -28,6 +28,7 @@ fields:
     - api_field: protocols
     - api_field: registries
     - api_field: selfManaged.resourceUri
+    - api_field: selfManaged.resourceUris
     - field: terraform_labels
       provider_only: true
     - api_field: updateTime
