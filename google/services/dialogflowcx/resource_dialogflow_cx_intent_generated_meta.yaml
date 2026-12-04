@@ -9,6 +9,7 @@ api_resource_type_kind: Intent
 fields:
     - api_field: description
     - api_field: displayName
+    - api_field: dtmfPattern
     - field: effective_labels
       provider_only: true
     - field: is_default_negative_intent
