@@ -62,6 +62,8 @@ func TestAccPubsubSubscriptionIamBinding(t *testing.T) {
 				ImportStateId:     fmt.Sprintf("%s roles/pubsub.subscriber", pubsub.GetComputedSubscriptionName(envvar.GetTestProjectFromEnv(), subscription)),
 				ImportState:       true,
 				ImportStateVerify: true,
+				// Import resolves project from the ID, even when it was omitted in the configuration.
+				ImportStateVerifyIgnore: []string{"project"},
 			},
 		},
 	})
@@ -91,6 +93,8 @@ func TestAccPubsubSubscriptionIamMember(t *testing.T) {
 				ImportStateId:     fmt.Sprintf("%s roles/pubsub.subscriber serviceAccount:%s", pubsub.GetComputedSubscriptionName(envvar.GetTestProjectFromEnv(), subscription), accountEmail),
 				ImportState:       true,
 				ImportStateVerify: true,
+				// Import resolves project from the ID, even when it was omitted in the configuration.
+				ImportStateVerifyIgnore: []string{"project"},
 			},
 		},
 	})
@@ -127,6 +131,8 @@ func TestAccPubsubSubscriptionIamPolicy(t *testing.T) {
 				ImportStateId:     pubsub.GetComputedSubscriptionName(envvar.GetTestProjectFromEnv(), subscription),
 				ImportState:       true,
 				ImportStateVerify: true,
+				// Import resolves project from the ID, even when it was omitted in the configuration.
+				ImportStateVerifyIgnore: []string{"project"},
 			},
 		},
 	})
