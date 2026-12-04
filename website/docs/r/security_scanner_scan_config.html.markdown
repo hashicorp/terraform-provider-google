@@ -23,14 +23,12 @@ description: |-
 
 A ScanConfig resource contains the configurations to launch a scan.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about ScanConfig, see:
 
-* [API documentation](https://cloud.google.com/security-scanner/docs/reference/rest/v1beta/projects.scanConfigs)
+* [API documentation](https://cloud.google.com/security-command-center/docs/reference/web-security-scanner/rest/v1/projects.scanConfigs)
 * How-to Guides
-    * [Using Cloud Security Scanner](https://cloud.google.com/security-scanner/docs/scanning)
+    * [Using Cloud Security Scanner](https://cloud.google.com/security-command-center/docs/how-to-use-web-security-scanner)
 
 ~> **Warning:** All arguments including the following potentially sensitive
 values will be stored in the raw state as plain text: `authentication.google_account.password`, `authentication.custom_account.password`.
@@ -47,15 +45,19 @@ values will be stored in the raw state as plain text: `authentication.google_acc
 
 ```hcl
 resource "google_compute_address" "scanner_static_ip" {
-  provider = google-beta
   name     = "scan-basic-static-ip"
 }
 
+resource "time_sleep" "wait_15_seconds" {
+  create_duration = "15s"
+  depends_on      = [google_compute_address.scanner_static_ip]
+}
+
 resource "google_security_scanner_scan_config" "scan-config" {
-  provider         = google-beta
   display_name     = "terraform-scan-config"
   starting_urls    = ["http://${google_compute_address.scanner_static_ip.address}"]
   target_platforms = ["COMPUTE"]
+  depends_on       = [time_sleep.wait_15_seconds]
 }
 ```
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -69,7 +71,6 @@ resource "google_security_scanner_scan_config" "scan-config" {
 
 ```hcl
 resource "google_compute_address" "scanner_static_ip" {
-  provider = google-beta
   name     = "scan-ignore-http-ip"
 }
 
@@ -79,7 +80,6 @@ resource "time_sleep" "wait_15_seconds" {
 }
 
 resource "google_security_scanner_scan_config" "scan-config" {
-  provider                  = google-beta
   display_name              = "terraform-scan-config"
   starting_urls             = ["http://${google_compute_address.scanner_static_ip.address}"]
   target_platforms          = ["COMPUTE"]
@@ -98,16 +98,20 @@ resource "google_security_scanner_scan_config" "scan-config" {
 
 ```hcl
 resource "google_compute_address" "scanner_static_ip" {
-  provider = google-beta
   name     = "scan-static-ip"
 }
 
+resource "time_sleep" "wait_15_seconds" {
+  create_duration = "15s"
+  depends_on      = [google_compute_address.scanner_static_ip]
+}
+
 resource "google_security_scanner_scan_config" "scan-config" {
-  provider         = google-beta
   display_name     = "terraform-scan-config"
   starting_urls    = ["http://${google_compute_address.scanner_static_ip.address}"]
   target_platforms = ["COMPUTE"]
   static_ip_scan   = true
+  depends_on       = [time_sleep.wait_15_seconds]
 }
 ```
 
@@ -145,7 +149,7 @@ The following arguments are supported:
 * `blacklist_patterns` -
   (Optional)
   The blacklist URL patterns as described in
-  https://cloud.google.com/security-scanner/docs/excluded-urls
+  https://cloud.google.com/security-command-center/docs/how-to-use-web-security-scanner#excluding_urls
 
 * `schedule` -
   (Optional)
