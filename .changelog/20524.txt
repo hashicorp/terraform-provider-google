@@ -1,0 +1,3 @@
+```release-note:enhancement
+bigquerydatatransfer: added `managed_table_type` and `metadata_destination` fields to `google_bigquery_data_transfer_config` resource
+```
