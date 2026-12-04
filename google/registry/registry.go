@@ -38,6 +38,8 @@ type Product struct {
 	Name string
 	// BaseUrl is the base URL for API requests. It may contain Magic Modules templating directives.
 	BaseUrl string
+	// VersionedUrl is the base URL for interface-based versioning (IBV) API requests.
+	VersionedUrl string
 	// RepUrl is the base URL for regional API requests. It may contain Magic Modules templating directives.
 	RepUrl string
 	// RepByDefault is if this product should default to REP endpoints if available.
@@ -46,6 +48,10 @@ type Product struct {
 	CustomEndpointField string
 	// CustomEndpointEnvVar is the name of the product's custom endpoint environment variable.
 	CustomEndpointEnvVar string
+	// VersionedCustomEndpointField is the name of the product's versioned custom endpoint field in the provider schema.
+	VersionedCustomEndpointField string
+	// VersionedCustomEndpointEnvVar is the name of the product's versioned custom endpoint environment variable.
+	VersionedCustomEndpointEnvVar string
 }
 
 // Register adds the product definition to the internal product registry.

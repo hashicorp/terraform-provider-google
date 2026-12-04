@@ -378,7 +378,10 @@ instead.
 
 * `{{service}}_custom_endpoint` - (Optional) The endpoint for a service's APIs,
 such as `compute_custom_endpoint`. Defaults to the production GCP endpoint for
-the service. This can be used to configure the Google provider to communicate
+the service. For services with resources that use interface-based versioning
+endpoints, a dedicated `{{service}}_versioned_custom_endpoint` field (such as
+`compute_versioned_custom_endpoint`) is also available and takes precedence over
+`{{service}}_custom_endpoint` for those resources. This can be used to configure the Google provider to communicate
 with GCP-like APIs such as [the Cloud Functions emulator](https://github.com/googlearchive/cloud-functions-emulator).
 Values are expected to include the version of the service, such as
 `https://www.googleapis.com/compute/v1/`:

@@ -183,7 +183,11 @@ func testAccCheckComputeUrlMapExists(t *testing.T, n string) resource.TestCheckF
 		config := acctest.GoogleProviderConfig(t)
 		name := rs.Primary.Attributes["name"]
 
-		url := fmt.Sprintf("%sprojects/%s/global/urlMaps/%s", transport_tpg.BaseUrl(tpgcompute.Product, config), config.Project, name)
+		baseUrl := transport_tpg.BaseUrl(tpgcompute.Product, config)
+		if tpgcompute.ComputeUrlMapApiVersion != "" {
+			baseUrl = transport_tpg.VersionedUrl(tpgcompute.Product, config)
+		}
+		url := fmt.Sprintf("%sprojects/%s/global/urlMaps/%s", baseUrl, config.Project, name)
 		found, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 			Config:     config,
 			Method:     "GET",

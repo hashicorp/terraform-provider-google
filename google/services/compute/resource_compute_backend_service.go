@@ -2036,7 +2036,7 @@ func resourceComputeBackendServiceCreate(d *schema.ResourceData, meta interface{
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/backendServices")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/backendServices")
 	if err != nil {
 		return err
 	}
@@ -2100,7 +2100,7 @@ func resourceComputeBackendServiceCreate(d *schema.ResourceData, meta interface{
 			sBody["securityPolicy"] = link
 		}
 
-		securityPolicyPath := transport_tpg.BaseUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setSecurityPolicy?prettyPrint=false"
+		securityPolicyPath := transport_tpg.VersionedUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setSecurityPolicy?prettyPrint=false"
 		sUrl, err := tpgresource.ReplaceVars(d, config, securityPolicyPath)
 		if err != nil {
 			return err
@@ -2138,7 +2138,7 @@ func resourceComputeBackendServiceCreate(d *schema.ResourceData, meta interface{
 			eBody["securityPolicy"] = link
 		}
 
-		edgeSecurityPolicyPath := transport_tpg.BaseUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setEdgeSecurityPolicy?prettyPrint=false"
+		edgeSecurityPolicyPath := transport_tpg.VersionedUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setEdgeSecurityPolicy?prettyPrint=false"
 		eUrl, err := tpgresource.ReplaceVars(d, config, edgeSecurityPolicyPath)
 		if err != nil {
 			return err
@@ -2192,7 +2192,7 @@ func resourceComputeBackendServiceRead(d *schema.ResourceData, meta interface{})
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/backendServices/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/backendServices/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -2553,7 +2553,7 @@ func resourceComputeBackendServiceUpdate(d *schema.ResourceData, meta interface{
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/backendServices/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/backendServices/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -2604,7 +2604,7 @@ func resourceComputeBackendServiceUpdate(d *schema.ResourceData, meta interface{
 			sBody["securityPolicy"] = link
 		}
 
-		securityPolicyPath := transport_tpg.BaseUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setSecurityPolicy?prettyPrint=false"
+		securityPolicyPath := transport_tpg.VersionedUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setSecurityPolicy?prettyPrint=false"
 		sUrl, err := tpgresource.ReplaceVars(d, config, securityPolicyPath)
 		if err != nil {
 			return err
@@ -2642,7 +2642,7 @@ func resourceComputeBackendServiceUpdate(d *schema.ResourceData, meta interface{
 			eBody["securityPolicy"] = link
 		}
 
-		edgeSecurityPolicyPath := transport_tpg.BaseUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setEdgeSecurityPolicy?prettyPrint=false"
+		edgeSecurityPolicyPath := transport_tpg.VersionedUrl(Product, config) + "projects/{{project}}/global/backendServices/{{name}}/setEdgeSecurityPolicy?prettyPrint=false"
 		eUrl, err := tpgresource.ReplaceVars(d, config, edgeSecurityPolicyPath)
 		if err != nil {
 			return err
@@ -2691,7 +2691,7 @@ func resourceComputeBackendServiceDelete(d *schema.ResourceData, meta interface{
 		return fmt.Errorf("Error fetching project for BackendService: %s", err)
 	}
 	billingProject = project
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"projects/{{project}}/global/backendServices/{{name}}")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.VersionedUrl(Product, config)+"projects/{{project}}/global/backendServices/{{name}}")
 	if err != nil {
 		return err
 	}
