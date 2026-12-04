@@ -16,6 +16,8 @@ fields:
     - api_field: encryptionConfiguration.kmsKeyName
     - field: location
       provider_only: true
+    - api_field: managedTableType
+    - api_field: metadataDestination.dataplexConfiguration.entryGroup
     - api_field: name
     - api_field: notificationPubsubTopic
     - api_field: paramConfig.secretManagerManagedParams

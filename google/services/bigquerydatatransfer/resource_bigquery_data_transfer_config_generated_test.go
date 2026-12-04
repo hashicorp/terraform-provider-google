@@ -34,6 +34,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/bigquery"
 	"github.com/hashicorp/terraform-provider-google/google/services/bigquerydatatransfer"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/dataplex"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/pubsub"
 	"github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/storage"
@@ -245,6 +246,147 @@ resource "google_bigquery_data_transfer_config" "event_driven_config" {
     destination_table_name_template = google_bigquery_table.event_driven.table_id
     file_format                     = "JSON"
     write_disposition               = "APPEND"
+  }
+}
+`, context)
+}
+
+func TestAccBigqueryDataTransferConfig_bigquerydatatransferConfigManagedTableTypeExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"bucket_name":   "tf-test-my-bucket" + randomSuffix,
+		"dataset_id":    "tf_test_my_dataset" + randomSuffix,
+		"display_name":  "tf-test-my-managed-table-config" + randomSuffix,
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDataTransferConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDataTransferConfig_bigquerydatatransferConfigManagedTableTypeExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_data_transfer_config.managed_table_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name"},
+			},
+			{
+				ResourceName:       "google_bigquery_data_transfer_config.managed_table_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryDataTransferConfig_bigquerydatatransferConfigManagedTableTypeExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_dataset" "managed_table" {
+  dataset_id    = "%{dataset_id}"
+  friendly_name = "foo"
+  description   = "bar"
+  location      = "US"
+}
+
+resource "google_bigquery_table" "managed_table" {
+  deletion_protection = false
+  dataset_id          = google_bigquery_dataset.managed_table.dataset_id
+  table_id            = "my_table"
+  schema              = "[{\"name\":\"name\",\"type\":\"STRING\"},{\"name\":\"x\",\"type\":\"INTEGER\"}]"
+}
+
+resource "google_bigquery_data_transfer_config" "managed_table_config" {
+  display_name           = "%{display_name}"
+  location               = google_bigquery_dataset.managed_table.location
+  data_source_id         = "google_cloud_storage"
+  destination_dataset_id = google_bigquery_dataset.managed_table.dataset_id
+  managed_table_type     = "NATIVE"
+  disabled               = true
+
+  params = {
+    data_path_template              = "gs://%{bucket_name}/*.json"
+    destination_table_name_template = google_bigquery_table.managed_table.table_id
+    file_format                     = "JSON"
+    max_bad_records                 = 0
+    write_disposition               = "APPEND"
+  }
+}
+`, context)
+}
+
+func TestAccBigqueryDataTransferConfig_bigquerydatatransferConfigMetadataDestinationExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"display_name":   "tf-test-my-metadata-config" + randomSuffix,
+		"entry_group_id": "tf-test-my-entry-group" + randomSuffix,
+		"random_suffix":  randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryDataTransferConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryDataTransferConfig_bigquerydatatransferConfigMetadataDestinationExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_data_transfer_config.metadata_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name"},
+			},
+			{
+				ResourceName:       "google_bigquery_data_transfer_config.metadata_config",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryDataTransferConfig_bigquerydatatransferConfigMetadataDestinationExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataplex_entry_group" "entry_group" {
+  entry_group_id = "%{entry_group_id}"
+  location       = "us-central1"
+}
+
+resource "google_bigquery_data_transfer_config" "metadata_config" {
+  display_name   = "%{display_name}"
+  location       = google_dataplex_entry_group.entry_group.location
+  data_source_id = "mysql"
+  disabled       = true
+
+  metadata_destination {
+    dataplex_configuration {
+      entry_group = google_dataplex_entry_group.entry_group.name
+    }
+  }
+
+  params = {
+    "connector.endpoint.host"           = "127.0.0.1"
+    "connector.endpoint.port"           = "3306"
+    "connector.database"                = "testdb"
+    "connector.authentication.username" = "testuser"
+    "connector.authentication.password" = "testpass"
+    "assets"                            = "[\"testdb.testtable\"]"
+  }
+
+  lifecycle {
+    ignore_changes = [params]
   }
 }
 `, context)

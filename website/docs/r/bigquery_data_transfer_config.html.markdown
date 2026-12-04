@@ -159,6 +159,88 @@ resource "google_bigquery_data_transfer_config" "event_driven_config" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=bigquerydatatransfer_config_managed_table_type&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Bigquerydatatransfer Config Managed Table Type
+
+
+```hcl
+resource "google_bigquery_dataset" "managed_table" {
+  dataset_id    = "my_dataset"
+  friendly_name = "foo"
+  description   = "bar"
+  location      = "US"
+}
+
+resource "google_bigquery_table" "managed_table" {
+  deletion_protection = false
+  dataset_id          = google_bigquery_dataset.managed_table.dataset_id
+  table_id            = "my_table"
+  schema              = "[{\"name\":\"name\",\"type\":\"STRING\"},{\"name\":\"x\",\"type\":\"INTEGER\"}]"
+}
+
+resource "google_bigquery_data_transfer_config" "managed_table_config" {
+  display_name           = "my-managed-table-config"
+  location               = google_bigquery_dataset.managed_table.location
+  data_source_id         = "google_cloud_storage"
+  destination_dataset_id = google_bigquery_dataset.managed_table.dataset_id
+  managed_table_type     = "NATIVE"
+  disabled               = true
+
+  params = {
+    data_path_template              = "gs://my-bucket/*.json"
+    destination_table_name_template = google_bigquery_table.managed_table.table_id
+    file_format                     = "JSON"
+    max_bad_records                 = 0
+    write_disposition               = "APPEND"
+  }
+}
+```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=bigquerydatatransfer_config_metadata_destination&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Bigquerydatatransfer Config Metadata Destination
+
+
+```hcl
+resource "google_dataplex_entry_group" "entry_group" {
+  entry_group_id = "my-entry-group"
+  location       = "us-central1"
+}
+
+resource "google_bigquery_data_transfer_config" "metadata_config" {
+  display_name   = "my-metadata-config"
+  location       = google_dataplex_entry_group.entry_group.location
+  data_source_id = "mysql"
+  disabled       = true
+
+  metadata_destination {
+    dataplex_configuration {
+      entry_group = google_dataplex_entry_group.entry_group.name
+    }
+  }
+
+  params = {
+    "connector.endpoint.host"           = "127.0.0.1"
+    "connector.endpoint.port"           = "3306"
+    "connector.database"                = "testdb"
+    "connector.authentication.username" = "testuser"
+    "connector.authentication.password" = "testpass"
+    "assets"                            = "[\"testdb.testtable\"]"
+  }
+
+  lifecycle {
+    ignore_changes = [params]
+  }
+}
+```
 
 ## Argument Reference
 
@@ -242,6 +324,16 @@ The following arguments are supported:
   (Optional)
   The config for values in `params`.
   Structure is [documented below](#nested_param_config).
+
+* `managed_table_type` -
+  (Optional)
+  The classification of the destination table.
+  Possible values are: `NATIVE`, `BIGLAKE`.
+
+* `metadata_destination` -
+  (Optional)
+  The metadata destination of the transfer config.
+  Structure is [documented below](#nested_metadata_destination).
 
 * `sensitive_params` -
   (Optional)
@@ -376,6 +468,22 @@ The following arguments are supported:
   parameter included in this list will be interpreted as a Secret Manager
   key version resource name instead of a raw value. The raw value will be
   retrieved from Secret Manager upon execution.
+
+<a name="nested_metadata_destination"></a>The `metadata_destination` block supports:
+
+* `dataplex_configuration` -
+  (Required)
+  The Dataplex Universal Catalog configuration.
+  Structure is [documented below](#nested_metadata_destination_dataplex_configuration).
+
+
+<a name="nested_metadata_destination_dataplex_configuration"></a>The `dataplex_configuration` block supports:
+
+* `entry_group` -
+  (Required)
+  The Dataplex Universal Catalog entry group for importing the metadata.
+  entry_group has the format of
+  `projects/{project_id}/locations/{region}/entryGroups/{entry_group_id}`.
 
 <a name="nested_sensitive_params"></a>The `sensitive_params` block supports:
 
