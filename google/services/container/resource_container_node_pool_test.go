@@ -4960,7 +4960,13 @@ resource "google_container_cluster" "cluster" {
   name                = "%s"
   location            = "us-east1-b"
   initial_node_count  = 1
-  min_master_version  = "latest"
+  # Windows Server 2019 (OS_VERSION_LTSC2019) is unsupported in GKE 1.37+.
+  # Use the STABLE release channel so we can continue testing updating from
+  # OS_VERSION_LTSC2019 to OS_VERSION_LTSC2022; move to OS_VERSION_LTSC2025
+  # when this starts failing once STABLE passes 1.37+.
+  release_channel {
+    channel = "STABLE"
+  }
   deletion_protection = false
   networking_mode     = "VPC_NATIVE"
   ip_allocation_policy {}
