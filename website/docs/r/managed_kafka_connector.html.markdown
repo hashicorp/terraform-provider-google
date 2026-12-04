@@ -38,14 +38,6 @@ A Managed Service for Kafka Connect Connectors.
 data "google_project" "project" {
 }
 
-resource "google_compute_subnetwork" "mkc_secondary_subnet" {
-  project       = data.google_project.project.project_id
-  name          = "my-secondary-subnetwork-00"
-  ip_cidr_range = "10.5.0.0/16"
-  region        = "us-central1"
-  network       = "default"
-}
-
 resource "google_pubsub_topic" "cps_topic" {
   project = data.google_project.project.project_id
   name    = "my-cps-topic"
@@ -88,9 +80,6 @@ resource "google_managed_kafka_connect_cluster" "mkc_cluster" {
     access_config {
       network_configs {
         primary_subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
-        additional_subnets = [
-          google_compute_subnetwork.mkc_secondary_subnet.id
-        ]
         dns_domain_names = [
           "${google_managed_kafka_cluster.gmk_cluster.cluster_id}.us-central1.managedkafka.${data.google_project.project.project_id}.cloud.goog"
         ]
@@ -117,8 +106,8 @@ resource "google_managed_kafka_connector" "example" {
     "key.converter"   = "org.apache.kafka.connect.storage.StringConverter"
   }
   task_restart_policy {
-    minimum_backoff = "60s"
-    maximum_backoff = "1800s"
+    minimum_backoff     = "60s"
+    maximum_backoff     = "1800s"
   }
 }
 ```
@@ -172,6 +161,10 @@ The following arguments are supported:
   (Optional)
   The maximum amount of time to wait before retrying a failed task. This sets an upper bound for the backoff delay.
   A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "3.5s".
+
+* `task_retry_disabled` -
+  (Optional)
+  If true, task retry is disabled. When set to true, `minimum_backoff` and `maximum_backoff` are ignored by the API.
 
 ## Attributes Reference
 

@@ -53,6 +53,17 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+// Suppress backoff diffs when task_retry_disabled is true, because the API
+// ignores and does not persist backoff values when task retry is disabled.
+func managedKafkaConnectorTaskRestartPolicyBackoffDiffSuppress(_, old, _ string, d *schema.ResourceData) bool {
+	if d == nil || old != "" {
+		return false
+	}
+	v, diags := d.GetRawConfigAt(cty.GetAttrPath("task_restart_policy").IndexInt(0).GetAttr("task_retry_disabled"))
+	v, _ = v.Unmark()
+	return len(diags) == 0 && !v.IsNull() && v.IsKnown() && v.True()
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -175,16 +186,23 @@ func ResourceManagedKafkaConnector() *schema.Resource {
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"maximum_backoff": {
-							Type:     schema.TypeString,
-							Optional: true,
+							Type:             schema.TypeString,
+							Optional:         true,
+							DiffSuppressFunc: managedKafkaConnectorTaskRestartPolicyBackoffDiffSuppress,
 							Description: `The maximum amount of time to wait before retrying a failed task. This sets an upper bound for the backoff delay.
 A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "3.5s".`,
 						},
 						"minimum_backoff": {
-							Type:     schema.TypeString,
-							Optional: true,
+							Type:             schema.TypeString,
+							Optional:         true,
+							DiffSuppressFunc: managedKafkaConnectorTaskRestartPolicyBackoffDiffSuppress,
 							Description: `The minimum amount of time to wait before retrying a failed task. This sets a lower bound for the backoff delay.
 A duration in seconds with up to nine fractional digits, terminated by 's'. Example: "3.5s".`,
+						},
+						"task_retry_disabled": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Description: `If true, task retry is disabled. When set to true, 'minimum_backoff' and 'maximum_backoff' are ignored by the API.`,
 						},
 					},
 				},
@@ -500,6 +518,16 @@ func resourceManagedKafkaConnectorUpdate(d *schema.ResourceData, meta interface{
 		return err
 	}
 
+	// The Managed Kafka Connect UpdateConnector API requires "configs" (or "*")
+	// in updateMask even when only task_restart_policy is modified.
+	if d.HasChange("task_restart_policy") && !d.HasChange("configs") {
+		updateMask = append(updateMask, "configs")
+		url, err = transport_tpg.AddQueryParams(url, map[string]string{"updateMask": strings.Join(updateMask, ",")})
+		if err != nil {
+			return err
+		}
+	}
+
 	// err == nil indicates that the billing_project value was found
 	if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
 		billingProject = bp
@@ -628,6 +656,8 @@ func flattenManagedKafkaConnectorTaskRestartPolicy(v interface{}, d *schema.Reso
 		flattenManagedKafkaConnectorTaskRestartPolicyMinimumBackoff(original["minimumBackoff"], d, config)
 	transformed["maximum_backoff"] =
 		flattenManagedKafkaConnectorTaskRestartPolicyMaximumBackoff(original["maximumBackoff"], d, config)
+	transformed["task_retry_disabled"] =
+		flattenManagedKafkaConnectorTaskRestartPolicyTaskRetryDisabled(original["taskRetryDisabled"], d, config)
 	return []interface{}{transformed}
 }
 func flattenManagedKafkaConnectorTaskRestartPolicyMinimumBackoff(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -635,6 +665,10 @@ func flattenManagedKafkaConnectorTaskRestartPolicyMinimumBackoff(v interface{}, 
 }
 
 func flattenManagedKafkaConnectorTaskRestartPolicyMaximumBackoff(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenManagedKafkaConnectorTaskRestartPolicyTaskRetryDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -675,6 +709,13 @@ func expandManagedKafkaConnectorTaskRestartPolicy(v interface{}, d tpgresource.T
 		transformed["maximumBackoff"] = transformedMaximumBackoff
 	}
 
+	transformedTaskRetryDisabled, err := expandManagedKafkaConnectorTaskRestartPolicyTaskRetryDisabled(original["task_retry_disabled"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["taskRetryDisabled"] = transformedTaskRetryDisabled
+	}
+
 	return transformed, nil
 }
 
@@ -683,6 +724,10 @@ func expandManagedKafkaConnectorTaskRestartPolicyMinimumBackoff(v interface{}, d
 }
 
 func expandManagedKafkaConnectorTaskRestartPolicyMaximumBackoff(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandManagedKafkaConnectorTaskRestartPolicyTaskRetryDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
