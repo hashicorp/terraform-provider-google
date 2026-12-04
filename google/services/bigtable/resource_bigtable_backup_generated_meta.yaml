@@ -1,0 +1,33 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_bigtable_backup
+generation_type: mmv1
+source_file: products/bigtable/Backup.yaml
+api_service_name: bigtableadmin.googleapis.com
+api_version: v2
+api_resource_type_kind: Backup
+cai_asset_name_formats:
+    - //bigtable.googleapis.com/projects/{{project}}/instances/{{instance}}/clusters/{{cluster}}/backups/{{backup_id}}
+fields:
+    - field: backup_id
+      provider_only: true
+    - api_field: backupType
+    - field: cluster
+      provider_only: true
+    - api_field: encryptionInfo.encryptionStatus.code
+    - api_field: encryptionInfo.encryptionStatus.message
+    - api_field: encryptionInfo.encryptionType
+    - api_field: encryptionInfo.kmsKeyVersion
+    - api_field: endTime
+    - api_field: expireTime
+    - api_field: hotToStandardTime
+    - field: instance
+      provider_only: true
+    - api_field: name
+    - api_field: sizeBytes
+    - api_field: sourceBackup
+    - api_field: sourceTable
+    - api_field: startTime
+    - api_field: state
+    - field: deletion_policy
+      provider_only: true
