@@ -46,6 +46,35 @@ resource "google_certificate_manager_certificate_map" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=certificate_manager_certificate_map_tags&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Certificate Manager Certificate Map Tags
+
+
+```hcl
+resource "google_certificate_manager_certificate_map" "default" {
+  name = "cert-map"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "tag_key"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "tag_value"
+}
+```
 
 ## Argument Reference
 
@@ -68,6 +97,14 @@ The following arguments are supported:
 
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `tags` -
+  (Optional)
+  Input only. Tag keys/values directly bound to this resource, for example
+  `{"123/environment" = "production", "123/costCenter" = "marketing"}`.
+  This field is immutable and only set at create time; modifying this field
+  after creation will trigger resource replacement. To apply tags to an
+  existing resource, see the `google_tags_tag_binding` resource.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.

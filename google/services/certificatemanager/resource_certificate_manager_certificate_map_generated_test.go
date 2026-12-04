@@ -32,6 +32,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	"github.com/hashicorp/terraform-provider-google/google/services/certificatemanager"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google/google/services/tags"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 
@@ -76,7 +78,7 @@ func TestAccCertificateManagerCertificateMap_certificateManagerCertificateMapBas
 				ResourceName:            "google_certificate_manager_certificate_map.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "name", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_certificate_manager_certificate_map.default",
@@ -97,6 +99,65 @@ resource "google_certificate_manager_certificate_map" "default" {
     "terraform" : true,
     "acc-test"  : true,
   }
+}
+`, context)
+}
+
+func TestAccCertificateManagerCertificateMap_certificateManagerCertificateMapTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cert_map_name": "tf-test-cert-map" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestProjectTagKey(t, "cert-map-tagkey", nil),
+		"tag_value":     tags.BootstrapSharedTestProjectTagValue(t, "cert-map-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "cert-map-tagkey", nil)),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCertificateManagerCertificateMapDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCertificateManagerCertificateMap_certificateManagerCertificateMapTagsExample(context),
+			},
+			{
+				ResourceName:            "google_certificate_manager_certificate_map.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_certificate_map.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCertificateManagerCertificateMap_certificateManagerCertificateMapTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_certificate_map" "default" {
+  name = "%{cert_map_name}"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key}"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value}"
 }
 `, context)
 }
