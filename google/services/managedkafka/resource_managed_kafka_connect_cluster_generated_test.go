@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -34,6 +35,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
 	"github.com/hashicorp/terraform-provider-google/google/services/managedkafka"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/secretmanager"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 
@@ -145,6 +147,364 @@ resource "google_managed_kafka_connect_cluster" "example" {
   labels = {
     key = "value"
   }
+}
+`, context)
+}
+
+func TestAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"cluster_id":         "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id": "tf-test-my-connect-cluster" + randomSuffix,
+		"secret_id_1":        "tf-test-my-secret-1" + randomSuffix,
+		"secret_id_2":        "tf-test-my-secret-2" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_id":         "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id": "tf-test-my-connect-cluster" + randomSuffix,
+		"secret_id_1":        "tf-test-my-secret-1" + randomSuffix,
+		"secret_id_2":        "tf-test-my-secret-2" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cluster_id":         "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id": "tf-test-my-connect-cluster" + randomSuffix,
+		"secret_id_1":        "tf-test-my-secret-1" + randomSuffix,
+		"secret_id_2":        "tf-test-my-secret-2" + randomSuffix,
+		"random_suffix":      randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckManagedKafkaConnectClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsExample(context),
+			},
+			{
+				ResourceName:            "google_managed_kafka_connect_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connect_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_connect_cluster.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_connect_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connect_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsUnsetExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_connect_cluster.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_connect_cluster.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster_id", "labels", "location", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connect_cluster.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_id_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "secret-data-1"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_1" {
+  secret_id = google_secret_manager_secret.secret_1.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_id_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "secret-data-2"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_2" {
+  secret_id = google_secret_manager_secret.secret_2.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_managed_kafka_cluster" "cluster" {
+  cluster_id = "%{cluster_id}"
+  location   = "us-central1"
+  capacity_config {
+    vcpu_count   = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_connect_cluster" "example" {
+  connect_cluster_id = "%{connect_cluster_id}"
+  kafka_cluster      = "projects/${data.google_project.project.project_id}/locations/us-central1/clusters/${google_managed_kafka_cluster.cluster.cluster_id}"
+  location           = "us-central1"
+
+  capacity_config {
+    vcpu_count   = 12
+    memory_bytes = 21474836480
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        primary_subnet   = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+        dns_domain_names = ["${google_managed_kafka_cluster.cluster.cluster_id}.us-central1.managedkafka.${data.google_project.project.project_id}.cloud.goog"]
+      }
+    }
+    secret_paths = [
+      google_secret_manager_secret_version.secret_version_1.name,
+      google_secret_manager_secret_version.secret_version_2.name,
+    ]
+  }
+  labels = {
+    key = "value"
+  }
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.secret_access_1,
+    google_secret_manager_secret_iam_member.secret_access_2,
+  ]
+}
+`, context)
+}
+
+func testAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_id_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "secret-data-1"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_1" {
+  secret_id = google_secret_manager_secret.secret_1.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_id_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "secret-data-2"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_2" {
+  secret_id = google_secret_manager_secret.secret_2.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_managed_kafka_cluster" "cluster" {
+  cluster_id = "%{cluster_id}"
+  location   = "us-central1"
+  capacity_config {
+    vcpu_count   = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_connect_cluster" "example" {
+  connect_cluster_id = "%{connect_cluster_id}"
+  kafka_cluster      = "projects/${data.google_project.project.project_id}/locations/us-central1/clusters/${google_managed_kafka_cluster.cluster.cluster_id}"
+  location           = "us-central1"
+
+  capacity_config {
+    vcpu_count   = 12
+    memory_bytes = 21474836480
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        primary_subnet   = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+        dns_domain_names = ["${google_managed_kafka_cluster.cluster.cluster_id}.us-central1.managedkafka.${data.google_project.project.project_id}.cloud.goog"]
+      }
+    }
+    secret_paths = [
+      google_secret_manager_secret_version.secret_version_1.name,
+    ]
+  }
+  labels = {
+    key = "value"
+  }
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.secret_access_1,
+    google_secret_manager_secret_iam_member.secret_access_2,
+  ]
+}
+`, context)
+}
+
+func testAccManagedKafkaConnectCluster_managedkafkaConnectClusterSecretPathsUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "%{secret_id_1}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "secret-data-1"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_1" {
+  secret_id = google_secret_manager_secret.secret_1.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "%{secret_id_2}"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "secret-data-2"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_2" {
+  secret_id = google_secret_manager_secret.secret_2.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_managed_kafka_cluster" "cluster" {
+  cluster_id = "%{cluster_id}"
+  location   = "us-central1"
+  capacity_config {
+    vcpu_count   = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_connect_cluster" "example" {
+  connect_cluster_id = "%{connect_cluster_id}"
+  kafka_cluster      = "projects/${data.google_project.project.project_id}/locations/us-central1/clusters/${google_managed_kafka_cluster.cluster.cluster_id}"
+  location           = "us-central1"
+
+  capacity_config {
+    vcpu_count   = 12
+    memory_bytes = 21474836480
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        primary_subnet   = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+        dns_domain_names = ["${google_managed_kafka_cluster.cluster.cluster_id}.us-central1.managedkafka.${data.google_project.project.project_id}.cloud.goog"]
+      }
+    }
+  }
+  labels = {
+    key = "value"
+  }
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.secret_access_1,
+    google_secret_manager_secret_iam_member.secret_access_2,
+  ]
 }
 `, context)
 }

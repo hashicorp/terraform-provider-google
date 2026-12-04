@@ -17,6 +17,7 @@ fields:
     - api_field: gcpConfig.accessConfig.networkConfigs.additionalSubnets
     - api_field: gcpConfig.accessConfig.networkConfigs.dnsDomainNames
     - api_field: gcpConfig.accessConfig.networkConfigs.primarySubnet
+    - api_field: gcpConfig.secretPaths
     - api_field: kafkaCluster
     - api_field: labels
     - field: location

@@ -1,0 +1,3 @@
+```release-note:enhancement
+managedkafka: added `gcp_config.secret_paths` field to `google_managed_kafka_connect_cluster` resource
+```
