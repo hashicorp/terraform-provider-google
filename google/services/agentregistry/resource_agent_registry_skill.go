@@ -173,6 +173,14 @@ TARGET_STATE_DECOMMISSIONED`,
 Possible values:
 SIMPLE`,
 			},
+			"default_revision": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `The full resource name of the revision currently served by default (floating track).
+Format: 'projects/{project}/locations/{location}/skills/{skill}/revisions/{revision}'.
+Cannot be set during skill creation; update this field after creating a
+'google_agent_registry_skill_revision'.`,
+			},
 			"description": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -328,6 +336,12 @@ func resourceAgentRegistrySkillCreate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	obj := make(map[string]interface{})
+	defaultRevisionProp, err := expandAgentRegistrySkillDefaultRevision(d.Get("default_revision"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("default_revision"); !tpgresource.IsEmptyValue(reflect.ValueOf(defaultRevisionProp)) && (ok || !reflect.DeepEqual(v, defaultRevisionProp)) {
+		obj["defaultRevision"] = defaultRevisionProp
+	}
 	descriptionProp, err := expandAgentRegistrySkillDescription(d.Get("description"), d, config)
 	if err != nil {
 		return err
@@ -588,6 +602,12 @@ func resourceAgentRegistrySkillUpdate(d *schema.ResourceData, meta interface{}) 
 	billingProject = project
 
 	obj := make(map[string]interface{})
+	defaultRevisionProp, err := expandAgentRegistrySkillDefaultRevision(d.Get("default_revision"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("default_revision"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, defaultRevisionProp)) {
+		obj["defaultRevision"] = defaultRevisionProp
+	}
 	descriptionProp, err := expandAgentRegistrySkillDescription(d.Get("description"), d, config)
 	if err != nil {
 		return err
@@ -621,6 +641,10 @@ func resourceAgentRegistrySkillUpdate(d *schema.ResourceData, meta interface{}) 
 	log.Printf("[DEBUG] Updating Skill %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
 	updateMask := []string{}
+
+	if d.HasChange("default_revision") {
+		updateMask = append(updateMask, "defaultRevision")
+	}
 
 	if d.HasChange("description") {
 		updateMask = append(updateMask, "description")
@@ -766,6 +790,10 @@ func flattenAgentRegistrySkillCreateTime(v interface{}, d *schema.ResourceData, 
 	return v
 }
 
+func flattenAgentRegistrySkillDefaultRevision(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenAgentRegistrySkillDescription(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
@@ -867,6 +895,10 @@ func flattenAgentRegistrySkillUpdateTime(v interface{}, d *schema.ResourceData, 
 	return v
 }
 
+func expandAgentRegistrySkillDefaultRevision(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandAgentRegistrySkillDescription(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -913,6 +945,9 @@ func ResourceAgentRegistrySkillFlatten(d *schema.ResourceData, meta interface{},
 	var err error
 
 	if err = d.Set("create_time", flattenAgentRegistrySkillCreateTime(res["createTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Skill: %s", err)
+	}
+	if err = d.Set("default_revision", flattenAgentRegistrySkillDefaultRevision(res["defaultRevision"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Skill: %s", err)
 	}
 	if err = d.Set("description", flattenAgentRegistrySkillDescription(res["description"], d, config)); err != nil {
