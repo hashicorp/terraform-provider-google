@@ -1,0 +1,28 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_integrations_sfdc_channel
+generation_type: mmv1
+source_file: products/integrations/SfdcChannel.yaml
+api_service_name: integrations.googleapis.com
+api_version: v1
+api_resource_type_kind: SfdcChannel
+api_variant_patterns:
+    - projects/{project}/locations/{location}/sfdcInstances/{sfdcInstance}/sfdcChannels/{sfdcChannel}
+fields:
+    - api_field: channelTopic
+    - api_field: createTime
+    - api_field: deleteTime
+    - api_field: description
+    - api_field: displayName
+    - api_field: isActive
+    - api_field: lastReplayId
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: name
+      field: sfdc_channel_id
+    - field: sfdc_instance
+      provider_only: true
+    - api_field: updateTime
+    - field: deletion_policy
+      provider_only: true
