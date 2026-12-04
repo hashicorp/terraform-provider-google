@@ -1,0 +1,7 @@
+```release-note:enhancement
+apigee: added `encrypted` and `masked_values` fields to `google_apigee_environment_keyvaluemaps` resource
+```
+
+```release-note:note
+apigee: updated `google_apigee_environment_keyvaluemaps` reads to use the key value map GET endpoint, which requires `apigee.keyvaluemaps.get` instead of `apigee.keyvaluemapentries.list`
+```

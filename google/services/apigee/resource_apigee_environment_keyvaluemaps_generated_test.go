@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -65,6 +66,21 @@ func TestAccApigeeEnvironmentKeyvaluemaps_apigeeEnvironmentKeyvaluemapsTestExamp
 	context := map[string]interface{}{
 		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
 		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"masked_values":   false,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"masked_values":   true,
+		"random_suffix":   randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"masked_values":   nil,
 		"random_suffix":   randomSuffix,
 	}
 
@@ -78,6 +94,46 @@ func TestAccApigeeEnvironmentKeyvaluemaps_apigeeEnvironmentKeyvaluemapsTestExamp
 		Steps: []resource.TestStep{
 			{
 				Config: testAccApigeeEnvironmentKeyvaluemaps_apigeeEnvironmentKeyvaluemapsTestExample(context),
+			},
+			{
+				ResourceName:            "google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"env_id"},
+			},
+			{
+				ResourceName:       "google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeEnvironmentKeyvaluemaps_apigeeEnvironmentKeyvaluemapsTestExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"env_id"},
+			},
+			{
+				ResourceName:       "google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeEnvironmentKeyvaluemaps_apigeeEnvironmentKeyvaluemapsTestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_apigee_environment_keyvaluemaps.apigee_environment_keyvaluemaps",
@@ -190,8 +246,9 @@ resource "google_apigee_instance_attachment" "apigee_instance_attachment" {
 }
 
 resource "google_apigee_environment_keyvaluemaps" "apigee_environment_keyvaluemaps" {
-  env_id    = google_apigee_environment.apigee_environment.id
-  name      = "tf-test-env-kvms%{random_suffix}"
+  env_id        = google_apigee_environment.apigee_environment.id
+  name          = "tf-test-env-kvms%{random_suffix}"
+  masked_values = %{masked_values}
   depends_on = [
     google_apigee_organization.apigee_org,
     google_apigee_environment.apigee_environment,
@@ -213,7 +270,7 @@ func testAccCheckApigeeEnvironmentKeyvaluemapsDestroyProducer(t *testing.T) func
 			}
 
 			config := acctest.GoogleProviderConfig(t)
-			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(apigee.Product, config)+"{{env_id}}/keyvaluemaps/{{name}}/entries")
+			url, err := tpgresource.ReplaceVarsForTest(config, rs, transport_tpg.BaseUrl(apigee.Product, config)+"{{env_id}}/keyvaluemaps/{{name}}")
 			if err != nil {
 				return err
 			}

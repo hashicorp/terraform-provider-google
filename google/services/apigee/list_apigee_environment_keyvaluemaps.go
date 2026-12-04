@@ -173,7 +173,7 @@ func ListApigeeEnvironmentKeyvaluemapss(config *transport_tpg.Config,
 					return fmt.Errorf("error setting env_id: %w", err)
 				}
 			}
-			id, err := tpgresource.ReplaceVars(d, config, "{{env_id}}/keyvaluemaps/{{name}}/entries")
+			id, err := tpgresource.ReplaceVars(d, config, "{{env_id}}/keyvaluemaps/{{name}}")
 			if err != nil {
 				return fmt.Errorf("error constructing id: %w", err)
 			}
