@@ -23,8 +23,6 @@ description: |-
 
 A Regional Template is a logical parameter template stored in a specific location.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about RegionalTemplate, see:
 * How-to Guides
@@ -41,7 +39,6 @@ To get more information about RegionalTemplate, see:
 
 ```hcl
 resource "google_parameter_manager_regional_template" "regional-template-basic" {
-  provider    = google-beta
   location    = "us-central1"
   template_id = "regional_template"
 }
@@ -57,7 +54,6 @@ resource "google_parameter_manager_regional_template" "regional-template-basic" 
 
 ```hcl
 resource "google_parameter_manager_regional_template" "regional-template-full" {
-  provider    = google-beta
   location    = "us-central1"
   template_id = "regional_template"
   format      = "TEMPLATE_FORMAT_JSON"

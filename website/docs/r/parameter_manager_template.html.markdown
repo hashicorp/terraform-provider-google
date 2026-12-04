@@ -23,8 +23,6 @@ description: |-
 
 A Template is a logical parameter template.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
@@ -38,7 +36,6 @@ See [Provider Versions](../guides/provider_versions.html.markdown) for more deta
 
 ```hcl
 resource "google_parameter_manager_template" "template-basic" {
-  provider = google-beta
   template_id = "template"
 }
 ```
@@ -53,7 +50,6 @@ resource "google_parameter_manager_template" "template-basic" {
 
 ```hcl
 resource "google_parameter_manager_template" "template-with-format" {
-  provider = google-beta
   template_id = "template"
   format = "TEMPLATE_FORMAT_JSON"
 }
@@ -69,7 +65,6 @@ resource "google_parameter_manager_template" "template-with-format" {
 
 ```hcl
 resource "google_parameter_manager_template" "template-with-labels" {
-  provider = google-beta
   template_id = "template"
 
   labels = {
