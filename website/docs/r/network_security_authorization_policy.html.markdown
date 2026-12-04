@@ -23,12 +23,10 @@ description: |-
 
 AuthorizationPolicy is a resource that specifies how a server should authorize incoming connections. This resource in itself does not change the configuration unless it's attached to a target https proxy or endpoint config selector resource.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about AuthorizationPolicy, see:
 
-* [API documentation](https://cloud.google.com/traffic-director/docs/reference/network-security/rest/v1beta1/projects.locations.authorizationPolicies)
+* [API documentation](https://cloud.google.com/traffic-director/docs/reference/network-security/rest/v1/projects.locations.authorizationPolicies)
 
 <div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
   <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=network_security_authorization_policy_basic&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
@@ -41,7 +39,6 @@ To get more information about AuthorizationPolicy, see:
 
 ```hcl
 resource "google_network_security_authorization_policy" "default" {
-  provider               = google-beta
   name                   = "my-authorization-policy"
   labels                 = {
     foo = "bar"
@@ -67,7 +64,6 @@ resource "google_network_security_authorization_policy" "default" {
 
 ```hcl
 resource "google_network_security_authorization_policy" "default" {
-  provider               = google-beta
   name                   = "my-authorization-policy"
   labels                 = {
     foo = "bar"
