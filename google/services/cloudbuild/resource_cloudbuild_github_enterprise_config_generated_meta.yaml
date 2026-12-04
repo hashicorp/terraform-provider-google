@@ -1,0 +1,27 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_cloudbuild_github_enterprise_config
+generation_type: mmv1
+source_file: products/cloudbuild/GithubEnterpriseConfig.yaml
+api_service_name: cloudbuild.googleapis.com
+api_version: v1
+api_resource_type_kind: GithubEnterpriseConfig
+fields:
+    - api_field: appId
+    - api_field: createTime
+    - api_field: displayName
+    - field: ghe_config_id
+      provider_only: true
+    - api_field: hostUrl
+    - field: location
+      provider_only: true
+    - api_field: name
+    - api_field: peeredNetwork
+    - api_field: secrets.oauthClientIdVersionName
+    - api_field: secrets.oauthSecretVersionName
+    - api_field: secrets.privateKeyVersionName
+    - api_field: secrets.webhookSecretVersionName
+    - api_field: sslCa
+    - api_field: webhookKey
+    - field: deletion_policy
+      provider_only: true
