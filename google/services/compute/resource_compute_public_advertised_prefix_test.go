@@ -51,7 +51,7 @@ func TestAccComputePublicPrefixes(t *testing.T) {
 		// yet, we don't have a race condition
 		// see https://github.com/golang/go/wiki/CommonMistakes#using-goroutines-on-loop-iterator-variables
 		tc := tc
-		t.Run(name, func(t *testing.T) {
+		acctest.RunVcrSubtest(t, name, func(t *testing.T) {
 			tc(t)
 		})
 	}
@@ -215,8 +215,6 @@ resource "google_compute_public_advertised_prefix" "prefix" {
 }
 
 func testAccComputePublicAdvertisedPrefix_publicAdvertisedPrefixesBasicTest(t *testing.T) {
-	t.Parallel()
-
 	context := map[string]interface{}{
 		"description":   envvar.GetTestPublicAdvertisedPrefixDescriptionFromEnv(t),
 		"random_suffix": acctest.RandString(t, 10),
