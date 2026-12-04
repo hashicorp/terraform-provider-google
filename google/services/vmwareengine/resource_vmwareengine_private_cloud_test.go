@@ -23,9 +23,11 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
+	"github.com/hashicorp/terraform-provider-google/google/services/kms"
 	"github.com/hashicorp/terraform-provider-google/google/services/vmwareengine"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
@@ -35,12 +37,17 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 	acctest.SkipIfVcr(t)
 	t.Parallel()
 
+	kmsKey := kms.BootstrapKMSKeyInLocation(t, "me-west1")
+	kmsKey2 := kms.BootstrapKMSKeyWithPurposeInLocationAndName(t, "ENCRYPT_DECRYPT", "me-west1", "tftest-shared-key-2")
+
 	context := map[string]interface{}{
 		"region":               "me-west1", // region with allocated quota
 		"random_suffix":        acctest.RandString(t, 10),
 		"org_id":               envvar.GetTestOrgFromEnv(t),
 		"billing_account":      envvar.GetTestBillingAccountFromEnv(t),
 		"vmwareengine_project": os.Getenv("GOOGLE_VMWAREENGINE_PROJECT"),
+		"crypto_key_name":      kmsKey.CryptoKey.Name,
+		"crypto_key_name_2":    kmsKey2.CryptoKey.Name,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -51,6 +58,7 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 		},
 		CheckDestroy: testAccCheckVmwareenginePrivateCloudDestroyProducer(t),
 		Steps: []resource.TestStep{
+			// 1. Create with CMEK
 			{
 				Config: testVmwareenginePrivateCloudCreateConfig(context),
 				Check: resource.ComposeTestCheckFunc(
@@ -65,6 +73,8 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 					testAccCheckGoogleVmwareengineVcenterCredentialsMeta("data.google_vmwareengine_vcenter_credentials.vcenter-ds"),
 					testAccCheckGoogleVmwareengineUpgradesMeta("data.google_vmwareengine_upgrades.upgrades-ds"),
 					testAccCheckGoogleVmwareengineAnnouncementsMeta("data.google_vmwareengine_vcenter_credentials.announcements-ds"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", kmsKey.CryptoKey.Name),
 				),
 			},
 			{
@@ -74,8 +84,14 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
 			},
 
+			// 2. Unrelated update (description + node count to 3, keeping CMEK)
 			{
 				Config: testVmwareenginePrivateCloudUpdateNodeConfig(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vmwareengine_private_cloud.vmw-engine-pc", plancheck.ResourceActionUpdate),
+					},
+				},
 				Check: resource.ComposeTestCheckFunc(
 					acctest.CheckDataSourceStateMatchesResourceStateWithIgnores(
 						"data.google_vmwareengine_private_cloud.ds",
@@ -84,6 +100,9 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 							"deletion_delay_hours",
 							"send_deletion_delay_hours_if_zero",
 						}),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "description", "sample updated description"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", kmsKey.CryptoKey.Name),
 				),
 			},
 			{
@@ -93,6 +112,90 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
 			},
 
+			// 3. CMEK key rotation (rotate to second KMS key in place)
+			{
+				Config: testVmwareenginePrivateCloudRotateCmekConfig(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vmwareengine_private_cloud.vmw-engine-pc", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					acctest.CheckDataSourceStateMatchesResourceStateWithIgnores(
+						"data.google_vmwareengine_private_cloud.ds",
+						"google_vmwareengine_private_cloud.vmw-engine-pc",
+						[]string{
+							"deletion_delay_hours",
+							"send_deletion_delay_hours_if_zero",
+						}),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", kmsKey2.CryptoKey.Name),
+				),
+			},
+			{
+				ResourceName:            "google_vmwareengine_private_cloud.vmw-engine-pc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
+			},
+
+			// 4. Transition from CMEK to GMEK (unsets crypto_key_name in place)
+			{
+				Config: testVmwareenginePrivateCloudUpdateGmekConfig(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vmwareengine_private_cloud.vmw-engine-pc", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					acctest.CheckDataSourceStateMatchesResourceStateWithIgnores(
+						"data.google_vmwareengine_private_cloud.ds",
+						"google_vmwareengine_private_cloud.vmw-engine-pc",
+						[]string{
+							"deletion_delay_hours",
+							"send_deletion_delay_hours_if_zero",
+						}),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "description", "Reverted to GMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "GMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", ""),
+				),
+			},
+			{
+				ResourceName:            "google_vmwareengine_private_cloud.vmw-engine-pc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
+			},
+
+			// 5. Transition back from GMEK to CMEK
+			{
+				Config: testVmwareenginePrivateCloudUpdateBackToCmekConfig(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_vmwareengine_private_cloud.vmw-engine-pc", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					acctest.CheckDataSourceStateMatchesResourceStateWithIgnores(
+						"data.google_vmwareengine_private_cloud.ds",
+						"google_vmwareengine_private_cloud.vmw-engine-pc",
+						[]string{
+							"deletion_delay_hours",
+							"send_deletion_delay_hours_if_zero",
+						}),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "description", "Updated back to CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", kmsKey.CryptoKey.Name),
+				),
+			},
+			{
+				ResourceName:            "google_vmwareengine_private_cloud.vmw-engine-pc",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
+			},
+
+			// 6. Update Autoscale (keeping CMEK)
 			{
 				Config: testVmwareenginePrivateCloudUpdateAutoscaleConfig(context),
 				Check: resource.ComposeTestCheckFunc(
@@ -103,6 +206,8 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 							"deletion_delay_hours",
 							"send_deletion_delay_hours_if_zero",
 						}),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", kmsKey.CryptoKey.Name),
 				),
 			},
 			{
@@ -112,6 +217,7 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
 			},
 
+			// 7. Delayed Delete
 			{
 				Config: testVmwareenginePrivateCloudDelayedDeleteConfig(context),
 			},
@@ -122,6 +228,7 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 				ImportStateVerifyIgnore: []string{"location", "name"},
 			},
 
+			// 8. Undelete (verify CMEK persists)
 			{
 				Config: testVmwareenginePrivateCloudUndeleteConfig(context),
 				Check: resource.ComposeTestCheckFunc(
@@ -132,6 +239,8 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 							"deletion_delay_hours",
 							"send_deletion_delay_hours_if_zero",
 						}),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.type", "CMEK"),
+					resource.TestCheckResourceAttr("google_vmwareengine_private_cloud.vmw-engine-pc", "encryption_config.0.crypto_key_name", kmsKey.CryptoKey.Name),
 				),
 			},
 			{
@@ -141,6 +250,7 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 				ImportStateVerifyIgnore: []string{"location", "name", "update_time", "deletion_delay_hours", "send_deletion_delay_hours_if_zero"},
 			},
 
+			// 9. Subnet Import
 			{
 				Config: testVmwareengineSubnetImportConfig(context),
 				Check: resource.ComposeTestCheckFunc(
@@ -154,6 +264,7 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 				ImportStateVerifyIgnore: []string{"parent", "name"},
 			},
 
+			// 10. Subnet Update
 			{
 				Config: testVmwareengineSubnetUpdateConfig(context),
 			},
@@ -168,121 +279,437 @@ func TestAccVmwareenginePrivateCloud_vmwareEnginePrivateCloudUpdate(t *testing.T
 }
 
 func testVmwareenginePrivateCloudCreateConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudConfig(context, "sample description", "TIME_LIMITED", 1, 0) +
-		testVmwareengineVcenterNSXCredentialsConfig(context) +
-		testVmwareengineUpgradesConfig(context) +
-		testVmwareengineAnnouncementsConfig(context)
-}
-
-func testVmwareenginePrivateCloudUpdateNodeConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudConfig(context, "sample updated description", "STANDARD", 3, 8) + testVmwareengineVcenterNSXCredentialsConfig(context)
-}
-
-func testVmwareenginePrivateCloudUpdateAutoscaleConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudAutoscaleConfig(context, "sample updated description", "", 3, 8) + testVmwareengineVcenterNSXCredentialsConfig(context)
-}
-
-func testVmwareenginePrivateCloudDelayedDeleteConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudDeletedConfig(context)
-}
-
-func testVmwareenginePrivateCloudUndeleteConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudAutoscaleConfig(context, "sample updated description", "STANDARD", 3, 0) + testVmwareengineVcenterNSXCredentialsConfig(context)
-}
-
-func testVmwareengineSubnetImportConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudAutoscaleConfig(context, "sample updated description", "STANDARD", 3, 0) + testVmwareengineSubnetConfig(context, "192.168.1.0/26")
-}
-
-func testVmwareengineSubnetUpdateConfig(context map[string]interface{}) string {
-	return testVmwareenginePrivateCloudAutoscaleConfig(context, "sample updated description", "STANDARD", 3, 0) + testVmwareengineSubnetConfig(context, "192.168.2.0/26")
-}
-
-func testVmwareenginePrivateCloudConfig(context map[string]interface{}, description, pcType string, nodeCount, delayHours int) string {
-	context["node_count"] = nodeCount
-	context["delay_hrs"] = delayHours
-	context["description"] = description
-	context["type"] = pcType
 	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
 resource "google_vmwareengine_network" "vmw-engine-nw" {
-  project = "%{vmwareengine_project}"
-  name              = "tf-test-pc-nw-%{random_suffix}"
-  location          = "global"
-  type              = "STANDARD"
-  description       = "PC network description."
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
 }
 
 resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
-  project = "%{vmwareengine_project}"
-  location = "%{region}-b"
-  name = "tf-test-sample-pc%{random_suffix}"
-  description = "%{description}"
-  type = "%{type}"
-  deletion_delay_hours = "%{delay_hrs}"
-  send_deletion_delay_hours_if_zero = true
+  project                            = "%{vmwareengine_project}"
+  location                           = "%{region}-b"
+  name                               = "tf-test-sample-pc%{random_suffix}"
+  description                        = "sample description"
+  type                               = "TIME_LIMITED"
+  deletion_delay_hours               = 0
+  send_deletion_delay_hours_if_zero  = true
   network_config {
-    management_cidr = "192.168.0.0/24"
+    management_cidr       = "192.168.0.0/24"
     vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
   }
   management_cluster {
     cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
     node_type_configs {
-      node_type_id = "standard-72"
-      node_count = "%{node_count}"
+      node_type_id      = "standard-72"
+      node_count        = 1
       custom_core_count = 32
     }
   }
+  encryption_config {
+    type            = "CMEK"
+    crypto_key_name = google_kms_crypto_key_iam_member.vmwareengine-key.crypto_key_id
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
 }
 
 data "google_vmwareengine_private_cloud" "ds" {
-    project = "%{vmwareengine_project}"
-	location = "%{region}-b"
-	name = "tf-test-sample-pc%{random_suffix}"
-	depends_on = [
-   	google_vmwareengine_private_cloud.vmw-engine-pc,
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
   ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_upgrades" "upgrades-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_announcements" "announcements-ds" {
+  parent = "projects/%{vmwareengine_project}/locations/%{region}-b"
 }
 `, context)
 }
 
-func testVmwareenginePrivateCloudAutoscaleConfig(context map[string]interface{}, description, pcType string, nodeCount, delayHours int) string {
-	context["node_count"] = nodeCount
-	context["delay_hrs"] = delayHours
-	context["description"] = description
-	context["type"] = pcType
+func testVmwareenginePrivateCloudUpdateNodeConfig(context map[string]interface{}) string {
 	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
 resource "google_vmwareengine_network" "vmw-engine-nw" {
-  project = "%{vmwareengine_project}"
-  name              = "tf-test-pc-nw-%{random_suffix}"
-  location          = "global"
-  type              = "STANDARD"
-  description       = "PC network description."
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
 }
 
 resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
-  project = "%{vmwareengine_project}"
-  location = "%{region}-b"
-  name = "tf-test-sample-pc%{random_suffix}"
-  description = "%{description}"
-  type = "%{type}"
-  deletion_delay_hours = "%{delay_hrs}"
+  project                           = "%{vmwareengine_project}"
+  location                          = "%{region}-b"
+  name                              = "tf-test-sample-pc%{random_suffix}"
+  description                       = "sample updated description"
+  type                              = "STANDARD"
+  deletion_delay_hours              = 8
   send_deletion_delay_hours_if_zero = true
   network_config {
-    management_cidr = "192.168.0.0/24"
+    management_cidr       = "192.168.0.0/24"
     vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
   }
   management_cluster {
     cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
     node_type_configs {
-      node_type_id = "standard-72"
-      node_count = "%{node_count}"
+      node_type_id      = "standard-72"
+      node_count        = 3
+      custom_core_count = 32
+    }
+  }
+  encryption_config {
+    type            = "CMEK"
+    crypto_key_name = google_kms_crypto_key_iam_member.vmwareengine-key.crypto_key_id
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
+}
+
+data "google_vmwareengine_private_cloud" "ds" {
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
+  ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+`, context)
+}
+
+func testVmwareenginePrivateCloudRotateCmekConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_vmwareengine_network" "vmw-engine-nw" {
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
+}
+
+resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
+  project                           = "%{vmwareengine_project}"
+  location                          = "%{region}-b"
+  name                              = "tf-test-sample-pc%{random_suffix}"
+  description                       = "sample updated description"
+  type                              = "STANDARD"
+  deletion_delay_hours              = 8
+  send_deletion_delay_hours_if_zero = true
+  network_config {
+    management_cidr       = "192.168.0.0/24"
+    vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
+  }
+  management_cluster {
+    cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
+    node_type_configs {
+      node_type_id      = "standard-72"
+      node_count        = 3
+      custom_core_count = 32
+    }
+  }
+  encryption_config {
+    type            = "CMEK"
+    crypto_key_name = google_kms_crypto_key_iam_member.vmwareengine-key-2.crypto_key_id
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
+}
+
+data "google_vmwareengine_private_cloud" "ds" {
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
+  ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+`, context)
+}
+
+func testVmwareenginePrivateCloudUpdateGmekConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_vmwareengine_network" "vmw-engine-nw" {
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
+}
+
+resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
+  project                           = "%{vmwareengine_project}"
+  location                          = "%{region}-b"
+  name                              = "tf-test-sample-pc%{random_suffix}"
+  description                       = "Reverted to GMEK"
+  type                              = "STANDARD"
+  deletion_delay_hours              = 8
+  send_deletion_delay_hours_if_zero = true
+  network_config {
+    management_cidr       = "192.168.0.0/24"
+    vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
+  }
+  management_cluster {
+    cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
+    node_type_configs {
+      node_type_id      = "standard-72"
+      node_count        = 3
+      custom_core_count = 32
+    }
+  }
+  encryption_config {
+    type = "GMEK"
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
+}
+
+data "google_vmwareengine_private_cloud" "ds" {
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
+  ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+`, context)
+}
+
+func testVmwareenginePrivateCloudUpdateBackToCmekConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_vmwareengine_network" "vmw-engine-nw" {
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
+}
+
+resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
+  project                           = "%{vmwareengine_project}"
+  location                          = "%{region}-b"
+  name                              = "tf-test-sample-pc%{random_suffix}"
+  description                       = "Updated back to CMEK"
+  type                              = "STANDARD"
+  deletion_delay_hours              = 8
+  send_deletion_delay_hours_if_zero = true
+  network_config {
+    management_cidr       = "192.168.0.0/24"
+    vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
+  }
+  management_cluster {
+    cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
+    node_type_configs {
+      node_type_id      = "standard-72"
+      node_count        = 3
+      custom_core_count = 32
+    }
+  }
+  encryption_config {
+    type            = "CMEK"
+    crypto_key_name = google_kms_crypto_key_iam_member.vmwareengine-key.crypto_key_id
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
+}
+
+data "google_vmwareengine_private_cloud" "ds" {
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
+  ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+`, context)
+}
+
+func testVmwareenginePrivateCloudUpdateAutoscaleConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_vmwareengine_network" "vmw-engine-nw" {
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
+}
+
+resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
+  project                           = "%{vmwareengine_project}"
+  location                          = "%{region}-b"
+  name                              = "tf-test-sample-pc%{random_suffix}"
+  description                       = "Updated back to CMEK"
+  type                              = ""
+  deletion_delay_hours              = 8
+  send_deletion_delay_hours_if_zero = true
+  network_config {
+    management_cidr       = "192.168.0.0/24"
+    vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
+  }
+  management_cluster {
+    cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
+    node_type_configs {
+      node_type_id      = "standard-72"
+      node_count        = 3
       custom_core_count = 32
     }
     autoscaling_settings {
       autoscaling_policies {
         autoscale_policy_id = "autoscaling-policy"
-        node_type_id = "standard-72"
-        scale_out_size = 1
+        node_type_id        = "standard-72"
+        scale_out_size      = 1
         cpu_thresholds {
           scale_out = 80
           scale_in  = 15
@@ -298,73 +725,191 @@ resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
       }
       min_cluster_node_count = 3
       max_cluster_node_count = 8
-      cool_down_period = "1800s"
+      cool_down_period       = "1800s"
     }
   }
+  encryption_config {
+    type            = "CMEK"
+    crypto_key_name = google_kms_crypto_key_iam_member.vmwareengine-key.crypto_key_id
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
 }
 
 data "google_vmwareengine_private_cloud" "ds" {
-    project = "%{vmwareengine_project}"
-	location = "%{region}-b"
-	name = "tf-test-sample-pc%{random_suffix}"
-	depends_on = [
-   	google_vmwareengine_private_cloud.vmw-engine-pc,
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
+  ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+`, context)
+}
+
+func testVmwareenginePrivateCloudDelayedDeleteConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_vmwareengine_network" "vmw-engine-nw" {
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
+}
+`, context)
+}
+
+func testVmwareenginePrivateCloudUndeleteConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {
+  project_id = "%{vmwareengine_project}"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key" {
+  crypto_key_id = "%{crypto_key_name}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_kms_crypto_key_iam_member" "vmwareengine-key-2" {
+  crypto_key_id = "%{crypto_key_name_2}"
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+  member        = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-vmwareengine.iam.gserviceaccount.com"
+}
+
+resource "google_vmwareengine_network" "vmw-engine-nw" {
+  project     = "%{vmwareengine_project}"
+  name        = "tf-test-pc-nw-%{random_suffix}"
+  location    = "global"
+  type        = "STANDARD"
+  description = "PC network description."
+}
+
+resource "google_vmwareengine_private_cloud" "vmw-engine-pc" {
+  project                           = "%{vmwareengine_project}"
+  location                          = "%{region}-b"
+  name                              = "tf-test-sample-pc%{random_suffix}"
+  description                       = "Updated back to CMEK"
+  type                              = "STANDARD"
+  deletion_delay_hours              = 0
+  send_deletion_delay_hours_if_zero = true
+  network_config {
+    management_cidr       = "192.168.0.0/24"
+    vmware_engine_network = google_vmwareengine_network.vmw-engine-nw.id
+  }
+  management_cluster {
+    cluster_id = "tf-test-sample-mgmt-cluster-custom-core-count%{random_suffix}"
+    node_type_configs {
+      node_type_id      = "standard-72"
+      node_count        = 3
+      custom_core_count = 32
+    }
+    autoscaling_settings {
+      autoscaling_policies {
+        autoscale_policy_id = "autoscaling-policy"
+        node_type_id        = "standard-72"
+        scale_out_size      = 1
+        cpu_thresholds {
+          scale_out = 80
+          scale_in  = 15
+        }
+        consumed_memory_thresholds {
+          scale_out = 75
+          scale_in  = 20
+        }
+        storage_thresholds {
+          scale_out = 80
+          scale_in  = 20
+        }
+      }
+      min_cluster_node_count = 3
+      max_cluster_node_count = 8
+      cool_down_period       = "1800s"
+    }
+  }
+  encryption_config {
+    type            = "CMEK"
+    crypto_key_name = google_kms_crypto_key_iam_member.vmwareengine-key.crypto_key_id
+  }
+  depends_on = [
+    google_kms_crypto_key_iam_member.vmwareengine-key,
+    google_kms_crypto_key_iam_member.vmwareengine-key-2,
+  ]
+}
+
+data "google_vmwareengine_private_cloud" "ds" {
+  project  = "%{vmwareengine_project}"
+  location = "%{region}-b"
+  name     = "tf-test-sample-pc%{random_suffix}"
+  depends_on = [
+    google_vmwareengine_private_cloud.vmw-engine-pc,
+  ]
+}
+
+data "google_vmwareengine_nsx_credentials" "nsx-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+
+data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+}
+`, context)
+}
+
+func testVmwareengineSubnetImportConfig(context map[string]interface{}) string {
+	return testVmwareenginePrivateCloudUndeleteConfig(context) + acctest.Nprintf(`
+resource "google_vmwareengine_subnet" "vmw-engine-subnet" {
+  name          = "service-2"
+  parent        = google_vmwareengine_private_cloud.vmw-engine-pc.id
+  ip_cidr_range = "192.168.1.0/26"
+}
+
+data "google_vmwareengine_subnet" "subnet-ds" {
+  name   = "service-2"
+  parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
+  depends_on = [
+    google_vmwareengine_subnet.vmw-engine-subnet,
   ]
 }
 `, context)
 }
 
-func testVmwareenginePrivateCloudDeletedConfig(context map[string]interface{}) string {
-	return acctest.Nprintf(`
-resource "google_vmwareengine_network" "vmw-engine-nw" {
-  project = "%{vmwareengine_project}"
-  name              = "tf-test-pc-nw-%{random_suffix}"
-  location          = "global"
-  type              = "STANDARD"
-  description       = "PC network description."
-}
-`, context)
-}
-
-func testVmwareengineVcenterNSXCredentialsConfig(context map[string]interface{}) string {
-	return acctest.Nprintf(`
-data "google_vmwareengine_nsx_credentials" "nsx-ds" {
-	parent =  google_vmwareengine_private_cloud.vmw-engine-pc.id
-}
-
-data "google_vmwareengine_vcenter_credentials" "vcenter-ds" {
-	parent =  google_vmwareengine_private_cloud.vmw-engine-pc.id
-}
-`, context)
-}
-
-func testVmwareengineUpgradesConfig(context map[string]interface{}) string {
-	return acctest.Nprintf(`
-data "google_vmwareengine_upgrades" "upgrades-ds" {
-	parent =  google_vmwareengine_private_cloud.vmw-engine-pc.id
-}
-`, context)
-}
-
-func testVmwareengineAnnouncementsConfig(context map[string]interface{}) string {
-	return acctest.Nprintf(`
-data "google_vmwareengine_announcements" "announcements-ds" {
-	parent =  "projects/%{vmwareengine_project}/locations/%{region}-b"
-}
-`, context)
-}
-
-func testVmwareengineSubnetConfig(context map[string]interface{}, ipCidrRange string) string {
-	context["ip_cidr_range"] = ipCidrRange
-	return acctest.Nprintf(`
+func testVmwareengineSubnetUpdateConfig(context map[string]interface{}) string {
+	return testVmwareenginePrivateCloudUndeleteConfig(context) + acctest.Nprintf(`
 resource "google_vmwareengine_subnet" "vmw-engine-subnet" {
-  name = "service-2"
-  parent =  google_vmwareengine_private_cloud.vmw-engine-pc.id
-  ip_cidr_range = "%{ip_cidr_range}"
+  name          = "service-2"
+  parent        = google_vmwareengine_private_cloud.vmw-engine-pc.id
+  ip_cidr_range = "192.168.2.0/26"
 }
 
 data "google_vmwareengine_subnet" "subnet-ds" {
-  name = "service-2"
+  name   = "service-2"
   parent = google_vmwareengine_private_cloud.vmw-engine-pc.id
   depends_on = [
     google_vmwareengine_subnet.vmw-engine-subnet,
