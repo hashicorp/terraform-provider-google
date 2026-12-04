@@ -33,6 +33,8 @@ import (
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	"github.com/hashicorp/terraform-provider-google/google/services/certificatemanager"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/privateca"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google/google/services/tags"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 
@@ -79,7 +81,7 @@ func TestAccCertificateManagerCertificateIssuanceConfig_certificateManagerCertif
 				ResourceName:            "google_certificate_manager_certificate_issuance_config.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_certificate_manager_certificate_issuance_config.default",
@@ -137,6 +139,123 @@ resource "google_privateca_certificate_authority" "ca_authority" {
         base_key_usage {
           cert_sign = true
           crl_sign = true
+        }
+        extended_key_usage {
+          server_auth = true
+        }
+      }
+    }
+  }
+  key_spec {
+    algorithm = "RSA_PKCS1_4096_SHA256"
+  }
+
+  // Disable CA deletion related safe checks for easier cleanup.
+  deletion_protection                    = false
+  skip_grace_period                      = true
+  ignore_active_certificates_on_deletion = true
+}
+`, context)
+}
+
+func TestAccCertificateManagerCertificateIssuanceConfig_certificateManagerCertificateIssuanceConfigTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"ca_name":              "tf-test-ca-authority" + randomSuffix,
+		"issuance_config_name": "tf-test-issuance-config" + randomSuffix,
+		"pool_name":            "tf-test-ca-pool" + randomSuffix,
+		"tag_key":              tags.BootstrapSharedTestProjectTagKey(t, "certificate-issuance-config-tagkey", nil),
+		"tag_value":            tags.BootstrapSharedTestProjectTagValue(t, "certificate-issuance-config-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "certificate-issuance-config-tagkey", nil)),
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCertificateManagerCertificateIssuanceConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCertificateManagerCertificateIssuanceConfig_certificateManagerCertificateIssuanceConfigTagsExample(context),
+			},
+			{
+				ResourceName:            "google_certificate_manager_certificate_issuance_config.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_certificate_issuance_config.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCertificateManagerCertificateIssuanceConfig_certificateManagerCertificateIssuanceConfigTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key}"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value}"
+}
+
+resource "google_certificate_manager_certificate_issuance_config" "default" {
+  name        = "%{issuance_config_name}"
+  description = "sample description for the certificate issuanceConfigs"
+  certificate_authority_config {
+    certificate_authority_service_config {
+      ca_pool = google_privateca_ca_pool.pool.id
+    }
+  }
+  lifetime                   = "1814400s"
+  rotation_window_percentage = 34
+  key_algorithm              = "ECDSA_P256"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+
+  depends_on = [google_privateca_certificate_authority.ca_authority]
+}
+
+resource "google_privateca_ca_pool" "pool" {
+  name     = "%{pool_name}"
+  location = "us-central1"
+  tier     = "ENTERPRISE"
+}
+
+resource "google_privateca_certificate_authority" "ca_authority" {
+  location                 = "us-central1"
+  pool                     = google_privateca_ca_pool.pool.name
+  certificate_authority_id = "%{ca_name}"
+  config {
+    subject_config {
+      subject {
+        organization = "HashiCorp"
+        common_name  = "my-certificate-authority"
+      }
+      subject_alt_name {
+        dns_names = ["hashicorp.com"]
+      }
+    }
+    x509_config {
+      ca_options {
+        is_ca = true
+      }
+      key_usage {
+        base_key_usage {
+          cert_sign = true
+          crl_sign  = true
         }
         extended_key_usage {
           server_auth = true
