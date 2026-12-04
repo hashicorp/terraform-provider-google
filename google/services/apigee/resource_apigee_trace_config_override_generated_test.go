@@ -116,6 +116,18 @@ func TestAccApigeeTraceConfigOverride_apigeeTraceConfigOverrideBasicTestExample(
 		"api_proxy_1":     "tf-test-my-proxy-1" + randomSuffix,
 		"api_proxy_2":     "tf-test-my-proxy-2" + randomSuffix,
 		"env_name":        "tf-test-my-environment" + randomSuffix,
+		"sampler":         nil,
+		"sampling_rate":   "0.5",
+		"random_suffix":   randomSuffix,
+	}
+
+	context_5 := map[string]interface{}{
+		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
+		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"api_proxy":       "google_apigee_api.apigee_api_2.name",
+		"api_proxy_1":     "tf-test-my-proxy-1" + randomSuffix,
+		"api_proxy_2":     "tf-test-my-proxy-2" + randomSuffix,
+		"env_name":        "tf-test-my-environment" + randomSuffix,
 		"random_suffix":   randomSuffix,
 	}
 
@@ -203,7 +215,27 @@ func TestAccApigeeTraceConfigOverride_apigeeTraceConfigOverrideBasicTestExample(
 				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
 			},
 			{
-				Config: testAccApigeeTraceConfigOverride_apigeeTraceConfigOverrideMinimalTestExample(context_4),
+				Config: testAccApigeeTraceConfigOverride_apigeeTraceConfigOverrideBasicTestExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_apigee_trace_config_override.apigee_trace_config_override", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_apigee_trace_config_override.apigee_trace_config_override",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"environment", "org_id"},
+			},
+			{
+				ResourceName:       "google_apigee_trace_config_override.apigee_trace_config_override",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccApigeeTraceConfigOverride_apigeeTraceConfigOverrideMinimalTestExample(context_5),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("google_apigee_trace_config_override.apigee_trace_config_override", plancheck.ResourceActionUpdate),
