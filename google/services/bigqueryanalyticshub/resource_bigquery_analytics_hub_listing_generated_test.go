@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
@@ -660,6 +661,306 @@ resource "google_bigquery_dataset" "listing" {
   friendly_name               = "%{listing_id}"
   description                 = "%{desc}"
   location                    = "US"
+}
+`, context)
+}
+
+func TestAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":                      true,
+		"listing_id":                   "tf_test_my_listing" + randomSuffix,
+		"restrict_direct_table_access": true,
+		"restrict_query_result":        true,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":                      false,
+		"listing_id":                   "tf_test_my_listing" + randomSuffix,
+		"restrict_direct_table_access": false,
+		"restrict_query_result":        false,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":                      true,
+		"listing_id":                   "tf_test_my_listing" + randomSuffix,
+		"restrict_direct_table_access": nil,
+		"restrict_query_result":        nil,
+		"random_suffix":                randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"data_exchange_id":             "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":                      nil,
+		"listing_id":                   "tf_test_my_listing" + randomSuffix,
+		"restrict_direct_table_access": nil,
+		"restrict_query_result":        nil,
+		"random_suffix":                randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryAnalyticsHubListingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing.listing", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing.listing", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_bigquery_analytics_hub_listing.listing", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingRestrictedExportPolicyExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_analytics_hub_data_exchange" "listing" {
+  location         = "US"
+  data_exchange_id = "%{data_exchange_id}"
+  display_name     = "%{data_exchange_id}"
+  description      = "example data exchange"
+}
+
+resource "google_bigquery_analytics_hub_listing" "listing" {
+  location         = "US"
+  data_exchange_id = google_bigquery_analytics_hub_data_exchange.listing.data_exchange_id
+  listing_id       = "%{listing_id}"
+  display_name     = "%{listing_id}"
+  description      = "example data exchange"
+
+  bigquery_dataset {
+    dataset = google_bigquery_dataset.listing.id
+    restricted_export_policy {
+      enabled                      = %{enabled}
+      restrict_direct_table_access = %{restrict_direct_table_access}
+      restrict_query_result        = %{restrict_query_result}
+    }
+  }
+}
+
+resource "google_bigquery_dataset" "listing" {
+  dataset_id    = "%{listing_id}"
+  friendly_name = "%{listing_id}"
+  description   = "example data exchange"
+  location      = "US"
+}
+`, context)
+}
+
+func TestAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingStoredProcedureExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_exchange_id": "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":          true,
+		"listing_id":       "tf_test_my_listing" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryAnalyticsHubListingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingStoredProcedureExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingStoredProcedureExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_analytics_hub_data_exchange" "listing" {
+  location         = "US"
+  data_exchange_id = "%{data_exchange_id}"
+  display_name     = "%{data_exchange_id}"
+  description      = "example data exchange"
+}
+
+resource "google_bigquery_analytics_hub_listing" "listing" {
+  location         = "US"
+  data_exchange_id = google_bigquery_analytics_hub_data_exchange.listing.data_exchange_id
+  listing_id       = "%{listing_id}"
+  display_name     = "%{listing_id}"
+  description      = "example data exchange"
+
+  bigquery_dataset {
+    dataset = google_bigquery_dataset.listing.id
+  }
+
+  stored_procedure_config {
+    enabled = %{enabled}
+  }
+}
+
+resource "google_bigquery_dataset" "listing" {
+  dataset_id    = "%{listing_id}"
+  friendly_name = "%{listing_id}"
+  description   = "example data exchange"
+  location      = "US"
+}
+`, context)
+}
+
+func TestAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingStoredProcedureDisabledExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"data_exchange_id": "tf_test_my_data_exchange" + randomSuffix,
+		"enabled":          false,
+		"listing_id":       "tf_test_my_listing" + randomSuffix,
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckBigqueryAnalyticsHubListingDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingStoredProcedureDisabledExample(context),
+			},
+			{
+				ResourceName:            "google_bigquery_analytics_hub_listing.listing",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"data_exchange_id", "listing_id", "location"},
+			},
+			{
+				ResourceName:       "google_bigquery_analytics_hub_listing.listing",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccBigqueryAnalyticsHubListing_bigqueryAnalyticshubListingStoredProcedureDisabledExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_bigquery_analytics_hub_data_exchange" "listing" {
+  location         = "US"
+  data_exchange_id = "%{data_exchange_id}"
+  display_name     = "%{data_exchange_id}"
+  description      = "example data exchange"
+}
+
+resource "google_bigquery_analytics_hub_listing" "listing" {
+  location         = "US"
+  data_exchange_id = google_bigquery_analytics_hub_data_exchange.listing.data_exchange_id
+  listing_id       = "%{listing_id}"
+  display_name     = "%{listing_id}"
+  description      = "example data exchange"
+
+  bigquery_dataset {
+    dataset = google_bigquery_dataset.listing.id
+  }
+
+  stored_procedure_config {
+    enabled = %{enabled}
+  }
+}
+
+resource "google_bigquery_dataset" "listing" {
+  dataset_id    = "%{listing_id}"
+  friendly_name = "%{listing_id}"
+  description   = "example data exchange"
+  location      = "US"
 }
 `, context)
 }
