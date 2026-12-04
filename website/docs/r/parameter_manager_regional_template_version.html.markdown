@@ -23,8 +23,6 @@ description: |-
 
 A Regional Template Version resource that stores the actual content of the regional template.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about RegionalTemplateVersion, see:
 * How-to Guides
@@ -45,13 +43,11 @@ values will be stored in the raw state as plain text: `template_data`.
 
 ```hcl
 resource "google_parameter_manager_regional_template" "regional-template-basic" {
-  provider    = google-beta
   location    = "us-central1"
   template_id = "regional-template"
 }
 
 resource "google_parameter_manager_regional_template_version" "regional-template-version-basic" {
-  provider            = google-beta
   location            = "us-central1"
   template            = google_parameter_manager_regional_template.regional-template-basic.template_id
   template_version_id = "regional-template-version"
@@ -69,14 +65,12 @@ resource "google_parameter_manager_regional_template_version" "regional-template
 
 ```hcl
 resource "google_parameter_manager_regional_template" "regional-template-basic" {
-  provider    = google-beta
   location    = "us-central1"
   template_id = "regional-template"
   format      = "TEMPLATE_FORMAT_JSON"
 }
 
 resource "google_parameter_manager_regional_template_version" "regional-template-version-with-json-format" {
-  provider            = google-beta
   location            = "us-central1"
   template            = google_parameter_manager_regional_template.regional-template-basic.template_id
   template_version_id = "regional-template-version"

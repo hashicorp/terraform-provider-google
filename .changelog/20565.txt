@@ -1,0 +1,7 @@
+```release-note:new-resource
+`google_parameter_manager_template_version` (ga)
+```
+
+```release-note:new-resource
+`google_parameter_manager_regional_template_version` (ga)
+```

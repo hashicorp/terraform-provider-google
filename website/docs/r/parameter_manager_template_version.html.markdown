@@ -23,8 +23,6 @@ description: |-
 
 A Template Version resource that stores the actual content of the template.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about TemplateVersion, see:
 * How-to Guides
@@ -45,12 +43,10 @@ values will be stored in the raw state as plain text: `template_data`.
 
 ```hcl
 resource "google_parameter_manager_template" "template-basic" {
-  provider    = google-beta
   template_id = "template"
 }
 
 resource "google_parameter_manager_template_version" "template-version-basic" {
-  provider            = google-beta
   template            = google_parameter_manager_template.template-basic.template_id
   template_version_id = "template-version"
   template_data       = "app: my-app\nenv: {{.env}}\n"
@@ -67,13 +63,11 @@ resource "google_parameter_manager_template_version" "template-version-basic" {
 
 ```hcl
 resource "google_parameter_manager_template" "template-basic" {
-  provider    = google-beta
   template_id = "template"
   format      = "TEMPLATE_FORMAT_JSON"
 }
 
 resource "google_parameter_manager_template_version" "template-version-with-json-format" {
-  provider            = google-beta
   template            = google_parameter_manager_template.template-basic.template_id
   template_version_id = "template-version"
   template_data = jsonencode({
