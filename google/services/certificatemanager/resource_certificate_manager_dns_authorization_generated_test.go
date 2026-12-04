@@ -27,11 +27,14 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	"github.com/hashicorp/terraform-provider-google/google/services/certificatemanager"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
+	"github.com/hashicorp/terraform-provider-google/google/services/tags"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 
@@ -77,7 +80,7 @@ func TestAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizatio
 				ResourceName:            "google_certificate_manager_dns_authorization.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_certificate_manager_dns_authorization.default",
@@ -135,7 +138,7 @@ func TestAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizatio
 				ResourceName:            "google_certificate_manager_dns_authorization.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_certificate_manager_dns_authorization.default",
@@ -155,6 +158,99 @@ resource "google_certificate_manager_dns_authorization" "default" {
   description = "reginal dns"
   type        = "PER_PROJECT_RECORD"
   domain      = "%{subdomain}.hashicorptest.com"
+}
+`, context)
+}
+
+func TestAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationTagsExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"description":   "The default dns with tags",
+		"dns_auth_name": "tf-test-dns-auth" + randomSuffix,
+		"subdomain":     "tf-test-subdomain" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestProjectTagKey(t, "cert-manager-dns-auth-tagkey", nil),
+		"tag_value":     tags.BootstrapSharedTestProjectTagValue(t, "cert-manager-dns-auth-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "cert-manager-dns-auth-tagkey", nil)),
+		"random_suffix": randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"description":   "The updated dns with tags",
+		"dns_auth_name": "tf-test-dns-auth" + randomSuffix,
+		"subdomain":     "tf-test-subdomain" + randomSuffix,
+		"tag_key":       tags.BootstrapSharedTestProjectTagKey(t, "cert-manager-dns-auth-tagkey", nil),
+		"tag_value":     tags.BootstrapSharedTestProjectTagValue(t, "cert-manager-dns-auth-tagvalue", tags.BootstrapSharedTestProjectTagKey(t, "cert-manager-dns-auth-tagkey", nil)),
+		"random_suffix": randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckCertificateManagerDnsAuthorizationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationTagsExample(context),
+			},
+			{
+				ResourceName:            "google_certificate_manager_dns_authorization.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_dns_authorization.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationTagsExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_certificate_manager_dns_authorization.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_certificate_manager_dns_authorization.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "tags", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_certificate_manager_dns_authorization.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccCertificateManagerDnsAuthorization_certificateManagerDnsAuthorizationTagsExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_certificate_manager_dns_authorization" "default" {
+  name        = "%{dns_auth_name}"
+  location    = "global"
+  description = "%{description}"
+  domain      = "%{subdomain}.hashicorptest.com"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "%{tag_key}"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "%{tag_value}"
 }
 `, context)
 }

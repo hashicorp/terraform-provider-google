@@ -72,6 +72,38 @@ resource "google_certificate_manager_dns_authorization" "default" {
   domain      = "subdomain.hashicorptest.com"
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=certificate_manager_dns_authorization_tags&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Certificate Manager Dns Authorization Tags
+
+
+```hcl
+resource "google_certificate_manager_dns_authorization" "default" {
+  name        = "dns-auth"
+  location    = "global"
+  description = "The default dns with tags"
+  domain      = "subdomain.hashicorptest.com"
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "tag_key"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "tag_value"
+}
+```
 
 ## Argument Reference
 
@@ -110,6 +142,16 @@ The following arguments are supported:
   of Google-managed certificates with DNS authorization across multiple
   projects.
   Possible values are: `FIXED_RECORD`, `PER_PROJECT_RECORD`.
+
+* `tags` -
+  (Optional)
+  Input only. Resource manager tags bound to this resource.
+  For example:
+  `"123/environment" = "production"`,
+  `"123/costCenter" = "marketing"`.
+  This field is only set at create time and modifying this field after creation
+  will trigger recreation. To apply tags to an existing resource, see the
+  `google_tags_tag_binding` resource.
 
 * `location` -
   (Optional)
