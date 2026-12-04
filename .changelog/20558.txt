@@ -1,0 +1,3 @@
+```release-note:bug
+container: reduced `google_container_engine_versions` API response size by ~98% by filtering out unexposed fields
+```
