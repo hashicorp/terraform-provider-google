@@ -61,6 +61,7 @@ resource "google_dialogflow_cx_intent" "basic_intent" {
   display_name = "Example"
   priority     = 1
   description  = "Intent example"
+  dtmf_pattern = "12345"
   training_phrases {
      parts {
          text = "training"
@@ -133,6 +134,10 @@ The following arguments are supported:
 * `description` -
   (Optional)
   Human readable description for better understanding an intent like its scope, content, result etc. Maximum character limit: 140 characters.
+
+* `dtmf_pattern` -
+  (Optional)
+  Matching DTMF pattern for the intent.
 
 * `parent` -
   (Optional)

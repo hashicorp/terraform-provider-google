@@ -147,6 +147,11 @@ func ResourceDialogflowCXIntent() *schema.Resource {
 				ValidateFunc: validation.StringLenBetween(0, 140),
 				Description:  `Human readable description for better understanding an intent like its scope, content, result etc. Maximum character limit: 140 characters.`,
 			},
+			"dtmf_pattern": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: `Matching DTMF pattern for the intent.`,
+			},
 			"is_fallback": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -361,6 +366,12 @@ func resourceDialogflowCXIntentCreate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("description"); !tpgresource.IsEmptyValue(reflect.ValueOf(descriptionProp)) && (ok || !reflect.DeepEqual(v, descriptionProp)) {
 		obj["description"] = descriptionProp
+	}
+	dtmfPatternProp, err := expandDialogflowCXIntentDtmfPattern(d.Get("dtmf_pattern"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("dtmf_pattern"); !tpgresource.IsEmptyValue(reflect.ValueOf(dtmfPatternProp)) && (ok || !reflect.DeepEqual(v, dtmfPatternProp)) {
+		obj["dtmfPattern"] = dtmfPatternProp
 	}
 	effectiveLabelsProp, err := expandDialogflowCXIntentEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -656,6 +667,12 @@ func resourceDialogflowCXIntentUpdate(d *schema.ResourceData, meta interface{}) 
 	} else if v, ok := d.GetOkExists("description"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, descriptionProp)) {
 		obj["description"] = descriptionProp
 	}
+	dtmfPatternProp, err := expandDialogflowCXIntentDtmfPattern(d.Get("dtmf_pattern"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("dtmf_pattern"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, dtmfPatternProp)) {
+		obj["dtmfPattern"] = dtmfPatternProp
+	}
 	effectiveLabelsProp, err := expandDialogflowCXIntentEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -697,6 +714,10 @@ func resourceDialogflowCXIntentUpdate(d *schema.ResourceData, meta interface{}) 
 
 	if d.HasChange("description") {
 		updateMask = append(updateMask, "description")
+	}
+
+	if d.HasChange("dtmf_pattern") {
+		updateMask = append(updateMask, "dtmfPattern")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -1024,6 +1045,10 @@ func flattenDialogflowCXIntentDescription(v interface{}, d *schema.ResourceData,
 	return v
 }
 
+func flattenDialogflowCXIntentDtmfPattern(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenDialogflowCXIntentTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -1212,6 +1237,10 @@ func expandDialogflowCXIntentDescription(v interface{}, d tpgresource.TerraformR
 	return v, nil
 }
 
+func expandDialogflowCXIntentDtmfPattern(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDialogflowCXIntentEffectiveLabels(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
 	if v == nil {
 		return map[string]string{}, nil
@@ -1260,6 +1289,9 @@ func ResourceDialogflowCXIntentFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
 	if err = d.Set("description", flattenDialogflowCXIntentDescription(res["description"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Intent: %s", err)
+	}
+	if err = d.Set("dtmf_pattern", flattenDialogflowCXIntentDtmfPattern(res["dtmfPattern"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Intent: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenDialogflowCXIntentTerraformLabels(res["labels"], d, config)); err != nil {

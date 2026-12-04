@@ -111,6 +111,7 @@ resource "google_dialogflow_cx_intent" "basic_intent" {
   display_name = "Example"
   priority     = 1
   description  = "Intent example"
+  dtmf_pattern = "12345"
   training_phrases {
      parts {
          text = "training"
