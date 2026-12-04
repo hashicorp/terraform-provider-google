@@ -74,6 +74,16 @@ func computeReservationEnableEmergentMaintenanceForceNew(_ context.Context, d *s
 	return nil
 }
 
+func computeReservationEarlyAccessMaintenanceForceNew(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() == "" || !d.HasChange("early_access_maintenance") {
+		return nil
+	}
+	if dt, _ := d.Get("deployment_type").(string); dt == "" || dt == "DEPLOYMENT_TYPE_UNSPECIFIED" {
+		return d.ForceNew("early_access_maintenance")
+	}
+	return nil
+}
+
 var (
 	_ = bytes.Clone
 	_ = context.WithCancel
@@ -133,6 +143,7 @@ func ResourceComputeReservation() *schema.Resource {
 
 		CustomizeDiff: customdiff.All(
 			computeReservationEnableEmergentMaintenanceForceNew,
+			computeReservationEarlyAccessMaintenanceForceNew,
 			tpgresource.DefaultProviderProject,
 			tpgresource.DefaultProviderDeletionPolicy("DELETE"),
 		),
@@ -314,6 +325,17 @@ Cannot be used with delete_after_duration.`,
 				Optional:    true,
 				ForceNew:    true,
 				Description: `An optional description of this resource.`,
+			},
+			"early_access_maintenance": {
+				Type:         schema.TypeString,
+				Computed:     true,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"NO_EARLY_ACCESS", "WAVE1", "WAVE2", ""}),
+				Description: `Indicates the early access maintenance for the reservation. If this field is
+absent or set to 'NO_EARLY_ACCESS', the reservation is not enrolled in early
+access maintenance and the standard notice applies.
+
+~> **Note:** Compute Engine only allows updating 'early_access_maintenance' in place on Hypercompute Cluster reservations ('deployment_type' set). On standard reservations ('deployment_type' unset), changing this field forces recreation of the reservation. To opt out after enrolling, set this field to 'NO_EARLY_ACCESS'. Possible values: ["NO_EARLY_ACCESS", "WAVE1", "WAVE2"]`,
 			},
 			"enable_emergent_maintenance": {
 				Type:     schema.TypeBool,
@@ -695,6 +717,12 @@ func resourceComputeReservationCreate(d *schema.ResourceData, meta interface{}) 
 		return err
 	} else if v, ok := d.GetOkExists("reservation_sharing_policy"); !tpgresource.IsEmptyValue(reflect.ValueOf(reservationSharingPolicyProp)) && (ok || !reflect.DeepEqual(v, reservationSharingPolicyProp)) {
 		obj["reservationSharingPolicy"] = reservationSharingPolicyProp
+	}
+	earlyAccessMaintenanceProp, err := expandComputeReservationEarlyAccessMaintenance(d.Get("early_access_maintenance"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("early_access_maintenance"); !tpgresource.IsEmptyValue(reflect.ValueOf(earlyAccessMaintenanceProp)) && (ok || !reflect.DeepEqual(v, earlyAccessMaintenanceProp)) {
+		obj["earlyAccessMaintenance"] = earlyAccessMaintenanceProp
 	}
 	enableEmergentMaintenanceProp, err := expandComputeReservationEnableEmergentMaintenance(d.Get("enable_emergent_maintenance"), d, config)
 	if err != nil {
@@ -1111,6 +1139,25 @@ func resourceComputeReservationUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 		p := reservationPatch{
 			paths: []string{"reservationSharingPolicy.serviceShareType"},
+			body:  patchObj,
+		}
+		if len(patchObj) == 0 {
+			clearPatches = append(clearPatches, p)
+		} else {
+			setPatches = append(setPatches, p)
+		}
+	}
+
+	if d.HasChange("early_access_maintenance") {
+		patchObj := make(map[string]interface{})
+		earlyAccessMaintenanceProp, err := expandComputeReservationEarlyAccessMaintenance(d.Get("early_access_maintenance"), d, config)
+		if err != nil {
+			return err
+		} else if v, ok := d.GetOkExists("early_access_maintenance"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, earlyAccessMaintenanceProp)) {
+			patchObj["earlyAccessMaintenance"] = earlyAccessMaintenanceProp
+		}
+		p := reservationPatch{
+			paths: []string{"earlyAccessMaintenance"},
 			body:  patchObj,
 		}
 		if len(patchObj) == 0 {
@@ -1550,6 +1597,19 @@ func flattenComputeReservationReservationSharingPolicyServiceShareType(v interfa
 }
 
 func flattenComputeReservationDeploymentType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenComputeReservationEarlyAccessMaintenance(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		if d == nil {
+			return nil
+		}
+		// Standard (non-Extended) reservations silently drop earlyAccessMaintenance
+		// on consumer insert and omit it on GET; preserve configured state while
+		// reading explicit values returned on Extended Reservations.
+		return d.Get("early_access_maintenance")
+	}
 	return v
 }
 
@@ -2244,6 +2304,10 @@ func expandComputeReservationReservationSharingPolicyServiceShareType(v interfac
 	return v, nil
 }
 
+func expandComputeReservationEarlyAccessMaintenance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandComputeReservationEnableEmergentMaintenance(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2419,6 +2483,9 @@ func ResourceComputeReservationFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading Reservation: %s", err)
 	}
 	if err = d.Set("deployment_type", flattenComputeReservationDeploymentType(res["deploymentType"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Reservation: %s", err)
+	}
+	if err = d.Set("early_access_maintenance", flattenComputeReservationEarlyAccessMaintenance(res["earlyAccessMaintenance"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Reservation: %s", err)
 	}
 	if err = d.Set("enable_emergent_maintenance", flattenComputeReservationEnableEmergentMaintenance(res["enableEmergentMaintenance"], d, config)); err != nil {

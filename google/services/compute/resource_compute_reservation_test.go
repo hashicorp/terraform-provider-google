@@ -309,3 +309,87 @@ resource "google_compute_reservation" "reservation" {
 }
 `, reservationName, enableEmergentMaintenance)
 }
+
+// Standard on-demand reservations omit earlyAccessMaintenance on GET (requiring
+// ImportStateVerifyIgnore), whereas Hypercompute Cluster reservations return
+// explicit values on GET and allow in-place PATCH (tested in
+// resource_compute_reservation_internal_test.go).
+func TestAccComputeReservation_earlyAccessMaintenance(t *testing.T) {
+	t.Parallel()
+
+	reservationName := fmt.Sprintf("tf-test-%s", acctest.RandString(t, 10))
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckComputeReservationDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccComputeReservation_earlyAccessMaintenance(reservationName, "WAVE1"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_compute_reservation.reservation", "early_access_maintenance", "WAVE1"),
+					resource.TestCheckResourceAttr("google_compute_reservation.reservation", "deployment_type", ""),
+				),
+			},
+			{
+				ResourceName:            "google_compute_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"early_access_maintenance"},
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_reservation.reservation", plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Config: testAccComputeReservation_earlyAccessMaintenance(reservationName, "WAVE2"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_compute_reservation.reservation", "early_access_maintenance", "WAVE2"),
+					resource.TestCheckResourceAttr("google_compute_reservation.reservation", "deployment_type", ""),
+				),
+			},
+			{
+				ResourceName:            "google_compute_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"early_access_maintenance"},
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_compute_reservation.reservation", plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Config: testAccComputeReservation_earlyAccessMaintenance(reservationName, "NO_EARLY_ACCESS"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_compute_reservation.reservation", "early_access_maintenance", "NO_EARLY_ACCESS"),
+					resource.TestCheckResourceAttr("google_compute_reservation.reservation", "deployment_type", ""),
+				),
+			},
+			{
+				ResourceName:            "google_compute_reservation.reservation",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"early_access_maintenance"},
+			},
+		},
+	})
+}
+
+func testAccComputeReservation_earlyAccessMaintenance(reservationName, earlyAccessMaintenance string) string {
+	return fmt.Sprintf(`
+resource "google_compute_reservation" "reservation" {
+  name                     = %q
+  zone                     = "us-central1-f"
+  early_access_maintenance = %q
+
+  specific_reservation {
+    count = 1
+    instance_properties {
+      machine_type = "e2-standard-2"
+    }
+  }
+}
+`, reservationName, earlyAccessMaintenance)
+}

@@ -644,3 +644,183 @@ func TestComputeReservation_enableEmergentMaintenanceCustomizeDiffAndUpdate(t *t
 		}
 	})
 }
+
+func TestComputeReservation_earlyAccessMaintenanceCustomizeDiffAndUpdate(t *testing.T) {
+	t.Parallel()
+
+	r := ResourceComputeReservation()
+	meta := &transport_tpg.Config{
+		Project: "my-project",
+		Zone:    "us-central1-a",
+	}
+
+	makeCfg := func(eam string) map[string]interface{} {
+		cfg := map[string]interface{}{
+			"name":    "my-res",
+			"zone":    "us-central1-a",
+			"project": "my-project",
+			"specific_reservation": []interface{}{map[string]interface{}{
+				"count":               1,
+				"instance_properties": []interface{}{map[string]interface{}{"machine_type": "n2-standard-2"}},
+			}},
+		}
+		if eam != "" {
+			cfg["early_access_maintenance"] = eam
+		}
+		return cfg
+	}
+
+	buildState := func(t *testing.T, deploymentType, eam string) *terraform.InstanceState {
+		t.Helper()
+		initDiff, err := schema.InternalMap(r.Schema).Diff(context.Background(), nil, terraform.NewResourceConfigRaw(makeCfg(eam)), computeReservationEarlyAccessMaintenanceForceNew, meta, true)
+		if err != nil {
+			t.Fatalf("initial diff error: %v", err)
+		}
+		initData, err := schema.InternalMap(r.Schema).Data(nil, initDiff)
+		if err != nil {
+			t.Fatalf("initial data error: %v", err)
+		}
+		initData.SetId("projects/my-project/zones/us-central1-a/reservations/my-res")
+		if err := initData.Set("deployment_type", deploymentType); err != nil {
+			t.Fatalf("failed setting deployment_type: %v", err)
+		}
+		return initData.State()
+	}
+
+	for _, tc := range []struct {
+		name           string
+		deploymentType string
+	}{
+		{name: "emptyDeploymentType", deploymentType: ""},
+		{name: "unspecifiedDeploymentType", deploymentType: "DEPLOYMENT_TYPE_UNSPECIFIED"},
+	} {
+		t.Run(tc.name+"_forcesNew", func(t *testing.T) {
+			state := buildState(t, tc.deploymentType, "WAVE1")
+			diff, err := schema.InternalMap(r.Schema).Diff(context.Background(), state, terraform.NewResourceConfigRaw(makeCfg("WAVE2")), computeReservationEarlyAccessMaintenanceForceNew, meta, true)
+			if err != nil {
+				t.Fatalf("update diff error: %v", err)
+			}
+			attrDiff, ok := diff.Attributes["early_access_maintenance"]
+			if !ok || !attrDiff.RequiresNew {
+				t.Fatalf("expected early_access_maintenance RequiresNew=true when deployment_type=%q, got %#v", tc.deploymentType, attrDiff)
+			}
+		})
+	}
+
+	t.Run("omittingFieldProducesNoDiff", func(t *testing.T) {
+		state := buildState(t, "DENSE", "WAVE1")
+		diff, err := schema.InternalMap(r.Schema).Diff(context.Background(), state, terraform.NewResourceConfigRaw(makeCfg("")), computeReservationEarlyAccessMaintenanceForceNew, meta, true)
+		if err != nil {
+			t.Fatalf("omit diff error: %v", err)
+		}
+		if attrDiff, ok := diff.Attributes["early_access_maintenance"]; ok {
+			t.Fatalf("expected no diff when omitting early_access_maintenance, got %#v", attrDiff)
+		}
+	})
+
+	t.Run("readReturnedValues_explicitAndOmitted", func(t *testing.T) {
+		var getPayload map[string]interface{}
+		ensureResourceManagerRegistered()
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case req.Method == http.MethodGet && req.URL.Path == "/compute/v1/projects/my-project/zones/us-central1-a/reservations/my-res":
+				_ = json.NewEncoder(w).Encode(getPayload)
+			case req.Method == http.MethodGet && req.URL.Path == "/compute/v1/projects/my-project/zones/us-central1-a/reservations/my-res/reservationBlocks":
+				_, _ = w.Write([]byte(`{}`))
+			default:
+				http.NotFound(w, req)
+			}
+		}))
+		t.Cleanup(server.Close)
+		cfg := &transport_tpg.Config{
+			Context:      context.Background(),
+			Client:       server.Client(),
+			Project:      "my-project",
+			Zone:         "us-central1-a",
+			PollInterval: time.Millisecond,
+			CustomEndpoints: map[string]string{
+				"compute_custom_endpoint":          server.URL + "/compute/v1/",
+				"resource_manager_custom_endpoint": server.URL + "/v1/",
+			},
+		}
+
+		for _, tc := range []struct {
+			name   string
+			prior  string
+			apiVal interface{}
+			want   string
+		}{
+			{name: "standardOmittedPreservesPrior", prior: "WAVE1", apiVal: nil, want: "WAVE1"},
+			{name: "standardOmittedOnImportStaysEmpty", prior: "", apiVal: nil, want: ""},
+			{name: "extendedReadsWave2", prior: "WAVE1", apiVal: "WAVE2", want: "WAVE2"},
+			{name: "extendedReadsNoEarlyAccess", prior: "WAVE2", apiVal: "NO_EARLY_ACCESS", want: "NO_EARLY_ACCESS"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				getPayload = map[string]interface{}{
+					"name": "my-res",
+					"zone": "projects/my-project/zones/us-central1-a",
+				}
+				if tc.apiVal != nil {
+					getPayload["deploymentType"] = "DENSE"
+					getPayload["earlyAccessMaintenance"] = tc.apiVal
+				}
+				state := buildState(t, "", tc.prior)
+				d, err := schema.InternalMap(r.Schema).Data(state, nil)
+				if err != nil {
+					t.Fatalf("failed creating ResourceData: %v", err)
+				}
+				if err := r.Read(d, cfg); err != nil {
+					t.Fatalf("Read failed: %v", err)
+				}
+				if got := d.Get("early_access_maintenance").(string); got != tc.want {
+					t.Fatalf("early_access_maintenance = %q, want %q", got, tc.want)
+				}
+			})
+		}
+	})
+
+	for _, tc := range []struct {
+		name           string
+		deploymentType string
+		oldVal         string
+		newVal         string
+	}{
+		{name: "denseWave1ToWave2", deploymentType: "DENSE", oldVal: "WAVE1", newVal: "WAVE2"},
+		{name: "flexibleWave2ToNoEarlyAccess", deploymentType: "FLEXIBLE", oldVal: "WAVE2", newVal: "NO_EARLY_ACCESS"},
+	} {
+		t.Run(tc.name+"_updatesInPlace", func(t *testing.T) {
+			state := buildState(t, tc.deploymentType, tc.oldVal)
+			diff, err := schema.InternalMap(r.Schema).Diff(context.Background(), state, terraform.NewResourceConfigRaw(makeCfg(tc.newVal)), computeReservationEarlyAccessMaintenanceForceNew, meta, true)
+			if err != nil {
+				t.Fatalf("update diff error: %v", err)
+			}
+			if diff.RequiresNew() {
+				t.Fatalf("expected in-place update when deployment_type=%q, got RequiresNew: %#v", tc.deploymentType, diff.Attributes)
+			}
+			d, err := schema.InternalMap(r.Schema).Data(state, diff)
+			if err != nil {
+				t.Fatalf("update data error: %v", err)
+			}
+			_, reqs, cfg := newReservationTestServer(t)
+			if err := r.Update(d, cfg); err != nil {
+				t.Fatalf("Update failed: %v", err)
+			}
+			want := []recordedReservationReq{
+				{
+					method: http.MethodPatch,
+					path:   "/compute/v1/projects/my-project/zones/us-central1-a/reservations/my-res",
+					paths:  []string{"earlyAccessMaintenance"},
+					body: map[string]interface{}{
+						"name":                   "my-res",
+						"zone":                   "projects/my-project/global/zones/us-central1-a",
+						"earlyAccessMaintenance": tc.newVal,
+					},
+				},
+			}
+			if !reflect.DeepEqual(*reqs, want) {
+				t.Fatalf("recorded requests mismatch:\ngot:  %#v\nwant: %#v", *reqs, want)
+			}
+		})
+	}
+}
