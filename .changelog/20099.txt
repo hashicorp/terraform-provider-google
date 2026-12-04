@@ -1,0 +1,3 @@
+```release-note:bug
+storage: fixed a crash in `google_storage_bucket` when `retention_policy.retention_period` was set to `0`
+```
