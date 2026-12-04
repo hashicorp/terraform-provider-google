@@ -23,8 +23,6 @@ description: |-
 
 RBACRoleBinding represents a rbacrolebinding across the Fleet.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about MembershipRBACRoleBinding, see:
 
@@ -43,7 +41,6 @@ To get more information about MembershipRBACRoleBinding, see:
 
 ```hcl
 resource "google_container_cluster" "primary" {
-  provider = google-beta
   name               = "basic-cluster"
   location           = "us-central1-a"
   initial_node_count = 1
@@ -53,7 +50,6 @@ resource "google_container_cluster" "primary" {
 }
 
 resource "google_gke_hub_membership" "membership" {
-  provider = google-beta
   membership_id = "tf-test-membership%{random_suffix}"
   endpoint {
     gke_cluster {
@@ -65,7 +61,6 @@ resource "google_gke_hub_membership" "membership" {
 }
 
 resource "google_gke_hub_membership_rbac_role_binding" "membership_rbac_role_binding" {
-  provider = google-beta
   membership_rbac_role_binding_id = "tf-test-membership-rbac-role-binding%{random_suffix}"
   membership_id = google_gke_hub_membership.membership.membership_id
   user = "service-${data.google_project.project.number}@gcp-sa-anthossupport.iam.gserviceaccount.com"
@@ -77,7 +72,6 @@ resource "google_gke_hub_membership_rbac_role_binding" "membership_rbac_role_bin
 }
 
 data "google_project" "project" {
-  provider = google-beta
 }
 ```
 
