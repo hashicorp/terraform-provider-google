@@ -263,6 +263,14 @@ The following arguments are supported:
   Sharing policy for reservations with Google Cloud managed services.
   Structure is [documented below](#nested_reservation_sharing_policy).
 
+* `early_access_maintenance` -
+  (Optional)
+  Indicates the early access maintenance for the reservation. If this field is
+  absent or set to `NO_EARLY_ACCESS`, the reservation is not enrolled in early
+  access maintenance and the standard notice applies.
+  ~> **Note:** Compute Engine only allows updating `early_access_maintenance` in place on Hypercompute Cluster reservations (`deployment_type` set). On standard reservations (`deployment_type` unset), changing this field forces recreation of the reservation. To opt out after enrolling, set this field to `NO_EARLY_ACCESS`.
+  Possible values are: `NO_EARLY_ACCESS`, `WAVE1`, `WAVE2`.
+
 * `enable_emergent_maintenance` -
   (Optional)
   Indicates if this group of VMs have emergent maintenance enabled.

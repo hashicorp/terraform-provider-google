@@ -16,6 +16,7 @@ fields:
     - api_field: deleteAtTime
     - api_field: deploymentType
     - api_field: description
+    - api_field: earlyAccessMaintenance
     - api_field: enableEmergentMaintenance
     - api_field: id
     - api_field: kind
