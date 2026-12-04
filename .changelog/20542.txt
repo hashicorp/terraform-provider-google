@@ -1,0 +1,3 @@
+```release-note:new-resource
+`google_integrations_sfdc_instance` (GA)
+```
