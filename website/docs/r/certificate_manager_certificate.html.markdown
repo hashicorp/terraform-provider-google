@@ -397,6 +397,41 @@ resource "google_certificate_manager_certificate" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=certificate_manager_certificate_tags&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Certificate Manager Certificate Tags
+
+
+```hcl
+data "google_project" "project" {}
+
+data "google_tags_tag_key" "tag_key" {
+  parent     = data.google_project.project.id
+  short_name = "tag-key"
+}
+
+data "google_tags_tag_value" "tag_value" {
+  parent     = data.google_tags_tag_key.tag_key.id
+  short_name = "tag-value"
+}
+
+resource "google_certificate_manager_certificate" "default" {
+  name        = "tagged-cert"
+  description = "Certificate with tags"
+  scope       = "ALL_REGIONS"
+  self_managed {
+    pem_certificate = file("test-fixtures/cert.pem")
+    pem_private_key = file("test-fixtures/private-key.pem")
+  }
+  tags = {
+    (data.google_tags_tag_key.tag_key.namespaced_name) = data.google_tags_tag_value.tag_value.short_name
+  }
+}
+```
 
 ## Argument Reference
 
@@ -419,6 +454,14 @@ The following arguments are supported:
   Set of label tags associated with the Certificate resource.
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `tags` -
+  (Optional)
+  A map of resource manager tags. Resource manager tag keys and values have the same definition as resource manager tags.
+  Keys must be in the format `tagKeys/{tag_key_id}` or `{org_or_project_id}/{tag_key_short_name}`, and values are in the format `tagValues/{tag_value_id}` or `{tag_value_short_name}`.
+  The field is ignored when empty. The field is immutable and causes resource replacement when mutated.
+  This field is only set at create time and modifying this field after creation will trigger recreation.
+  To apply tags to an existing resource, see the `google_tags_tag_binding` resource.
 
 * `scope` -
   (Optional)
