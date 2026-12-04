@@ -818,6 +818,17 @@ Note: if not specified, the Push endpoint URL will be used.`,
 								},
 							},
 						},
+						"pubsub_wrapper": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `When set, the payload to the push endpoint is in the form of the JSON
+representation of a [PubsubMessage](https://cloud.google.com/pubsub/docs/reference/rpc/google.pubsub.v1#pubsubmessage).`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{},
+							},
+							ConflictsWith: []string{"push_config.0.no_wrapper"},
+						},
 					},
 				},
 				ConflictsWith: []string{"bigquery_config", "bigtable_config", "cloud_storage_config"},
@@ -872,6 +883,15 @@ time and modifying this field after creation will trigger recreation. To
 apply tags to an existing resource, see the 'google_tags_tag_value'
 resource.`,
 				Elem: &schema.Schema{Type: schema.TypeString},
+			},
+			"detached": {
+				Type:     schema.TypeBool,
+				Computed: true,
+				Description: `Indicates whether the subscription is detached from its topic. Detached
+subscriptions don't receive messages from their topic and don't retain any
+backlog. 'Pull' and 'StreamingPull' requests will return
+FAILED_PRECONDITION. If the subscription is a push subscription, pushes to
+the endpoint will not be made.`,
 			},
 			"effective_labels": {
 				Type:        schema.TypeMap,
@@ -1838,6 +1858,8 @@ func flattenPubsubSubscriptionPushConfig(v interface{}, d *schema.ResourceData, 
 		flattenPubsubSubscriptionPushConfigAttributes(original["attributes"], d, config)
 	transformed["no_wrapper"] =
 		flattenPubsubSubscriptionPushConfigNoWrapper(original["noWrapper"], d, config)
+	transformed["pubsub_wrapper"] =
+		flattenPubsubSubscriptionPushConfigPubsubWrapper(original["pubsubWrapper"], d, config)
 	return []interface{}{transformed}
 }
 func flattenPubsubSubscriptionPushConfigOidcToken(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1885,6 +1907,14 @@ func flattenPubsubSubscriptionPushConfigNoWrapper(v interface{}, d *schema.Resou
 		transformed["write_metadata"] = original["writeMetadata"]
 	}
 
+	return []interface{}{transformed}
+}
+
+func flattenPubsubSubscriptionPushConfigPubsubWrapper(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	transformed := make(map[string]interface{})
 	return []interface{}{transformed}
 }
 
@@ -2106,6 +2136,10 @@ func flattenPubsubSubscriptionMessageTransformsJavascriptUdfCode(v interface{}, 
 }
 
 func flattenPubsubSubscriptionMessageTransformsDisabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenPubsubSubscriptionDetached(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -2642,6 +2676,13 @@ func expandPubsubSubscriptionPushConfig(v interface{}, d tpgresource.TerraformRe
 		transformed["noWrapper"] = transformedNoWrapper
 	}
 
+	transformedPubsubWrapper, err := expandPubsubSubscriptionPushConfigPubsubWrapper(original["pubsub_wrapper"], d, config)
+	if err != nil {
+		return nil, err
+	} else {
+		transformed["pubsubWrapper"] = transformedPubsubWrapper
+	}
+
 	return transformed, nil
 }
 
@@ -2721,6 +2762,24 @@ func expandPubsubSubscriptionPushConfigNoWrapper(v interface{}, d tpgresource.Te
 
 func expandPubsubSubscriptionPushConfigNoWrapperWriteMetadata(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
+}
+
+func expandPubsubSubscriptionPushConfigPubsubWrapper(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 {
+		return nil, nil
+	}
+
+	if l[0] == nil {
+		transformed := make(map[string]interface{})
+		return transformed, nil
+	}
+	transformed := make(map[string]interface{})
+
+	return transformed, nil
 }
 
 func expandPubsubSubscriptionAckDeadlineSeconds(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
@@ -3143,6 +3202,9 @@ func ResourcePubsubSubscriptionFlatten(d *schema.ResourceData, meta interface{},
 		return fmt.Errorf("Error reading Subscription: %s", err)
 	}
 	if err = d.Set("message_transforms", flattenPubsubSubscriptionMessageTransforms(res["messageTransforms"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Subscription: %s", err)
+	}
+	if err = d.Set("detached", flattenPubsubSubscriptionDetached(res["detached"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Subscription: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenPubsubSubscriptionTerraformLabels(res["labels"], d, config)); err != nil {

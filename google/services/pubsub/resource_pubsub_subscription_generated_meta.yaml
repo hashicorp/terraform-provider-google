@@ -36,6 +36,7 @@ fields:
     - api_field: cloudStorageConfig.textConfig.state
     - api_field: deadLetterPolicy.deadLetterTopic
     - api_field: deadLetterPolicy.maxDeliveryAttempts
+    - api_field: detached
     - field: effective_labels
       provider_only: true
     - api_field: enableExactlyOnceDelivery
@@ -57,6 +58,7 @@ fields:
     - api_field: pushConfig.noWrapper.writeMetadata
     - api_field: pushConfig.oidcToken.audience
     - api_field: pushConfig.oidcToken.serviceAccountEmail
+    - api_field: pushConfig.pubsubWrapper
     - api_field: pushConfig.pushEndpoint
     - api_field: retainAckedMessages
     - api_field: retryPolicy.maximumBackoff
