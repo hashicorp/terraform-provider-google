@@ -261,6 +261,11 @@ func Provider() *schema.Provider {
 				Optional:     true,
 				ValidateFunc: ValidateCustomEndpoint,
 			},
+			"api_gateway_custom_endpoint": &schema.Schema{
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: ValidateCustomEndpoint,
+			},
 			"apigee_custom_endpoint": &schema.Schema{
 				Type:         schema.TypeString,
 				Optional:     true,

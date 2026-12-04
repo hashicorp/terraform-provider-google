@@ -23,12 +23,10 @@ description: |-
 
 An API Configuration is an association of an API Controller Config and a Gateway Config
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about ApiConfig, see:
 
-* [API documentation](https://cloud.google.com/api-gateway/docs/reference/rest/v1beta/projects.locations.apis.configs)
+* [API documentation](https://cloud.google.com/api-gateway/docs/reference/rest/v1/projects.locations.apis.configs)
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/api-gateway/docs/creating-api-config)
 
@@ -43,12 +41,10 @@ To get more information about ApiConfig, see:
 
 ```hcl
 resource "google_api_gateway_api" "api_cfg" {
-  provider = google-beta
   api_id = "my-api"
 }
 
 resource "google_api_gateway_api_config" "api_cfg" {
-  provider = google-beta
   api = google_api_gateway_api.api_cfg.api_id
   api_config_id = "my-config"
 
@@ -74,12 +70,10 @@ resource "google_api_gateway_api_config" "api_cfg" {
 
 ```hcl
 resource "google_api_gateway_api" "api_cfg" {
-  provider = google-beta
   api_id = "my-api"
 }
 
 resource "google_api_gateway_api_config" "api_cfg" {
-  provider = google-beta
   api = google_api_gateway_api.api_cfg.api_id
   api_config_id = "my-config"
 
@@ -139,7 +133,7 @@ The following arguments are supported:
   Please refer to the field `effective_labels` for all of the labels present on the resource.
 
 * `gateway_config` -
-  (Optional)
+  (Optional, [Beta](../guides/provider_versions.html.markdown))
   Immutable. Gateway specific configuration.
   If not specified, backend authentication will be set to use OIDC authentication using the default compute service account
   Structure is [documented below](#nested_gateway_config).
@@ -180,7 +174,7 @@ The following arguments are supported:
 <a name="nested_gateway_config"></a>The `gateway_config` block supports:
 
 * `backend_config` -
-  (Required)
+  (Required, [Beta](../guides/provider_versions.html.markdown))
   Backend settings that are applied to all backends of the Gateway.
   Structure is [documented below](#nested_gateway_config_backend_config).
 
@@ -188,7 +182,7 @@ The following arguments are supported:
 <a name="nested_gateway_config_backend_config"></a>The `backend_config` block supports:
 
 * `google_service_account` -
-  (Required)
+  (Required, [Beta](../guides/provider_versions.html.markdown))
   Google Cloud IAM service account used to sign OIDC tokens for backends that have authentication configured
   (https://cloud.google.com/service-infrastructure/docs/service-management/reference/rest/v1/services.configs#backend).
 

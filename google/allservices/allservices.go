@@ -27,6 +27,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google/google/services/agentidentity"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/agentregistry"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/alloydb"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/apigateway"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/apigee"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/apihub"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/apikeys"

@@ -51,6 +51,11 @@ var ServicesListGa = mapOf(
         "displayName" to "Alloydb",
         "path" to "./google/services/alloydb"
     ),
+    "apigateway" to mapOf(
+        "name" to "apigateway",
+        "displayName" to "Apigateway",
+        "path" to "./google/services/apigateway"
+    ),
     "apigee" to mapOf(
         "name" to "apigee",
         "displayName" to "Apigee",

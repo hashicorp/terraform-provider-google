@@ -63,6 +63,7 @@ type ProviderModel struct {
 	AgentIdentityCustomEndpoint            types.String `tfsdk:"agent_identity_custom_endpoint"`
 	AgentRegistryCustomEndpoint            types.String `tfsdk:"agent_registry_custom_endpoint"`
 	AlloydbCustomEndpoint                  types.String `tfsdk:"alloydb_custom_endpoint"`
+	ApiGatewayCustomEndpoint               types.String `tfsdk:"api_gateway_custom_endpoint"`
 	ApigeeCustomEndpoint                   types.String `tfsdk:"apigee_custom_endpoint"`
 	ApihubCustomEndpoint                   types.String `tfsdk:"apihub_custom_endpoint"`
 	ApikeysCustomEndpoint                  types.String `tfsdk:"apikeys_custom_endpoint"`
