@@ -460,6 +460,80 @@ resource "google_network_services_lb_traffic_extension" "default" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=network_services_lb_traffic_extension_metadata&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Network Services Lb Traffic Extension Metadata
+
+
+```hcl
+resource "google_compute_global_forwarding_rule" "default" {
+  name                  = "l7-ext-fr"
+  target                = google_compute_target_http_proxy.default.id
+  port_range            = "80"
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  network_tier          = "PREMIUM"
+}
+
+resource "google_compute_target_http_proxy" "default" {
+  name        = "l7-ext-proxy"
+  description = "a description"
+  url_map     = google_compute_url_map.default.id
+}
+
+resource "google_compute_url_map" "default" {
+  name            = "l7-ext-urlmap"
+  description     = "a description"
+  default_service = google_compute_backend_service.default.id
+}
+
+resource "google_compute_backend_service" "default" {
+  name                  = "l7-ext-backend"
+  port_name             = "http"
+  protocol              = "HTTP"
+  timeout_sec           = 10
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+}
+
+resource "google_compute_backend_service" "callouts_backend" {
+  name                  = "l7-ext-callout"
+  port_name             = "grpc"
+  protocol              = "HTTP2"
+  timeout_sec           = 10
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+}
+
+resource "google_network_services_lb_traffic_extension" "default" {
+  name        = "l7-ext-traffic-ext"
+  description = "my traffic extension"
+  location    = "global"
+
+  load_balancing_scheme = "EXTERNAL_MANAGED"
+  forwarding_rules      = [google_compute_global_forwarding_rule.default.self_link]
+  metadata              = { key1 = "value1", fr = "{forwarding_rule_id}" }
+
+  extension_chains {
+    name = "chain1"
+
+    match_condition {
+      cel_expression = "request.host == 'example.com'"
+    }
+
+    extensions {
+      name      = "ext11"
+      authority = "ext11.com"
+      service   = google_compute_backend_service.callouts_backend.self_link
+      timeout   = "0.1s"
+      fail_open = false
+
+      supported_events = ["REQUEST_HEADERS"]
+    }
+  }
+}
+```
 
 ## Argument Reference
 
@@ -505,6 +579,15 @@ The following arguments are supported:
   Set of labels associated with the LbTrafficExtension resource.
   **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
   Please refer to the field `effective_labels` for all of the labels present on the resource.
+
+* `metadata` -
+  (Optional)
+  The metadata provided here is included as part of the `metadata_context` (of type `google.protobuf.Struct`) in the `ProcessingRequest` message sent to the extension server.
+  The metadata applies to all extensions in all extensions chains in this resource.
+  The metadata is available under the key `com.google.lb_traffic_extension.<resource_name>`.
+  The following variables are supported in the metadata: `{forwarding_rule_id}` - substituted with the forwarding rule's fully qualified resource name.
+  This field must not be set if at least one of the extension chains contains plugin extensions. Setting it results in a validation error.
+  You can set metadata at either the resource level or the extension level. The extension level metadata is recommended because you can pass a different set of metadata through each extension to the backend.
 
 * `project` - (Optional) The ID of the project in which the resource belongs.
     If it is not provided, the provider project is used.
@@ -638,6 +721,12 @@ The following arguments are supported:
 In addition to the arguments listed above, the following computed attributes are exported:
 
 * `id` - an identifier for the resource with format `projects/{{project}}/locations/{{location}}/lbTrafficExtensions/{{name}}`
+
+* `create_time` -
+  The timestamp when the resource was created.
+
+* `update_time` -
+  The timestamp when the resource was updated.
 
 * `terraform_labels` -
   The combination of labels configured directly on the resource
