@@ -141,6 +141,11 @@ The following arguments are supported:
   (Optional)
   User-provided description for this private cloud.
 
+* `encryption_config` -
+  (Optional)
+  Encryption configuration for the private cloud.
+  Structure is [documented below](#nested_encryption_config).
+
 * `type` -
   (Optional)
   Initial type of the private cloud.
@@ -340,6 +345,26 @@ The following arguments are supported:
 * `scale_in` -
   (Required)
   The utilization triggering the scale-in operation in percent.
+
+<a name="nested_encryption_config"></a>The `encryption_config` block supports:
+
+* `type` -
+  (Required)
+  The encryption type of the private cloud.
+  Configurable values:
+  * CMEK: Customer-managed encryption keys.
+  * GMEK: Google-managed encryption keys.
+  Read-only values that may be returned in state for existing private clouds:
+  * LEGACY_CMEK: Legacy customer-managed encryption keys.
+  * OTHER: Other encryption types, such as self-managed external KMS.
+  Possible values are: `CMEK`, `GMEK`.
+
+* `crypto_key_name` -
+  (Optional)
+  The resource name of the Cloud KMS key to be used for CMEK encryption.
+  The format of this field is `projects/{project}/locations/{location}/keyRings/{key_ring}/cryptoKeys/{crypto_key}`.
+  The key must be in the same region as the private cloud.
+  This field must be set when `type` is `CMEK`, and must not be set when `type` is `GMEK`.
 
 ## Attributes Reference
 
