@@ -106,6 +106,7 @@ func ResourceApigeeEnvironmentKeyvaluemaps() *schema.Resource {
 
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(1 * time.Minute),
+			Update: schema.DefaultTimeout(1 * time.Minute),
 			Delete: schema.DefaultTimeout(1 * time.Minute),
 		},
 
@@ -142,6 +143,16 @@ in the format 'organizations/{{org_name}}/environments/{{env_name}}'.`,
 				ForceNew:    true,
 				Description: `Required. ID of the key value map.`,
 			},
+			"masked_values": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: `Flag that specifies whether entry values will be masked when returned.`,
+			},
+			"encrypted": {
+				Type:        schema.TypeBool,
+				Computed:    true,
+				Description: `Flag that specifies whether entry values will be encrypted. This field is retained for backward compatibility and the value of encrypted will always be 'true'. Apigee X and hybrid do not support unencrypted key value maps.`,
+			},
 
 			"deletion_policy": {
 				Type:     schema.TypeString,
@@ -174,6 +185,12 @@ func resourceApigeeEnvironmentKeyvaluemapsCreate(d *schema.ResourceData, meta in
 	} else if v, ok := d.GetOkExists("name"); !tpgresource.IsEmptyValue(reflect.ValueOf(nameProp)) && (ok || !reflect.DeepEqual(v, nameProp)) {
 		obj["name"] = nameProp
 	}
+	maskedValuesProp, err := expandApigeeEnvironmentKeyvaluemapsMaskedValues(d.Get("masked_values"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("masked_values"); ok || !reflect.DeepEqual(v, maskedValuesProp) {
+		obj["maskedValues"] = maskedValuesProp
+	}
 
 	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{env_id}}/keyvaluemaps")
 	if err != nil {
@@ -188,6 +205,7 @@ func resourceApigeeEnvironmentKeyvaluemapsCreate(d *schema.ResourceData, meta in
 		billingProject = bp
 	}
 
+	headers := make(http.Header)
 	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:    config,
 		Method:    "POST",
@@ -196,6 +214,7 @@ func resourceApigeeEnvironmentKeyvaluemapsCreate(d *schema.ResourceData, meta in
 		UserAgent: userAgent,
 		Body:      obj,
 		Timeout:   d.Timeout(schema.TimeoutCreate),
+		Headers:   headers,
 	})
 	if err != nil {
 		return fmt.Errorf("Error creating EnvironmentKeyvaluemaps: %s", err)
@@ -210,6 +229,22 @@ func resourceApigeeEnvironmentKeyvaluemapsCreate(d *schema.ResourceData, meta in
 
 	log.Printf("[DEBUG] Finished creating EnvironmentKeyvaluemaps %q: %#v", d.Id(), res)
 
+	identity, err := d.Identity()
+	if err == nil && identity != nil {
+		if nameValue, ok := d.GetOk("name"); ok && nameValue.(string) != "" {
+			if err = identity.Set("name", nameValue.(string)); err != nil {
+				return fmt.Errorf("Error setting name: %s", err)
+			}
+		}
+		if envIdValue, ok := d.GetOk("env_id"); ok && envIdValue.(string) != "" {
+			if err = identity.Set("env_id", envIdValue.(string)); err != nil {
+				return fmt.Errorf("Error setting env_id: %s", err)
+			}
+		}
+	} else {
+		log.Printf("[DEBUG] (Create) identity not set: %s", err)
+	}
+
 	return resourceApigeeEnvironmentKeyvaluemapsRead(d, meta)
 }
 
@@ -220,7 +255,7 @@ func resourceApigeeEnvironmentKeyvaluemapsRead(d *schema.ResourceData, meta inte
 		return err
 	}
 
-	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{env_id}}/keyvaluemaps/{{name}}/entries")
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{env_id}}/keyvaluemaps/{{name}}")
 	if err != nil {
 		return err
 	}
@@ -300,7 +335,86 @@ func resourceApigeeEnvironmentKeyvaluemapsRead(d *schema.ResourceData, meta inte
 }
 
 func resourceApigeeEnvironmentKeyvaluemapsUpdate(d *schema.ResourceData, meta interface{}) error {
-	// Only the root field "deletion_policy", "labels", "terraform_labels", and virtual fields are mutable
+	clientSideFields := map[string]bool{"deletion_policy": true}
+	clientSideOnly := true
+	for field := range ResourceApigeeEnvironmentKeyvaluemaps().Schema {
+		if d.HasChange(field) && !clientSideFields[field] {
+			clientSideOnly = false
+			break
+		}
+	}
+	if clientSideOnly {
+		log.Print("[DEBUG] Only client-side changes detected. Cancelling update operation.")
+		return resourceApigeeEnvironmentKeyvaluemapsRead(d, meta)
+	}
+
+	config := meta.(*transport_tpg.Config)
+	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
+	if err != nil {
+		return err
+	}
+	identity, err := d.Identity()
+	if err == nil && identity != nil {
+		if nameValue, ok := d.GetOk("name"); ok && nameValue.(string) != "" {
+			if err = identity.Set("name", nameValue.(string)); err != nil {
+				return fmt.Errorf("Error setting name: %s", err)
+			}
+		}
+		if envIdValue, ok := d.GetOk("env_id"); ok && envIdValue.(string) != "" {
+			if err = identity.Set("env_id", envIdValue.(string)); err != nil {
+				return fmt.Errorf("Error setting env_id: %s", err)
+			}
+		}
+	} else {
+		log.Printf("[DEBUG] (Update) identity not set: %s", err)
+	}
+
+	billingProject := ""
+
+	obj := make(map[string]interface{})
+	nameProp, err := expandApigeeEnvironmentKeyvaluemapsName(d.Get("name"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("name"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, nameProp)) {
+		obj["name"] = nameProp
+	}
+	maskedValuesProp, err := expandApigeeEnvironmentKeyvaluemapsMaskedValues(d.Get("masked_values"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("masked_values"); ok || !reflect.DeepEqual(v, maskedValuesProp) {
+		obj["maskedValues"] = maskedValuesProp
+	}
+
+	url, err := tpgresource.ReplaceVars(d, config, transport_tpg.BaseUrl(Product, config)+"{{env_id}}/keyvaluemaps/{{name}}")
+	if err != nil {
+		return err
+	}
+
+	log.Printf("[DEBUG] Updating EnvironmentKeyvaluemaps %q: %#v", d.Id(), obj)
+	headers := make(http.Header)
+
+	// err == nil indicates that the billing_project value was found
+	if bp, err := tpgresource.GetBillingProject(d, config); err == nil {
+		billingProject = bp
+	}
+
+	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+		Config:    config,
+		Method:    "PUT",
+		Project:   billingProject,
+		RawURL:    url,
+		UserAgent: userAgent,
+		Body:      obj,
+		Timeout:   d.Timeout(schema.TimeoutUpdate),
+		Headers:   headers,
+	})
+
+	if err != nil {
+		return fmt.Errorf("Error updating EnvironmentKeyvaluemaps %q: %s", d.Id(), err)
+	} else {
+		log.Printf("[DEBUG] Finished updating EnvironmentKeyvaluemaps %q: %#v", d.Id(), res)
+	}
+
 	return resourceApigeeEnvironmentKeyvaluemapsRead(d, meta)
 }
 
@@ -378,7 +492,19 @@ func flattenApigeeEnvironmentKeyvaluemapsName(v interface{}, d *schema.ResourceD
 	return v
 }
 
+func flattenApigeeEnvironmentKeyvaluemapsEncrypted(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenApigeeEnvironmentKeyvaluemapsMaskedValues(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandApigeeEnvironmentKeyvaluemapsName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandApigeeEnvironmentKeyvaluemapsMaskedValues(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -394,7 +520,10 @@ func resourceApigeeEnvironmentKeyvaluemapsDecoder(d *schema.ResourceData, meta i
 		res["name"] = name
 	}
 	// "encrypted" field is retained for backward compatibility and the value of encrypted will always be true. Apigee X and hybrid do not support unencrypted key value maps.
-	res["encrypted"] = true
+	// List responses only include bare KVM names, so backfill "encrypted" only when absent rather than overwriting direct Read responses.
+	if _, ok := res["encrypted"]; !ok {
+		res["encrypted"] = true
+	}
 
 	return res, nil
 }
@@ -403,6 +532,12 @@ func ResourceApigeeEnvironmentKeyvaluemapsFlatten(d *schema.ResourceData, meta i
 	var err error
 
 	if err = d.Set("name", flattenApigeeEnvironmentKeyvaluemapsName(res["name"], d, config)); err != nil {
+		return fmt.Errorf("Error reading EnvironmentKeyvaluemaps: %s", err)
+	}
+	if err = d.Set("encrypted", flattenApigeeEnvironmentKeyvaluemapsEncrypted(res["encrypted"], d, config)); err != nil {
+		return fmt.Errorf("Error reading EnvironmentKeyvaluemaps: %s", err)
+	}
+	if err = d.Set("masked_values", flattenApigeeEnvironmentKeyvaluemapsMaskedValues(res["maskedValues"], d, config)); err != nil {
 		return fmt.Errorf("Error reading EnvironmentKeyvaluemaps: %s", err)
 	}
 

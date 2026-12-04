@@ -107,6 +107,10 @@ The following arguments are supported:
   in the format `organizations/{{org_name}}/environments/{{env_name}}`.
 
 
+* `masked_values` -
+  (Optional)
+  Flag that specifies whether entry values will be masked when returned.
+
 * `deletion_policy` - (Optional) Whether Terraform will be prevented from destroying the resource. Defaults to DELETE.
 	When a 'terraform destroy' or 'terraform apply' would delete the resource,
 	the command will fail if this field is set to "PREVENT" in Terraform state.
@@ -119,7 +123,10 @@ The following arguments are supported:
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
-* `id` - an identifier for the resource with format `{{env_id}}/keyvaluemaps/{{name}}/entries`
+* `id` - an identifier for the resource with format `{{env_id}}/keyvaluemaps/{{name}}`
+
+* `encrypted` -
+  Flag that specifies whether entry values will be encrypted. This field is retained for backward compatibility and the value of encrypted will always be `true`. Apigee X and hybrid do not support unencrypted key value maps.
 
 
 ## Timeouts
@@ -128,6 +135,7 @@ This resource provides the following
 [Timeouts](https://developer.hashicorp.com/terraform/plugin/sdkv2/resources/retries-and-customizable-timeouts) configuration options:
 
 - `create` - Default is 1 minutes.
+- `update` - Default is 1 minutes.
 - `delete` - Default is 1 minutes.
 
 ## Import

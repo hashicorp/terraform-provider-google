@@ -51,6 +51,7 @@ func TestAccApigeeEnvironmentKeyvaluemapsListQuery_generated(t *testing.T) {
 	context := map[string]interface{}{
 		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
 		"org_id":          envvar.GetTestOrgFromEnv(t),
+		"masked_values":   false,
 		"random_suffix":   randomSuffix,
 	}
 
