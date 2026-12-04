@@ -18,6 +18,7 @@ package pubsub
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -65,8 +66,25 @@ func NewPubsubSubscriptionIamUpdater(d tpgresource.TerraformResourceData, config
 	}, nil
 }
 
-func PubsubSubscriptionIdParseFunc(d *schema.ResourceData, _ *transport_tpg.Config) error {
-	if err := d.Set("subscription", d.Id()); err != nil {
+func PubsubSubscriptionIdParseFunc(d *schema.ResourceData, config *transport_tpg.Config) error {
+	id := d.Id()
+	parts := strings.Split(id, "/")
+
+	var project string
+	if len(parts) == 4 && parts[0] == "projects" && parts[1] != "" && parts[2] == "subscriptions" && parts[3] != "" {
+		project = parts[1]
+	} else {
+		var err error
+		project, err = tpgresource.GetProject(d, config)
+		if err != nil {
+			return err
+		}
+	}
+
+	if err := d.Set("project", project); err != nil {
+		return fmt.Errorf("Error setting project: %s", err)
+	}
+	if err := d.Set("subscription", id); err != nil {
 		return fmt.Errorf("Error setting subscription: %s", err)
 	}
 	return nil
