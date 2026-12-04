@@ -12,6 +12,7 @@ fields:
     - api_field: name
       field: canonical_skill_id
     - api_field: createTime
+    - api_field: defaultRevision
     - api_field: description
     - api_field: displayName
     - api_field: frontmatter.compatibility

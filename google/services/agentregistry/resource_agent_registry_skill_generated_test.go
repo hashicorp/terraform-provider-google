@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	"github.com/hashicorp/terraform-provider-google/google/services/agentregistry"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 
@@ -137,6 +138,176 @@ resource "google_agent_registry_skill" "default" {
   type         = "SIMPLE"
   scanning_config {
     policy = "ENABLED_NONBLOCKING"
+  }
+}
+`, context)
+}
+
+func TestAccAgentRegistrySkill_agentregistrySkillDefaultRevisionExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"default_revision": nil,
+		"rev1_id":          "tf-test-ar-rev1" + randomSuffix,
+		"rev2_id":          "tf-test-ar-rev2" + randomSuffix,
+		"skill_id":         "tf-test-ar-skill-default-rev" + randomSuffix,
+		"target_state":     "TARGET_STATE_DRAFT",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"default_revision": "local.rev1_name",
+		"rev1_id":          "tf-test-ar-rev1" + randomSuffix,
+		"rev2_id":          "tf-test-ar-rev2" + randomSuffix,
+		"skill_id":         "tf-test-ar-skill-default-rev" + randomSuffix,
+		"target_state":     "TARGET_STATE_ACTIVE",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"default_revision": "local.rev2_name",
+		"rev1_id":          "tf-test-ar-rev1" + randomSuffix,
+		"rev2_id":          "tf-test-ar-rev2" + randomSuffix,
+		"skill_id":         "tf-test-ar-skill-default-rev" + randomSuffix,
+		"target_state":     "TARGET_STATE_ACTIVE",
+		"random_suffix":    randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"default_revision": nil,
+		"rev1_id":          "tf-test-ar-rev1" + randomSuffix,
+		"rev2_id":          "tf-test-ar-rev2" + randomSuffix,
+		"skill_id":         "tf-test-ar-skill-default-rev" + randomSuffix,
+		"target_state":     "TARGET_STATE_DRAFT",
+		"random_suffix":    randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckAgentRegistrySkillDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAgentRegistrySkill_agentregistrySkillDefaultRevisionExample(context),
+			},
+			{
+				ResourceName:            "google_agent_registry_skill.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "skill_id"},
+			},
+			{
+				ResourceName:       "google_agent_registry_skill.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentRegistrySkill_agentregistrySkillDefaultRevisionExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_registry_skill.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_registry_skill.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "skill_id"},
+			},
+			{
+				ResourceName:       "google_agent_registry_skill.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentRegistrySkill_agentregistrySkillDefaultRevisionExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_registry_skill.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_registry_skill.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "skill_id"},
+			},
+			{
+				ResourceName:       "google_agent_registry_skill.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccAgentRegistrySkill_agentregistrySkillDefaultRevisionExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_agent_registry_skill.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_agent_registry_skill.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "skill_id"},
+			},
+			{
+				ResourceName:       "google_agent_registry_skill.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccAgentRegistrySkill_agentregistrySkillDefaultRevisionExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+data "google_project" "project" {}
+
+locals {
+  archive_content = "UEsDBBQAAAAIAAAAIQBjo8AGRgAAAFMAAAAIAAAAU0tJTEwubWTT1dXlykvMTbVSyK3ULUktLtEtzs7MyeFKSS1OLsosKMnMz7NSUHJUAEkpgKWUuHSBepQVQkAiwWDFYGZyfl5Jal6JHhcAUEsBAhQDFAAAAAgAAAAhAGOjwAZGAAAAUwAAAAgAAAAAAAAAAAAAAIABAAAAAFNLSUxMLm1kUEsFBgAAAAABAAEANgAAAGwAAAAAAA=="
+  rev1_name       = "projects/${data.google_project.project.project_id}/locations/global/skills/private-%{skill_id}/revisions/%{rev1_id}"
+  rev2_name       = "projects/${data.google_project.project.project_id}/locations/global/skills/private-%{skill_id}/revisions/%{rev2_id}"
+}
+
+resource "google_agent_registry_skill" "default" {
+  location         = "global"
+  skill_id         = "%{skill_id}"
+  display_name     = "Test Skill"
+  default_revision = %{default_revision}
+  target_state     = "%{target_state}"
+  type             = "SIMPLE"
+
+  scanning_config {
+    policy = "ENABLED_NONBLOCKING"
+  }
+}
+
+resource "google_agent_registry_skill_revision" "rev1" {
+  location          = google_agent_registry_skill.default.location
+  skill             = google_agent_registry_skill.default.canonical_skill_id
+  skill_revision_id = "%{rev1_id}"
+
+  archive_upload_source {
+    archive_content = local.archive_content
+  }
+}
+
+resource "google_agent_registry_skill_revision" "rev2" {
+  location          = google_agent_registry_skill.default.location
+  skill             = google_agent_registry_skill.default.canonical_skill_id
+  skill_revision_id = "%{rev2_id}"
+
+  archive_upload_source {
+    archive_content = local.archive_content
   }
 }
 `, context)

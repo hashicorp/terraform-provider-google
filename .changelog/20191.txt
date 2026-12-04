@@ -1,0 +1,7 @@
+```release-note:new-resource
+`google_agent_registry_skill_revision`
+```
+
+```release-note:enhancement
+agentregistry: added `default_revision` field to `google_agent_registry_skill`
+```

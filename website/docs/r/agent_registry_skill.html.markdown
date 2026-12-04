@@ -83,6 +83,13 @@ The following arguments are supported:
   are `/[a-z][0-9]-/`.
 
 
+* `default_revision` -
+  (Optional)
+  The full resource name of the revision currently served by default (floating track).
+  Format: `projects/{project}/locations/{location}/skills/{skill}/revisions/{revision}`.
+  Cannot be set during skill creation; update this field after creating a
+  `google_agent_registry_skill_revision`.
+
 * `description` -
   (Optional)
   Brief summary describing the capabilities of the skill.
