@@ -85,6 +85,102 @@ resource "google_managed_kafka_connect_cluster" "example" {
   }
 }
 ```
+<div class="oics-button" style="padding-top: 1px; margin-top: -1px;">
+  <a href="https://console.cloud.google.com/cloudshell/open?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fterraform-google-modules%2Fdocs-examples.git&cloudshell_image=gcr.io%2Fcloudshell-images%2Fcloudshell%3Alatest&cloudshell_print=.%2Fmotd&cloudshell_tutorial=.%2Ftutorial.md&cloudshell_working_dir=managedkafka_connect_cluster_secret_paths&open_in_editor=main.tf" target="_blank" style="float: right; margin: 32px 0 12px 16px;">
+    <img alt="Open in Cloud Shell" src="//gstatic.com/cloudssh/images/open-btn.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div>
+
+## Example Usage - Managedkafka Connect Cluster Secret Paths
+
+
+```hcl
+data "google_project" "project" {
+}
+
+resource "google_secret_manager_secret" "secret_1" {
+  secret_id = "my-secret-1"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_1" {
+  secret      = google_secret_manager_secret.secret_1.id
+  secret_data = "secret-data-1"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_1" {
+  secret_id = google_secret_manager_secret.secret_1.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_secret_manager_secret" "secret_2" {
+  secret_id = "my-secret-2"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version_2" {
+  secret      = google_secret_manager_secret.secret_2.id
+  secret_data = "secret-data-2"
+}
+
+resource "google_secret_manager_secret_iam_member" "secret_access_2" {
+  secret_id = google_secret_manager_secret.secret_2.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-managedkafka.iam.gserviceaccount.com"
+}
+
+resource "google_managed_kafka_cluster" "cluster" {
+  cluster_id = "my-cluster"
+  location   = "us-central1"
+  capacity_config {
+    vcpu_count   = 3
+    memory_bytes = 3221225472
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+      }
+    }
+  }
+}
+
+resource "google_managed_kafka_connect_cluster" "example" {
+  connect_cluster_id = "my-connect-cluster"
+  kafka_cluster      = "projects/${data.google_project.project.project_id}/locations/us-central1/clusters/${google_managed_kafka_cluster.cluster.cluster_id}"
+  location           = "us-central1"
+
+  capacity_config {
+    vcpu_count   = 12
+    memory_bytes = 21474836480
+  }
+  gcp_config {
+    access_config {
+      network_configs {
+        primary_subnet   = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
+        dns_domain_names = ["${google_managed_kafka_cluster.cluster.cluster_id}.us-central1.managedkafka.${data.google_project.project.project_id}.cloud.goog"]
+      }
+    }
+    secret_paths = [
+      google_secret_manager_secret_version.secret_version_1.name,
+      google_secret_manager_secret_version.secret_version_2.name,
+    ]
+  }
+  labels = {
+    key = "value"
+  }
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.secret_access_1,
+    google_secret_manager_secret_iam_member.secret_access_2,
+  ]
+}
+```
 
 ## Argument Reference
 
@@ -147,6 +243,10 @@ The following arguments are supported:
   (Required)
   The configuration of access to the Kafka Connect cluster.
   Structure is [documented below](#nested_gcp_config_access_config).
+
+* `secret_paths` -
+  (Optional)
+  Secrets to load into workers. Exact SecretVersions from Secret Manager must be provided -- aliases are not supported. Up to 32 secrets may be loaded into one cluster. Format: `projects/<project-id>/secrets/<secret-name>/versions/<version-id>`.
 
 
 <a name="nested_gcp_config_access_config"></a>The `access_config` block supports:

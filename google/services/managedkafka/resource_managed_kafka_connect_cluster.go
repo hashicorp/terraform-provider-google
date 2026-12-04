@@ -215,6 +215,14 @@ func ResourceManagedKafkaConnectCluster() *schema.Resource {
 								},
 							},
 						},
+						"secret_paths": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Secrets to load into workers. Exact SecretVersions from Secret Manager must be provided -- aliases are not supported. Up to 32 secrets may be loaded into one cluster. Format: 'projects/<project-id>/secrets/<secret-name>/versions/<version-id>'.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeString,
+							},
+						},
 					},
 				},
 			},
@@ -781,6 +789,8 @@ func flattenManagedKafkaConnectClusterGcpConfig(v interface{}, d *schema.Resourc
 	transformed := make(map[string]interface{})
 	transformed["access_config"] =
 		flattenManagedKafkaConnectClusterGcpConfigAccessConfig(original["accessConfig"], d, config)
+	transformed["secret_paths"] =
+		flattenManagedKafkaConnectClusterGcpConfigSecretPaths(original["secretPaths"], d, config)
 	return []interface{}{transformed}
 }
 func flattenManagedKafkaConnectClusterGcpConfigAccessConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -826,6 +836,10 @@ func flattenManagedKafkaConnectClusterGcpConfigAccessConfigNetworkConfigsAdditio
 }
 
 func flattenManagedKafkaConnectClusterGcpConfigAccessConfigNetworkConfigsDnsDomainNames(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenManagedKafkaConnectClusterGcpConfigSecretPaths(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -912,6 +926,13 @@ func expandManagedKafkaConnectClusterGcpConfig(v interface{}, d tpgresource.Terr
 		transformed["accessConfig"] = transformedAccessConfig
 	}
 
+	transformedSecretPaths, err := expandManagedKafkaConnectClusterGcpConfigSecretPaths(original["secret_paths"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSecretPaths); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["secretPaths"] = transformedSecretPaths
+	}
+
 	return transformed, nil
 }
 
@@ -985,6 +1006,10 @@ func expandManagedKafkaConnectClusterGcpConfigAccessConfigNetworkConfigsAddition
 }
 
 func expandManagedKafkaConnectClusterGcpConfigAccessConfigNetworkConfigsDnsDomainNames(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandManagedKafkaConnectClusterGcpConfigSecretPaths(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
