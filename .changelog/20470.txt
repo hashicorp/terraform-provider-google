@@ -1,0 +1,7 @@
+```release-note:enhancement
+provider: added `compute_versioned_custom_endpoint` (`GOOGLE_COMPUTE_VERSIONED_CUSTOM_ENDPOINT`) to configure a custom endpoint for Compute resources using versioned API endpoints
+```
+
+```release-note:note
+compute: switched `google_compute_global_address` (resource and data source), `google_compute_global_forwarding_rule`, and `google_compute_network_firewall_policy` (and its IAM resources) to the `compute/v1` API endpoint (beta)
+```

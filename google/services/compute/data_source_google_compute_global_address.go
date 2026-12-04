@@ -108,7 +108,7 @@ func dataSourceGoogleComputeGlobalAddressRead(d *schema.ResourceData, meta inter
 	name := d.Get("name").(string)
 	id := fmt.Sprintf("projects/%s/global/addresses/%s", project, name)
 
-	url := fmt.Sprintf("%sprojects/%s/global/addresses/%s", transport_tpg.BaseUrl(Product, config), project, name)
+	url := fmt.Sprintf("%sprojects/%s/global/addresses/%s", transport_tpg.VersionedUrl(Product, config), project, name)
 	address, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 		Config:     config,
 		Method:     "GET",

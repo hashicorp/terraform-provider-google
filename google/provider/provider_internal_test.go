@@ -31,6 +31,7 @@ import (
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/provider"
+	"github.com/hashicorp/terraform-provider-google/google/registry"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 )
@@ -1943,6 +1944,89 @@ func TestProvider_ProviderConfigure_universeDomainWithADCImpersonation(t *testin
 			cfg := c.(*transport_tpg.Config)
 			if cfg.UniverseDomain != tc.ExpectedUniverseDomain {
 				t.Fatalf("expected config.UniverseDomain=%q, got %q", tc.ExpectedUniverseDomain, cfg.UniverseDomain)
+			}
+		})
+	}
+}
+
+func TestProvider_ProviderConfigure_versionedCustomEndpoint(t *testing.T) {
+	computeProduct := registry.GetProduct("compute")
+	cases := map[string]struct {
+		ConfigValues  map[string]interface{}
+		EnvVariables  map[string]string
+		WantBaseUrl   string
+		WantVersioned string
+	}{
+		"versioned custom endpoint from config": {
+			ConfigValues: map[string]interface{}{
+				"credentials":                       transport_tpg.TestFakeCredentialsPath,
+				"compute_versioned_custom_endpoint": "https://sandbox-ibv.compute.google.com/compute/v1/",
+			},
+			WantBaseUrl:   computeProduct.BaseUrl,
+			WantVersioned: "https://sandbox-ibv.compute.google.com/compute/v1/",
+		},
+		"versioned custom endpoint from env var": {
+			ConfigValues: map[string]interface{}{
+				"credentials": transport_tpg.TestFakeCredentialsPath,
+			},
+			EnvVariables: map[string]string{
+				"GOOGLE_COMPUTE_VERSIONED_CUSTOM_ENDPOINT": "https://env-ibv.compute.google.com/compute/v1/",
+			},
+			WantBaseUrl:   computeProduct.BaseUrl,
+			WantVersioned: "https://env-ibv.compute.google.com/compute/v1/",
+		},
+		"config takes precedence over env var": {
+			ConfigValues: map[string]interface{}{
+				"credentials":                       transport_tpg.TestFakeCredentialsPath,
+				"compute_versioned_custom_endpoint": "https://config-ibv.compute.google.com/compute/v1/",
+			},
+			EnvVariables: map[string]string{
+				"GOOGLE_COMPUTE_VERSIONED_CUSTOM_ENDPOINT": "https://env-ibv.compute.google.com/compute/v1/",
+			},
+			WantBaseUrl:   computeProduct.BaseUrl,
+			WantVersioned: "https://config-ibv.compute.google.com/compute/v1/",
+		},
+		"both custom endpoint and versioned custom endpoint set independently": {
+			ConfigValues: map[string]interface{}{
+				"credentials":                       transport_tpg.TestFakeCredentialsPath,
+				"compute_custom_endpoint":           "https://sandbox.compute.google.com/compute/beta/",
+				"compute_versioned_custom_endpoint": "https://sandbox.compute.google.com/compute/v1/",
+			},
+			WantBaseUrl:   "https://sandbox.compute.google.com/compute/beta/",
+			WantVersioned: "https://sandbox.compute.google.com/compute/v1/",
+		},
+		"custom endpoint acts as fallback when versioned custom endpoint is unset": {
+			ConfigValues: map[string]interface{}{
+				"credentials":             transport_tpg.TestFakeCredentialsPath,
+				"compute_custom_endpoint": "https://sandbox.compute.google.com/compute/v1/",
+			},
+			WantBaseUrl:   "https://sandbox.compute.google.com/compute/v1/",
+			WantVersioned: "https://sandbox.compute.google.com/compute/v1/",
+		},
+	}
+
+	for tn, tc := range cases {
+		t.Run(tn, func(t *testing.T) {
+			ctx := context.Background()
+			acctest.UnsetTestProviderConfigEnvs(t)
+			t.Setenv("GOOGLE_COMPUTE_CUSTOM_ENDPOINT", "")
+			t.Setenv("GOOGLE_COMPUTE_VERSIONED_CUSTOM_ENDPOINT", "")
+			acctest.SetupTestEnvs(t, tc.EnvVariables)
+
+			p := provider.Provider()
+			d := tpgresource.SetupTestResourceDataFromConfigMap(t, p.Schema, tc.ConfigValues)
+
+			c, diags := provider.ProviderConfigure(ctx, d, p)
+			if diags.HasError() {
+				t.Fatalf("unexpected error(s): %#v", diags)
+			}
+
+			cfg := c.(*transport_tpg.Config)
+			if got := transport_tpg.BaseUrl(computeProduct, cfg); got != tc.WantBaseUrl {
+				t.Errorf("BaseUrl() = %q, want %q", got, tc.WantBaseUrl)
+			}
+			if got := transport_tpg.VersionedUrl(computeProduct, cfg); got != tc.WantVersioned {
+				t.Errorf("VersionedUrl() = %q, want %q", got, tc.WantVersioned)
 			}
 		})
 	}

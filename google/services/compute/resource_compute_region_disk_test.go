@@ -355,7 +355,11 @@ func TestAccComputeRegionDisk_encryptionKMSAdd(t *testing.T) {
 func testAccComputeRegionDiskUpdateKmsKeyOutOfBand(t *testing.T, project, region, diskName, kmsKey string) func() {
 	return func() {
 		config := acctest.GoogleProviderConfig(t)
-		url := fmt.Sprintf("%sprojects/%s/regions/%s/disks/%s/updateKmsKey", transport_tpg.BaseUrl(tpgcompute.Product, config), project, region, diskName)
+		baseUrl := transport_tpg.BaseUrl(tpgcompute.Product, config)
+		if tpgcompute.ComputeRegionDiskApiVersion != "" {
+			baseUrl = transport_tpg.VersionedUrl(tpgcompute.Product, config)
+		}
+		url := fmt.Sprintf("%sprojects/%s/regions/%s/disks/%s/updateKmsKey", baseUrl, project, region, diskName)
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 			Config:     config,
 			Method:     "POST",
@@ -582,7 +586,11 @@ func testAccCheckComputeRegionDiskExists(t *testing.T, n string, disk *compute.D
 
 		config := acctest.GoogleProviderConfig(t)
 
-		url := fmt.Sprintf("%sprojects/%s/regions/%s/disks/%s", transport_tpg.BaseUrl(tpgcompute.Product, config), p, rs.Primary.Attributes["region"], rs.Primary.Attributes["name"])
+		baseUrl := transport_tpg.BaseUrl(tpgcompute.Product, config)
+		if tpgcompute.ComputeRegionDiskApiVersion != "" {
+			baseUrl = transport_tpg.VersionedUrl(tpgcompute.Product, config)
+		}
+		url := fmt.Sprintf("%sprojects/%s/regions/%s/disks/%s", baseUrl, p, rs.Primary.Attributes["region"], rs.Primary.Attributes["name"])
 		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
 			Config:     config,
 			Method:     "GET",
