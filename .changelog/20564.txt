@@ -1,0 +1,3 @@
+```release-note:enhancement
+container: included API status message in error output when `google_container_cluster` or `google_container_node_pool` is created in an error state
+```

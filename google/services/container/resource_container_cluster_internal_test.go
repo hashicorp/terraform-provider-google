@@ -1538,3 +1538,55 @@ func TestUnitContainerCluster_flattenIPAllocationPolicy(t *testing.T) {
 		})
 	}
 }
+
+func TestContainerStatusMessage(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		statusMessage string
+		conditions    []*container.StatusCondition
+		want          string
+	}{
+		"prefers statusMessage when present": {
+			statusMessage: "GCE stockout in zone",
+			conditions: []*container.StatusCondition{
+				{Code: "GCE_STOCKOUT", CanonicalCode: "UNAVAILABLE", Message: "duplicate condition"},
+			},
+			want: "GCE stockout in zone",
+		},
+		"falls back to conditions with code": {
+			conditions: []*container.StatusCondition{
+				{Code: "GCE_STOCKOUT", CanonicalCode: "UNAVAILABLE", Message: "zone out of resources"},
+			},
+			want: "[GCE_STOCKOUT]: zone out of resources",
+		},
+		"prefers canonicalCode over UNKNOWN code": {
+			conditions: []*container.StatusCondition{
+				{Code: "UNKNOWN", CanonicalCode: "INTERNAL", Message: "internal error"},
+			},
+			want: "[INTERNAL]: internal error",
+		},
+		"joins multiple conditions and skips nil": {
+			conditions: []*container.StatusCondition{
+				nil,
+				{CanonicalCode: "FAILED_PRECONDITION", Message: "first issue"},
+				{Message: "second issue"},
+				{CanonicalCode: "UNAVAILABLE"},
+			},
+			want: "[FAILED_PRECONDITION]: first issue; second issue; UNAVAILABLE",
+		},
+		"empty when neither statusMessage nor conditions set": {
+			want: "",
+		},
+	}
+
+	for name, tc := range cases {
+		tc := tc
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := containerStatusMessage(tc.statusMessage, tc.conditions); got != tc.want {
+				t.Errorf("containerStatusMessage() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

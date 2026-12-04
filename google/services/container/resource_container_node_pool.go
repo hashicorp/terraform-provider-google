@@ -987,13 +987,16 @@ func resourceContainerNodePoolCreate(d *schema.ResourceData, meta interface{}) e
 		return err
 	}
 
-	state, err := containerNodePoolAwaitRestingState(config, d.Id(), nodePoolInfo.project, userAgent, d.Timeout(schema.TimeoutCreate))
+	state, statusMessage, err := containerNodePoolAwaitRestingState(config, d.Id(), nodePoolInfo.project, userAgent, d.Timeout(schema.TimeoutCreate))
 	if err != nil {
 		return err
 	}
 
 	if containerNodePoolRestingStates[state] == ErrorState {
-		return fmt.Errorf("NodePool %s was created in the error state %q", nodePool.Name, state)
+		if statusMessage == "" && waitErr != nil {
+			statusMessage = waitErr.Error()
+		}
+		return containerCreatedInErrorStateError("NodePool", nodePool.Name, state, statusMessage)
 	}
 
 	return nil
@@ -1109,7 +1112,7 @@ func resourceContainerNodePoolDelete(d *schema.ResourceData, meta interface{}) e
 
 	name := getNodePoolName(d.Id())
 
-	_, err = containerNodePoolAwaitRestingState(config, nodePoolInfo.fullyQualifiedName(name), nodePoolInfo.project, userAgent, d.Timeout(schema.TimeoutDelete))
+	_, _, err = containerNodePoolAwaitRestingState(config, nodePoolInfo.fullyQualifiedName(name), nodePoolInfo.project, userAgent, d.Timeout(schema.TimeoutDelete))
 	if err != nil {
 		// If the node pool doesn't get created and then we try to delete it, we get an error,
 		// but I don't think we need an error during delete if it doesn't exist
@@ -2205,8 +2208,8 @@ var containerNodePoolRestingStates = RestingStates{
 }
 
 // takes in a config object, full node pool name, project name and the current CRUD action timeout
-// returns a state with no error if the state is a resting state, and the last state with an error otherwise
-func containerNodePoolAwaitRestingState(config *transport_tpg.Config, name, project, userAgent string, timeout time.Duration) (state string, err error) {
+// returns a state and status message with no error if the state is a resting state, and the last state with an error otherwise
+func containerNodePoolAwaitRestingState(config *transport_tpg.Config, name, project, userAgent string, timeout time.Duration) (state, statusMessage string, err error) {
 	err = tpgresource.Retry(timeout, config.SleepUnit, func() *retry.RetryError {
 		clusterNodePoolsGetCall := NewClient(config, userAgent).Projects.Locations.Clusters.NodePools.Get(name)
 		if config.UserProjectOverride {
@@ -2218,19 +2221,20 @@ func containerNodePoolAwaitRestingState(config *transport_tpg.Config, name, proj
 		}
 
 		state = nodePool.Status
+		statusMessage = containerStatusMessage(nodePool.StatusMessage, nodePool.Conditions)
 		switch stateType := containerNodePoolRestingStates[state]; stateType {
 		case ReadyState:
-			log.Printf("[DEBUG] NodePool %q has status %q with message %q.", name, state, nodePool.StatusMessage)
+			log.Printf("[DEBUG] NodePool %q has status %q with message %q.", name, state, statusMessage)
 			return nil
 		case ErrorState:
-			log.Printf("[DEBUG] NodePool %q has error state %q with message %q.", name, state, nodePool.StatusMessage)
+			log.Printf("[DEBUG] NodePool %q has error state %q with message %q.", name, state, statusMessage)
 			return nil
 		default:
-			return retry.RetryableError(fmt.Errorf("NodePool %q has state %q with message %q", name, state, nodePool.StatusMessage))
+			return retry.RetryableError(fmt.Errorf("NodePool %q has state %q with message %q", name, state, statusMessage))
 		}
 	})
 
-	return state, err
+	return state, statusMessage, err
 }
 
 // Retries an operation while the canonical error code is FAILED_PRECONDTION
