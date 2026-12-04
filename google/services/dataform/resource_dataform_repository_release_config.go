@@ -166,6 +166,11 @@ func ResourceDataformRepositoryReleaseConfig() *schema.Resource {
 							Optional:    true,
 							Description: `Optional. The default schema (BigQuery dataset ID) for assertions.`,
 						},
+						"builtin_assertion_name_prefix": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: `The prefix to prepend to built-in assertion names.`,
+						},
 						"database_suffix": {
 							Type:        schema.TypeString,
 							Optional:    true,
@@ -182,10 +187,76 @@ func ResourceDataformRepositoryReleaseConfig() *schema.Resource {
 							Description: `Optional. The default BigQuery location to use. Defaults to "US".
 See the BigQuery docs for a full list of locations: https://cloud.google.com/bigquery/docs/locations.`,
 						},
+						"default_notebook_runtime_options": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `The default notebook runtime options.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"ai_platform_notebook_runtime_template": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The resource name of the [Colab runtime template](https://cloud.google.com/colab/docs/runtimes),
+from which a runtime is created for notebook executions. If not specified,
+a runtime is created with Colab's default specifications.`,
+									},
+									"gcs_output_bucket": {
+										Type:     schema.TypeString,
+										Optional: true,
+										Description: `The Google Cloud Storage location to upload the result to.
+Format: 'gs://bucket-name'.`,
+									},
+									"gcs_repository_snapshot_destination": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `The Google Cloud Storage destination to upload the snapshot to.
+For empty URI it defaults to the provided 'gcs_output_bucket'.
+Format: 'gs://bucket-name/path/'.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"repository_snapshot_uri": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `The Google Cloud Storage destination to upload the repository snapshot to.
+Format: 'gs://bucket-name/path/'.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 						"default_schema": {
 							Type:        schema.TypeString,
 							Optional:    true,
 							Description: `Optional. The default schema (BigQuery dataset ID).`,
+						},
+						"pipeline_config": {
+							Type:     schema.TypeList,
+							Optional: true,
+							Description: `The pipeline options which defines the pipeline type and path within the
+Git repository.`,
+							MaxItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"path": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The relative path within the Git repository where the pipeline is defined.
+For example, for a Dataform pipeline, it is a path to the folder where
+'workflow_settings.yaml' or 'dataform.json' is located.`,
+									},
+									"pipeline_type": {
+										Type:     schema.TypeString,
+										Required: true,
+										Description: `The type of the pipeline.
+Possible values: 'DATAFORM', 'SQL', 'NOTEBOOK'.
+See https://cloud.google.com/dataform/reference/rest/v1/projects.locations.repositories.releaseConfigs#PipelineType for allowed values.`,
+									},
+								},
+							},
 						},
 						"schema_suffix": {
 							Type:        schema.TypeString,
@@ -223,6 +294,17 @@ Example: { "name": "wrench", "mass": "1.3kg", "count": "3" }.`,
 				Optional:    true,
 				ForceNew:    true,
 				Description: `A reference to the region`,
+			},
+			"release_compilation_result": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Description: `The name of the currently released compilation result for this release
+config. This value is updated when a compilation result is automatically
+created from this release config (using cronSchedule), or when this
+resource is updated by API call (perhaps to roll back to an earlier
+release). The compilation result must have been created using this release
+config. Must be in the format
+'projects/*/locations/*/repositories/*/compilationResults/*'.`,
 			},
 			"repository": {
 				Type:        schema.TypeString,
@@ -333,6 +415,12 @@ func resourceDataformRepositoryReleaseConfigCreate(d *schema.ResourceData, meta 
 		return err
 	} else if v, ok := d.GetOkExists("code_compilation_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(codeCompilationConfigProp)) && (ok || !reflect.DeepEqual(v, codeCompilationConfigProp)) {
 		obj["codeCompilationConfig"] = codeCompilationConfigProp
+	}
+	releaseCompilationResultProp, err := expandDataformRepositoryReleaseConfigReleaseCompilationResult(d.Get("release_compilation_result"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("release_compilation_result"); !tpgresource.IsEmptyValue(reflect.ValueOf(releaseCompilationResultProp)) && (ok || !reflect.DeepEqual(v, releaseCompilationResultProp)) {
+		obj["releaseCompilationResult"] = releaseCompilationResultProp
 	}
 	disabledProp, err := expandDataformRepositoryReleaseConfigDisabled(d.Get("disabled"), d, config)
 	if err != nil {
@@ -586,6 +674,12 @@ func resourceDataformRepositoryReleaseConfigUpdate(d *schema.ResourceData, meta 
 	} else if v, ok := d.GetOkExists("code_compilation_config"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, codeCompilationConfigProp)) {
 		obj["codeCompilationConfig"] = codeCompilationConfigProp
 	}
+	releaseCompilationResultProp, err := expandDataformRepositoryReleaseConfigReleaseCompilationResult(d.Get("release_compilation_result"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("release_compilation_result"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, releaseCompilationResultProp)) {
+		obj["releaseCompilationResult"] = releaseCompilationResultProp
+	}
 	disabledProp, err := expandDataformRepositoryReleaseConfigDisabled(d.Get("disabled"), d, config)
 	if err != nil {
 		return err
@@ -745,6 +839,12 @@ func flattenDataformRepositoryReleaseConfigCodeCompilationConfig(v interface{}, 
 		flattenDataformRepositoryReleaseConfigCodeCompilationConfigSchemaSuffix(original["schemaSuffix"], d, config)
 	transformed["table_prefix"] =
 		flattenDataformRepositoryReleaseConfigCodeCompilationConfigTablePrefix(original["tablePrefix"], d, config)
+	transformed["builtin_assertion_name_prefix"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigBuiltinAssertionNamePrefix(original["builtinAssertionNamePrefix"], d, config)
+	transformed["default_notebook_runtime_options"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptions(original["defaultNotebookRuntimeOptions"], d, config)
+	transformed["pipeline_config"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfig(original["pipelineConfig"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultDatabase(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -776,6 +876,75 @@ func flattenDataformRepositoryReleaseConfigCodeCompilationConfigSchemaSuffix(v i
 }
 
 func flattenDataformRepositoryReleaseConfigCodeCompilationConfigTablePrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigBuiltinAssertionNamePrefix(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptions(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["gcs_output_bucket"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsOutputBucket(original["gcsOutputBucket"], d, config)
+	transformed["ai_platform_notebook_runtime_template"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsAiPlatformNotebookRuntimeTemplate(original["aiPlatformNotebookRuntimeTemplate"], d, config)
+	transformed["gcs_repository_snapshot_destination"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestination(original["gcsRepositorySnapshotDestination"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsOutputBucket(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsAiPlatformNotebookRuntimeTemplate(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestination(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["repository_snapshot_uri"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestinationRepositorySnapshotUri(original["repositorySnapshotUri"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestinationRepositorySnapshotUri(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfig(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["pipeline_type"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPipelineType(original["pipelineType"], d, config)
+	transformed["path"] =
+		flattenDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPath(original["path"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPipelineType(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPath(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -841,6 +1010,10 @@ func flattenDataformRepositoryReleaseConfigRecentScheduledReleaseRecordsErrorSta
 }
 
 func flattenDataformRepositoryReleaseConfigRecentScheduledReleaseRecordsErrorStatusMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDataformRepositoryReleaseConfigReleaseCompilationResult(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -932,6 +1105,27 @@ func expandDataformRepositoryReleaseConfigCodeCompilationConfig(v interface{}, d
 		transformed["tablePrefix"] = transformedTablePrefix
 	}
 
+	transformedBuiltinAssertionNamePrefix, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigBuiltinAssertionNamePrefix(original["builtin_assertion_name_prefix"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedBuiltinAssertionNamePrefix); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["builtinAssertionNamePrefix"] = transformedBuiltinAssertionNamePrefix
+	}
+
+	transformedDefaultNotebookRuntimeOptions, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptions(original["default_notebook_runtime_options"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDefaultNotebookRuntimeOptions); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["defaultNotebookRuntimeOptions"] = transformedDefaultNotebookRuntimeOptions
+	}
+
+	transformedPipelineConfig, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfig(original["pipeline_config"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPipelineConfig); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pipelineConfig"] = transformedPipelineConfig
+	}
+
 	return transformed, nil
 }
 
@@ -974,6 +1168,121 @@ func expandDataformRepositoryReleaseConfigCodeCompilationConfigTablePrefix(v int
 	return v, nil
 }
 
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigBuiltinAssertionNamePrefix(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptions(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedGcsOutputBucket, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsOutputBucket(original["gcs_output_bucket"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGcsOutputBucket); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gcsOutputBucket"] = transformedGcsOutputBucket
+	}
+
+	transformedAiPlatformNotebookRuntimeTemplate, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsAiPlatformNotebookRuntimeTemplate(original["ai_platform_notebook_runtime_template"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAiPlatformNotebookRuntimeTemplate); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["aiPlatformNotebookRuntimeTemplate"] = transformedAiPlatformNotebookRuntimeTemplate
+	}
+
+	transformedGcsRepositorySnapshotDestination, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestination(original["gcs_repository_snapshot_destination"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedGcsRepositorySnapshotDestination); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["gcsRepositorySnapshotDestination"] = transformedGcsRepositorySnapshotDestination
+	}
+
+	return transformed, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsOutputBucket(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsAiPlatformNotebookRuntimeTemplate(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestination(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedRepositorySnapshotUri, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestinationRepositorySnapshotUri(original["repository_snapshot_uri"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRepositorySnapshotUri); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["repositorySnapshotUri"] = transformedRepositorySnapshotUri
+	}
+
+	return transformed, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigDefaultNotebookRuntimeOptionsGcsRepositorySnapshotDestinationRepositorySnapshotUri(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfig(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPipelineType, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPipelineType(original["pipeline_type"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPipelineType); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["pipelineType"] = transformedPipelineType
+	}
+
+	transformedPath, err := expandDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPath(original["path"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPath); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["path"] = transformedPath
+	}
+
+	return transformed, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPipelineType(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryReleaseConfigCodeCompilationConfigPipelineConfigPath(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDataformRepositoryReleaseConfigReleaseCompilationResult(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
 func expandDataformRepositoryReleaseConfigDisabled(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -997,6 +1306,9 @@ func ResourceDataformRepositoryReleaseConfigFlatten(d *schema.ResourceData, meta
 		return fmt.Errorf("Error reading RepositoryReleaseConfig: %s", err)
 	}
 	if err = d.Set("recent_scheduled_release_records", flattenDataformRepositoryReleaseConfigRecentScheduledReleaseRecords(res["recentScheduledReleaseRecords"], d, config)); err != nil {
+		return fmt.Errorf("Error reading RepositoryReleaseConfig: %s", err)
+	}
+	if err = d.Set("release_compilation_result", flattenDataformRepositoryReleaseConfigReleaseCompilationResult(res["releaseCompilationResult"], d, config)); err != nil {
 		return fmt.Errorf("Error reading RepositoryReleaseConfig: %s", err)
 	}
 	if err = d.Set("disabled", flattenDataformRepositoryReleaseConfigDisabled(res["disabled"], d, config)); err != nil {

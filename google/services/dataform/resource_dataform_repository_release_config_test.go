@@ -17,15 +17,20 @@
 package dataform_test
 
 import (
+	"encoding/base64"
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/dataform"
+	"github.com/hashicorp/terraform-provider-google/google/envvar"
+	"github.com/hashicorp/terraform-provider-google/google/services/dataform"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/secretmanager"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/sourcerepo"
+	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 )
 
 func TestAccDataformRepositoryReleaseConfig_update(t *testing.T) {
@@ -77,16 +82,196 @@ func TestAccDataformRepositoryReleaseConfig_update(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"region", "repository"},
 			},
+			{
+				Config: testAccDataformRepositoryReleaseConfig_unsetPartial(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository_release_config.release", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
+			{
+				Config: testAccDataformRepositoryReleaseConfig_unsetSwap(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository_release_config.release", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
+			{
+				Config: testAccDataformRepositoryReleaseConfig_unsetBlocks(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository_release_config.release", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
 		},
 	})
 }
 
-func testAccDataformRepositoryReleaseConfig_basic(context map[string]interface{}) string {
-	return acctest.Nprintf(`
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "tf-test-my-repo%{random_suffix}"
+func TestAccDataformRepositoryReleaseConfig_releaseCompilationResultUpdate(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+	tmpDir := t.TempDir()
+	compFile1 := filepath.Join(tmpDir, "comp1.txt")
+	compFile2 := filepath.Join(tmpDir, "comp2.txt")
+
+	repoName := "tf_test_dataform_repo_rc" + randomSuffix
+	releaseName := "tf_test_my_release_rc" + randomSuffix
+
+	context := map[string]interface{}{
+		"random_suffix": randomSuffix,
+		"tmp_dir":       tmpDir,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckDataformRepositoryReleaseConfigDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDataformRepositoryReleaseConfig_hostedBasic(context),
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
+			{
+				PreConfig: func() {
+					testAccDataformRepositoryReleaseConfigCreateCompilationResults(t, repoName, releaseName, compFile1, compFile2)
+				},
+				Config: testAccDataformRepositoryReleaseConfig_hostedSetResult1(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository_release_config.release", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
+			{
+				Config: testAccDataformRepositoryReleaseConfig_hostedSetResult2(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository_release_config.release", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
+			{
+				Config: testAccDataformRepositoryReleaseConfig_hostedBasic(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dataform_repository_release_config.release", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dataform_repository_release_config.release",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"region", "repository"},
+			},
+		},
+	})
 }
 
+func testAccDataformRepositoryReleaseConfigCreateCompilationResults(t *testing.T, repoName, releaseName, compFile1, compFile2 string) {
+	t.Helper()
+
+	config := acctest.GoogleProviderConfig(t)
+	project := envvar.GetTestProjectFromEnv()
+	baseURL := transport_tpg.BaseUrl(dataform.Product, config)
+	repoFullName := fmt.Sprintf("projects/%s/locations/us-central1/repositories/%s", project, repoName)
+	releaseFullName := fmt.Sprintf("%s/releaseConfigs/%s", repoFullName, releaseName)
+
+	workflowSettings := fmt.Sprintf("defaultProject: %s\ndefaultDataset: dataform\ndefaultLocation: US\ndataformCoreVersion: 3.0.0\n", project)
+	commitBody := map[string]interface{}{
+		"commitMetadata": map[string]interface{}{
+			"author": map[string]interface{}{
+				"name":         "tf-test",
+				"emailAddress": "tf-test@example.com",
+			},
+			"commitMessage": "Initial commit",
+		},
+		"fileOperations": map[string]interface{}{
+			"workflow_settings.yaml": map[string]interface{}{
+				"writeFile": map[string]interface{}{
+					"contents": base64.StdEncoding.EncodeToString([]byte(workflowSettings)),
+				},
+			},
+		},
+	}
+
+	_, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+		Config:    config,
+		Method:    "POST",
+		Project:   project,
+		RawURL:    fmt.Sprintf("%s%s:commit", baseURL, repoFullName),
+		UserAgent: config.UserAgent,
+		Body:      commitBody,
+	})
+	if err != nil {
+		t.Fatalf("failed to commit workflow_settings.yaml to Dataform repository: %v", err)
+	}
+
+	for _, outFile := range []string{compFile1, compFile2} {
+		res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+			Config:    config,
+			Method:    "POST",
+			Project:   project,
+			RawURL:    fmt.Sprintf("%s%s/compilationResults", baseURL, repoFullName),
+			UserAgent: config.UserAgent,
+			Body: map[string]interface{}{
+				"releaseConfig": releaseFullName,
+			},
+		})
+		if err != nil {
+			t.Fatalf("failed to create Dataform CompilationResult: %v", err)
+		}
+		name, ok := res["name"].(string)
+		if !ok || name == "" {
+			t.Fatalf("unexpected CompilationResult response without name: %#v", res)
+		}
+		if err := os.WriteFile(outFile, []byte(name), 0600); err != nil {
+			t.Fatalf("failed to write CompilationResult name to %s: %v", outFile, err)
+		}
+	}
+}
+
+func testAccDataformRepositoryReleaseConfig_basic(context map[string]interface{}) string {
+	return acctest.Nprintf(`
 resource "google_secret_manager_secret" "secret" {
   secret_id = "tf-test-my-secret%{random_suffix}"
 
@@ -106,7 +291,7 @@ resource "google_dataform_repository" "repository" {
   region = "us-central1"
 
   git_remote_settings {
-    url                                 = google_sourcerepo_repository.git_repository.url
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
     default_branch                      = "main"
     authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
@@ -131,10 +316,6 @@ resource "google_dataform_repository_release_config" "release" {
 
 func testAccDataformRepositoryReleaseConfig_full(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "tf-test-my-repo%{random_suffix}"
-}
-
 resource "google_secret_manager_secret" "secret" {
   secret_id = "tf-test-my-secret%{random_suffix}"
 
@@ -154,7 +335,7 @@ resource "google_dataform_repository" "repository" {
   region = "us-central1"
 
   git_remote_settings {
-    url                                 = google_sourcerepo_repository.git_repository.url
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
     default_branch                      = "main"
     authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
@@ -178,15 +359,27 @@ resource "google_dataform_repository_release_config" "release" {
   disabled      = false
 
   code_compilation_config {
-    default_database = "gcp-example-project"
-    default_schema   = "example-dataset"
-    default_location = "us-central1"
-    assertion_schema = "example-assertion-dataset"
-    database_suffix  = "db1"
-    schema_suffix    = "s1"
-    table_prefix     = "t1"
+    default_database              = "gcp-example-project"
+    default_schema                = "example-dataset"
+    default_location              = "us-central1"
+    assertion_schema              = "example-assertion-dataset"
+    database_suffix               = "db1"
+    schema_suffix                 = "s1"
+    table_prefix                  = "t1"
+    builtin_assertion_name_prefix = "assert_"
     vars = {
       var1 = "value1"
+    }
+    default_notebook_runtime_options {
+      gcs_output_bucket                     = "gs://example-bucket"
+      ai_platform_notebook_runtime_template = "projects/${google_dataform_repository.repository.project}/locations/${google_dataform_repository.repository.region}/notebookRuntimeTemplates/example-template"
+      gcs_repository_snapshot_destination {
+        repository_snapshot_uri = "gs://example-bucket/snapshots/"
+      }
+    }
+    pipeline_config {
+      pipeline_type = "DATAFORM"
+      path          = "definitions"
     }
   }
 }
@@ -195,10 +388,6 @@ resource "google_dataform_repository_release_config" "release" {
 
 func testAccDataformRepositoryReleaseConfig_update(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "tf-test-my-repo%{random_suffix}"
-}
-
 resource "google_secret_manager_secret" "secret" {
   secret_id = "tf-test-my-secret%{random_suffix}"
 
@@ -218,7 +407,80 @@ resource "google_dataform_repository" "repository" {
   region = "us-central1"
 
   git_remote_settings {
-    url                                 = google_sourcerepo_repository.git_repository.url
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+  }
+
+  workspace_compilation_overrides {
+    default_database = "database"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
+  }
+}
+
+resource "google_dataform_repository_release_config" "release" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+
+  name          = "tf_test_my_release%{random_suffix}"
+  git_commitish = "master"
+  cron_schedule = "0 9 * * *"
+  time_zone     = "UTC"
+  disabled      = true
+
+  code_compilation_config {
+    default_database              = "gcp-example-project-2"
+    default_schema                = "example-dataset-2"
+    default_location              = "us-east1"
+    assertion_schema              = "example-assertion-dataset-2"
+    database_suffix               = "db2"
+    schema_suffix                 = "s2"
+    table_prefix                  = "t2"
+    builtin_assertion_name_prefix = "assert_2_"
+    vars = {
+      var1 = "value2"
+      var2 = "extra"
+    }
+    default_notebook_runtime_options {
+      gcs_output_bucket                     = "gs://example-bucket-2"
+      ai_platform_notebook_runtime_template = "projects/${google_dataform_repository.repository.project}/locations/${google_dataform_repository.repository.region}/notebookRuntimeTemplates/example-template-2"
+      gcs_repository_snapshot_destination {
+        repository_snapshot_uri = "gs://example-bucket-2/snapshots-2/"
+      }
+    }
+    pipeline_config {
+      pipeline_type = "SQL"
+      path          = "definitions/query.sql"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataformRepositoryReleaseConfig_unsetPartial(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "tf-test-my-secret%{random_suffix}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret = google_secret_manager_secret.secret.id
+
+  secret_data = "tf-test-secret-data%{random_suffix}"
+}
+
+resource "google_dataform_repository" "repository" {
+  name   = "tf_test_dataform_repository%{random_suffix}"
+  region = "us-central1"
+
+  git_remote_settings {
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
     default_branch                      = "main"
     authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
@@ -251,8 +513,196 @@ resource "google_dataform_repository_release_config" "release" {
     table_prefix     = "t2"
     vars = {
       var1 = "value2"
+      var2 = "extra"
+    }
+    default_notebook_runtime_options {
+      gcs_output_bucket = "gs://example-bucket-2"
     }
   }
+}
+`, context)
+}
+
+func testAccDataformRepositoryReleaseConfig_unsetSwap(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "tf-test-my-secret%{random_suffix}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret = google_secret_manager_secret.secret.id
+
+  secret_data = "tf-test-secret-data%{random_suffix}"
+}
+
+resource "google_dataform_repository" "repository" {
+  name   = "tf_test_dataform_repository%{random_suffix}"
+  region = "us-central1"
+
+  git_remote_settings {
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+  }
+
+  workspace_compilation_overrides {
+    default_database = "database"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
+  }
+}
+
+resource "google_dataform_repository_release_config" "release" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+
+  name          = "tf_test_my_release%{random_suffix}"
+  git_commitish = "master"
+  cron_schedule = "0 9 * * *"
+  time_zone     = "UTC"
+  disabled      = true
+
+  code_compilation_config {
+    default_database = "gcp-example-project-2"
+    default_schema   = "example-dataset-2"
+    default_location = "us-east1"
+    assertion_schema = "example-assertion-dataset-2"
+    database_suffix  = "db2"
+    schema_suffix    = "s2"
+    table_prefix     = "t2"
+    vars = {
+      var1 = "value2"
+      var2 = "extra"
+    }
+    default_notebook_runtime_options {
+      ai_platform_notebook_runtime_template = "projects/${google_dataform_repository.repository.project}/locations/${google_dataform_repository.repository.region}/notebookRuntimeTemplates/example-template-2"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataformRepositoryReleaseConfig_unsetBlocks(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_secret_manager_secret" "secret" {
+  secret_id = "tf-test-my-secret%{random_suffix}"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "secret_version" {
+  secret = google_secret_manager_secret.secret.id
+
+  secret_data = "tf-test-secret-data%{random_suffix}"
+}
+
+resource "google_dataform_repository" "repository" {
+  name   = "tf_test_dataform_repository%{random_suffix}"
+  region = "us-central1"
+
+  git_remote_settings {
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+  }
+
+  workspace_compilation_overrides {
+    default_database = "database"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
+  }
+}
+
+resource "google_dataform_repository_release_config" "release" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+
+  name          = "tf_test_my_release%{random_suffix}"
+  git_commitish = "master"
+  cron_schedule = "0 9 * * *"
+  time_zone     = "UTC"
+  disabled      = true
+
+  code_compilation_config {
+    default_database = "gcp-example-project-2"
+    default_schema   = "example-dataset-2"
+    default_location = "us-east1"
+    assertion_schema = "example-assertion-dataset-2"
+    database_suffix  = "db2"
+    schema_suffix    = "s2"
+    table_prefix     = "t2"
+    vars = {
+      var1 = "value2"
+      var2 = "extra"
+    }
+  }
+}
+`, context)
+}
+
+func testAccDataformRepositoryReleaseConfig_hostedBasic(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_repository" "repository" {
+  name            = "tf_test_dataform_repo_rc%{random_suffix}"
+  region          = "us-central1"
+  deletion_policy = "FORCE"
+}
+
+resource "google_dataform_repository_release_config" "release" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+
+  name          = "tf_test_my_release_rc%{random_suffix}"
+  git_commitish = "main"
+}
+`, context)
+}
+
+func testAccDataformRepositoryReleaseConfig_hostedSetResult1(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_repository" "repository" {
+  name            = "tf_test_dataform_repo_rc%{random_suffix}"
+  region          = "us-central1"
+  deletion_policy = "FORCE"
+}
+
+resource "google_dataform_repository_release_config" "release" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+
+  name                       = "tf_test_my_release_rc%{random_suffix}"
+  git_commitish              = "main"
+  release_compilation_result = trimspace(file("%{tmp_dir}/comp1.txt"))
+}
+`, context)
+}
+
+func testAccDataformRepositoryReleaseConfig_hostedSetResult2(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_dataform_repository" "repository" {
+  name            = "tf_test_dataform_repo_rc%{random_suffix}"
+  region          = "us-central1"
+  deletion_policy = "FORCE"
+}
+
+resource "google_dataform_repository_release_config" "release" {
+  project    = google_dataform_repository.repository.project
+  region     = google_dataform_repository.repository.region
+  repository = google_dataform_repository.repository.name
+
+  name                       = "tf_test_my_release_rc%{random_suffix}"
+  git_commitish              = "main"
+  release_compilation_result = trimspace(file("%{tmp_dir}/comp2.txt"))
 }
 `, context)
 }

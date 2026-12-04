@@ -40,10 +40,6 @@ To get more information about RepositoryReleaseConfig, see:
 
 
 ```hcl
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "my/repository"
-}
-
 resource "google_secret_manager_secret" "secret" {
   secret_id = "my_secret"
 
@@ -53,49 +49,61 @@ resource "google_secret_manager_secret" "secret" {
 }
 
 resource "google_secret_manager_secret_version" "secret_version" {
-  secret   = google_secret_manager_secret.secret.id
+  secret = google_secret_manager_secret.secret.id
 
   secret_data = "secret-data"
 }
 
 resource "google_dataform_repository" "repository" {
-  name     = "dataform_repository"
-  region   = "us-central1"
+  name   = "dataform_repository"
+  region = "us-central1"
 
   git_remote_settings {
-      url = google_sourcerepo_repository.git_repository.url
-      default_branch = "main"
-      authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
 
   workspace_compilation_overrides {
     default_database = "database"
-    schema_suffix = "_suffix"
-    table_prefix = "prefix_"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
   }
 }
 
 resource "google_dataform_repository_release_config" "release" {
-
   project    = google_dataform_repository.repository.project
   region     = google_dataform_repository.repository.region
   repository = google_dataform_repository.repository.name
 
-  name          = "my_release"
-  git_commitish = "main"
-  cron_schedule = "0 7 * * *"
-  time_zone     = "America/New_York"
+  name                       = "my_release"
+  git_commitish              = "main"
+  cron_schedule              = "0 7 * * *"
+  time_zone                  = "America/New_York"
+  release_compilation_result = "${google_dataform_repository.repository.id}/compilationResults/00000000-0000-0000-0000-000000000001"
 
   code_compilation_config {
-    default_database = "gcp-example-project"
-    default_schema   = "example-dataset"
-    default_location = "us-central1"
-    assertion_schema = "example-assertion-dataset"
-    database_suffix  = ""
-    schema_suffix    = ""
-    table_prefix     = ""
+    default_database              = "gcp-example-project"
+    default_schema                = "example-dataset"
+    default_location              = "us-central1"
+    assertion_schema              = "example-assertion-dataset"
+    database_suffix               = ""
+    schema_suffix                 = ""
+    table_prefix                  = ""
+    builtin_assertion_name_prefix = "assert_"
     vars = {
       var1 = "value"
+    }
+    default_notebook_runtime_options {
+      gcs_output_bucket                     = "gs://example-bucket"
+      ai_platform_notebook_runtime_template = "projects/${google_dataform_repository.repository.project}/locations/${google_dataform_repository.repository.region}/notebookRuntimeTemplates/example-template"
+      gcs_repository_snapshot_destination {
+        repository_snapshot_uri = "gs://example-bucket/snapshots/"
+      }
+    }
+    pipeline_config {
+      pipeline_type = "DATAFORM"
+      path          = "definitions"
     }
   }
 }
@@ -110,10 +118,6 @@ resource "google_dataform_repository_release_config" "release" {
 
 
 ```hcl
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "my/repository"
-}
-
 resource "google_secret_manager_secret" "secret" {
   secret_id = "my_secret"
 
@@ -123,30 +127,29 @@ resource "google_secret_manager_secret" "secret" {
 }
 
 resource "google_secret_manager_secret_version" "secret_version" {
-  secret   = google_secret_manager_secret.secret.id
+  secret = google_secret_manager_secret.secret.id
 
   secret_data = "secret-data"
 }
 
 resource "google_dataform_repository" "repository" {
-  name     = "dataform_repository"
-  region   = "us-central1"
+  name   = "dataform_repository"
+  region = "us-central1"
 
   git_remote_settings {
-      url = google_sourcerepo_repository.git_repository.url
-      default_branch = "main"
-      authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
 
   workspace_compilation_overrides {
     default_database = "database"
-    schema_suffix = "_suffix"
-    table_prefix = "prefix_"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
   }
 }
 
 resource "google_dataform_repository_release_config" "release" {
-
   project    = google_dataform_repository.repository.project
   region     = google_dataform_repository.repository.region
   repository = google_dataform_repository.repository.name
@@ -185,6 +188,16 @@ The following arguments are supported:
   (Optional)
   Optional. If set, fields of codeCompilationConfig override the default compilation settings that are specified in dataform.json.
   Structure is [documented below](#nested_code_compilation_config).
+
+* `release_compilation_result` -
+  (Optional)
+  The name of the currently released compilation result for this release
+  config. This value is updated when a compilation result is automatically
+  created from this release config (using cronSchedule), or when this
+  resource is updated by API call (perhaps to roll back to an earlier
+  release). The compilation result must have been created using this release
+  config. Must be in the format
+  `projects/*/locations/*/repositories/*/compilationResults/*`.
 
 * `disabled` -
   (Optional)
@@ -245,6 +258,64 @@ The following arguments are supported:
 * `table_prefix` -
   (Optional)
   Optional. The prefix that should be prepended to all table names.
+
+* `builtin_assertion_name_prefix` -
+  (Optional)
+  The prefix to prepend to built-in assertion names.
+
+* `default_notebook_runtime_options` -
+  (Optional)
+  The default notebook runtime options.
+  Structure is [documented below](#nested_code_compilation_config_default_notebook_runtime_options).
+
+* `pipeline_config` -
+  (Optional)
+  The pipeline options which defines the pipeline type and path within the
+  Git repository.
+  Structure is [documented below](#nested_code_compilation_config_pipeline_config).
+
+
+<a name="nested_code_compilation_config_default_notebook_runtime_options"></a>The `default_notebook_runtime_options` block supports:
+
+* `gcs_output_bucket` -
+  (Optional)
+  The Google Cloud Storage location to upload the result to.
+  Format: `gs://bucket-name`.
+
+* `ai_platform_notebook_runtime_template` -
+  (Optional)
+  The resource name of the [Colab runtime template](https://cloud.google.com/colab/docs/runtimes),
+  from which a runtime is created for notebook executions. If not specified,
+  a runtime is created with Colab's default specifications.
+
+* `gcs_repository_snapshot_destination` -
+  (Optional)
+  The Google Cloud Storage destination to upload the snapshot to.
+  For empty URI it defaults to the provided `gcs_output_bucket`.
+  Format: `gs://bucket-name/path/`.
+  Structure is [documented below](#nested_code_compilation_config_default_notebook_runtime_options_gcs_repository_snapshot_destination).
+
+
+<a name="nested_code_compilation_config_default_notebook_runtime_options_gcs_repository_snapshot_destination"></a>The `gcs_repository_snapshot_destination` block supports:
+
+* `repository_snapshot_uri` -
+  (Optional)
+  The Google Cloud Storage destination to upload the repository snapshot to.
+  Format: `gs://bucket-name/path/`.
+
+<a name="nested_code_compilation_config_pipeline_config"></a>The `pipeline_config` block supports:
+
+* `pipeline_type` -
+  (Required)
+  The type of the pipeline.
+  Possible values: `DATAFORM`, `SQL`, `NOTEBOOK`.
+  See https://cloud.google.com/dataform/reference/rest/v1/projects.locations.repositories.releaseConfigs#PipelineType for allowed values.
+
+* `path` -
+  (Required)
+  The relative path within the Git repository where the pipeline is defined.
+  For example, for a Dataform pipeline, it is a path to the folder where
+  `workflow_settings.yaml` or `dataform.json` is located.
 
 ## Attributes Reference
 

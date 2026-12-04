@@ -8,10 +8,16 @@ api_version: v1
 api_resource_type_kind: ReleaseConfig
 fields:
     - api_field: codeCompilationConfig.assertionSchema
+    - api_field: codeCompilationConfig.builtinAssertionNamePrefix
     - api_field: codeCompilationConfig.databaseSuffix
     - api_field: codeCompilationConfig.defaultDatabase
     - api_field: codeCompilationConfig.defaultLocation
+    - api_field: codeCompilationConfig.defaultNotebookRuntimeOptions.aiPlatformNotebookRuntimeTemplate
+    - api_field: codeCompilationConfig.defaultNotebookRuntimeOptions.gcsOutputBucket
+    - api_field: codeCompilationConfig.defaultNotebookRuntimeOptions.gcsRepositorySnapshotDestination.repositorySnapshotUri
     - api_field: codeCompilationConfig.defaultSchema
+    - api_field: codeCompilationConfig.pipelineConfig.path
+    - api_field: codeCompilationConfig.pipelineConfig.pipelineType
     - api_field: codeCompilationConfig.schemaSuffix
     - api_field: codeCompilationConfig.tablePrefix
     - api_field: codeCompilationConfig.vars
@@ -25,6 +31,7 @@ fields:
     - api_field: recentScheduledReleaseRecords.releaseTime
     - field: region
       provider_only: true
+    - api_field: releaseCompilationResult
     - field: repository
       provider_only: true
     - api_field: timeZone

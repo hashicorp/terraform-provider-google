@@ -1,0 +1,3 @@
+```release-note:enhancement
+dataform: added `code_compilation_config.builtin_assertion_name_prefix`, `code_compilation_config.default_notebook_runtime_options`, `code_compilation_config.pipeline_config`, and `release_compilation_result` fields to `google_dataform_repository_release_config` resource
+```

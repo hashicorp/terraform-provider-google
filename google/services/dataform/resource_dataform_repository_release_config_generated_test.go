@@ -33,7 +33,6 @@ import (
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	"github.com/hashicorp/terraform-provider-google/google/services/dataform"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/secretmanager"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/sourcerepo"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
 
@@ -64,7 +63,6 @@ func TestAccDataformRepositoryReleaseConfig_dataformRepositoryReleaseConfigExamp
 	context := map[string]interface{}{
 		"data":                     "tf-test-secret-data" + randomSuffix,
 		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
-		"git_repository_name":      "my/repository" + randomSuffix,
 		"release_name":             "tf_test_my_release" + randomSuffix,
 		"secret_name":              "tf_test_my_secret" + randomSuffix,
 		"random_suffix":            randomSuffix,
@@ -96,10 +94,6 @@ func TestAccDataformRepositoryReleaseConfig_dataformRepositoryReleaseConfigExamp
 
 func testAccDataformRepositoryReleaseConfig_dataformRepositoryReleaseConfigExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "%{git_repository_name}"
-}
-
 resource "google_secret_manager_secret" "secret" {
   secret_id = "%{secret_name}"
 
@@ -109,49 +103,61 @@ resource "google_secret_manager_secret" "secret" {
 }
 
 resource "google_secret_manager_secret_version" "secret_version" {
-  secret   = google_secret_manager_secret.secret.id
+  secret = google_secret_manager_secret.secret.id
 
   secret_data = "%{data}"
 }
 
 resource "google_dataform_repository" "repository" {
-  name     = "%{dataform_repository_name}"
-  region   = "us-central1"
+  name   = "%{dataform_repository_name}"
+  region = "us-central1"
 
   git_remote_settings {
-      url = google_sourcerepo_repository.git_repository.url
-      default_branch = "main"
-      authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
 
   workspace_compilation_overrides {
     default_database = "database"
-    schema_suffix = "_suffix"
-    table_prefix = "prefix_"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
   }
 }
 
 resource "google_dataform_repository_release_config" "release" {
-
   project    = google_dataform_repository.repository.project
   region     = google_dataform_repository.repository.region
   repository = google_dataform_repository.repository.name
 
-  name          = "%{release_name}"
-  git_commitish = "main"
-  cron_schedule = "0 7 * * *"
-  time_zone     = "America/New_York"
+  name                       = "%{release_name}"
+  git_commitish              = "main"
+  cron_schedule              = "0 7 * * *"
+  time_zone                  = "America/New_York"
+  release_compilation_result = "${google_dataform_repository.repository.id}/compilationResults/00000000-0000-0000-0000-000000000001"
 
   code_compilation_config {
-    default_database = "gcp-example-project"
-    default_schema   = "example-dataset"
-    default_location = "us-central1"
-    assertion_schema = "example-assertion-dataset"
-    database_suffix  = ""
-    schema_suffix    = ""
-    table_prefix     = ""
+    default_database              = "gcp-example-project"
+    default_schema                = "example-dataset"
+    default_location              = "us-central1"
+    assertion_schema              = "example-assertion-dataset"
+    database_suffix               = ""
+    schema_suffix                 = ""
+    table_prefix                  = ""
+    builtin_assertion_name_prefix = "assert_"
     vars = {
       var1 = "value"
+    }
+    default_notebook_runtime_options {
+      gcs_output_bucket                     = "gs://example-bucket"
+      ai_platform_notebook_runtime_template = "projects/${google_dataform_repository.repository.project}/locations/${google_dataform_repository.repository.region}/notebookRuntimeTemplates/example-template"
+      gcs_repository_snapshot_destination {
+        repository_snapshot_uri = "gs://example-bucket/snapshots/"
+      }
+    }
+    pipeline_config {
+      pipeline_type = "DATAFORM"
+      path          = "definitions"
     }
   }
 }
@@ -166,7 +172,6 @@ func TestAccDataformRepositoryReleaseConfig_dataformRepositoryReleaseConfigDisab
 	context := map[string]interface{}{
 		"data":                     "tf-test-secret-data" + randomSuffix,
 		"dataform_repository_name": "tf_test_dataform_repository" + randomSuffix,
-		"git_repository_name":      "my/repository" + randomSuffix,
 		"release_name":             "tf_test_my_release" + randomSuffix,
 		"secret_name":              "tf_test_my_secret" + randomSuffix,
 		"random_suffix":            randomSuffix,
@@ -198,10 +203,6 @@ func TestAccDataformRepositoryReleaseConfig_dataformRepositoryReleaseConfigDisab
 
 func testAccDataformRepositoryReleaseConfig_dataformRepositoryReleaseConfigDisabledExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
-resource "google_sourcerepo_repository" "git_repository" {
-  name     = "%{git_repository_name}"
-}
-
 resource "google_secret_manager_secret" "secret" {
   secret_id = "%{secret_name}"
 
@@ -211,30 +212,29 @@ resource "google_secret_manager_secret" "secret" {
 }
 
 resource "google_secret_manager_secret_version" "secret_version" {
-  secret   = google_secret_manager_secret.secret.id
+  secret = google_secret_manager_secret.secret.id
 
   secret_data = "%{data}"
 }
 
 resource "google_dataform_repository" "repository" {
-  name     = "%{dataform_repository_name}"
-  region   = "us-central1"
+  name   = "%{dataform_repository_name}"
+  region = "us-central1"
 
   git_remote_settings {
-      url = google_sourcerepo_repository.git_repository.url
-      default_branch = "main"
-      authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
+    url                                 = "https://github.com/OWNER/REPOSITORY.git"
+    default_branch                      = "main"
+    authentication_token_secret_version = google_secret_manager_secret_version.secret_version.id
   }
 
   workspace_compilation_overrides {
     default_database = "database"
-    schema_suffix = "_suffix"
-    table_prefix = "prefix_"
+    schema_suffix    = "_suffix"
+    table_prefix     = "prefix_"
   }
 }
 
 resource "google_dataform_repository_release_config" "release" {
-
   project    = google_dataform_repository.repository.project
   region     = google_dataform_repository.repository.region
   repository = google_dataform_repository.repository.name
