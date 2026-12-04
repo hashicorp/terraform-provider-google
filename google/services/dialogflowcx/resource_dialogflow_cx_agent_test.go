@@ -20,20 +20,19 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
-	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/dialogflowcx"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/storage"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestAccDialogflowCXAgent_update(t *testing.T) {
 	t.Parallel()
 
+	randomSuffix := acctest.RandString(t, 10)
 	context := map[string]interface{}{
-		"org_id":          envvar.GetTestOrgFromEnv(t),
-		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
-		"random_suffix":   acctest.RandString(t, 10),
+		"random_suffix": randomSuffix,
 	}
 
 	acctest.VcrTest(t, resource.TestCase{
@@ -50,7 +49,62 @@ func TestAccDialogflowCXAgent_update(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"git_integration_settings.0.github_settings.0.access_token", "enable_stackdriver_logging", "advanced_settings.0.logging_settings"},
 			},
 			{
-				Config: testAccDialogflowCXAgent_full(context),
+				Config: testAccDialogflowCXAgent_full(map[string]interface{}{
+					"random_suffix":                randomSuffix,
+					"max_digits":                   1,
+					"finish_digit":                 "#",
+					"interdigit_timeout_duration":  nil,
+					"endpointing_timeout_duration": nil,
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_agent.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_dialogflow_cx_agent.foobar", "advanced_settings.0.dtmf_settings.0.interdigit_timeout_duration", "0s"),
+					resource.TestCheckResourceAttr("google_dialogflow_cx_agent.foobar", "advanced_settings.0.dtmf_settings.0.endpointing_timeout_duration", "0s"),
+				),
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_agent.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"git_integration_settings.0.github_settings.0.access_token", "enable_stackdriver_logging", "advanced_settings.0.logging_settings"},
+			},
+			{
+				Config: testAccDialogflowCXAgent_full(map[string]interface{}{
+					"random_suffix":                randomSuffix,
+					"max_digits":                   1,
+					"finish_digit":                 "#",
+					"interdigit_timeout_duration":  "3.5s",
+					"endpointing_timeout_duration": "4.5s",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_agent.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_agent.foobar",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"git_integration_settings.0.github_settings.0.access_token", "enable_stackdriver_logging", "advanced_settings.0.logging_settings"},
+			},
+			{
+				Config: testAccDialogflowCXAgent_full(map[string]interface{}{
+					"random_suffix":                randomSuffix,
+					"max_digits":                   2,
+					"finish_digit":                 "*",
+					"interdigit_timeout_duration":  "5s",
+					"endpointing_timeout_duration": "6s",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_agent.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_dialogflow_cx_agent.foobar",
@@ -60,6 +114,11 @@ func TestAccDialogflowCXAgent_update(t *testing.T) {
 			},
 			{
 				Config: testAccDialogflowCXAgent_removeSettings(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_agent.foobar", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_dialogflow_cx_agent.foobar",
@@ -121,9 +180,11 @@ func testAccDialogflowCXAgent_full(context map[string]interface{}) string {
 				}
 			}
 			dtmf_settings {
-				enabled      = true
-				max_digits   = 1
-				finish_digit = "#"
+				enabled                      = true
+				max_digits                   = %{max_digits}
+				finish_digit                 = "%{finish_digit}"
+				interdigit_timeout_duration  = "%{interdigit_timeout_duration}"
+				endpointing_timeout_duration = "%{endpointing_timeout_duration}"
 			}
 			logging_settings {
 				enable_stackdriver_logging     = true

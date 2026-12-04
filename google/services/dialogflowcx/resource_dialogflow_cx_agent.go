@@ -210,10 +210,26 @@ Format: gs://bucket/object-name-or-prefix`,
 										Optional:    true,
 										Description: `If true, incoming audio is processed for DTMF (dual tone multi frequency) events. For example, if the caller presses a button on their telephone keypad and DTMF processing is enabled, Dialogflow will detect the event (e.g. a "3" was pressed) in the incoming audio and pass the event to the bot to drive business logic (e.g. when 3 is pressed, return the account balance).`,
 									},
+									"endpointing_timeout_duration": {
+										Type:             schema.TypeString,
+										Computed:         true,
+										Optional:         true,
+										DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+										Description: `Endpoint timeout setting for matching dtmf input to regex.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
+									},
 									"finish_digit": {
 										Type:        schema.TypeString,
 										Optional:    true,
 										Description: `The digit that terminates a DTMF digit sequence.`,
+									},
+									"interdigit_timeout_duration": {
+										Type:             schema.TypeString,
+										Computed:         true,
+										Optional:         true,
+										DiffSuppressFunc: tpgresource.DurationDiffSuppress,
+										Description: `Interdigit timeout setting for matching dtmf input to regex.
+A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".`,
 									},
 									"max_digits": {
 										Type:        schema.TypeInt,
@@ -1450,6 +1466,10 @@ func flattenDialogflowCXAgentAdvancedSettingsDtmfSettings(v interface{}, d *sche
 		flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsMaxDigits(original["maxDigits"], d, config)
 	transformed["finish_digit"] =
 		flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsFinishDigit(original["finishDigit"], d, config)
+	transformed["interdigit_timeout_duration"] =
+		flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(original["interdigitTimeoutDuration"], d, config)
+	transformed["endpointing_timeout_duration"] =
+		flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(original["endpointingTimeoutDuration"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsEnabled(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1474,6 +1494,14 @@ func flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsMaxDigits(v interface{}
 }
 
 func flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsFinishDigit(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDialogflowCXAgentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1858,6 +1886,20 @@ func expandDialogflowCXAgentAdvancedSettingsDtmfSettings(v interface{}, d tpgres
 		transformed["finishDigit"] = transformedFinishDigit
 	}
 
+	transformedInterdigitTimeoutDuration, err := expandDialogflowCXAgentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(original["interdigit_timeout_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedInterdigitTimeoutDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["interdigitTimeoutDuration"] = transformedInterdigitTimeoutDuration
+	}
+
+	transformedEndpointingTimeoutDuration, err := expandDialogflowCXAgentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(original["endpointing_timeout_duration"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedEndpointingTimeoutDuration); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["endpointingTimeoutDuration"] = transformedEndpointingTimeoutDuration
+	}
+
 	return transformed, nil
 }
 
@@ -1870,6 +1912,14 @@ func expandDialogflowCXAgentAdvancedSettingsDtmfSettingsMaxDigits(v interface{},
 }
 
 func expandDialogflowCXAgentAdvancedSettingsDtmfSettingsFinishDigit(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXAgentAdvancedSettingsDtmfSettingsInterdigitTimeoutDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDialogflowCXAgentAdvancedSettingsDtmfSettingsEndpointingTimeoutDuration(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

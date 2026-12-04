@@ -1,0 +1,3 @@
+```release-note:enhancement
+dialogflowcx: added `advanced_settings.dtmf_settings.interdigit_timeout_duration` and `advanced_settings.dtmf_settings.endpointing_timeout_duration` to `google_dialogflow_cx_agent`
+```

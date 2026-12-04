@@ -78,9 +78,11 @@ resource "google_dialogflow_cx_agent" "full_agent" {
       }
     }
     dtmf_settings {
-      enabled      = true
-      max_digits   = 1
-      finish_digit = "#"
+      enabled                      = true
+      max_digits                   = 1
+      finish_digit                 = "#"
+      interdigit_timeout_duration  = "3.500s"
+      endpointing_timeout_duration = "3.500s"
     }
     logging_settings {
       enable_stackdriver_logging     = true
@@ -363,6 +365,16 @@ The ID of the implicitly created engine is stored in the `genAppBuilderSettings`
 * `finish_digit` -
   (Optional)
   The digit that terminates a DTMF digit sequence.
+
+* `interdigit_timeout_duration` -
+  (Optional)
+  Interdigit timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
+
+* `endpointing_timeout_duration` -
+  (Optional)
+  Endpoint timeout setting for matching dtmf input to regex.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.500s".
 
 <a name="nested_advanced_settings_logging_settings"></a>The `logging_settings` block supports:
 
