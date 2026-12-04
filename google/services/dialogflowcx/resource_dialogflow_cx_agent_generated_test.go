@@ -126,9 +126,11 @@ resource "google_dialogflow_cx_agent" "full_agent" {
       }
     }
     dtmf_settings {
-      enabled      = true
-      max_digits   = 1
-      finish_digit = "#"
+      enabled                      = true
+      max_digits                   = 1
+      finish_digit                 = "#"
+      interdigit_timeout_duration  = "3.500s"
+      endpointing_timeout_duration = "3.500s"
     }
     logging_settings {
       enable_stackdriver_logging     = true

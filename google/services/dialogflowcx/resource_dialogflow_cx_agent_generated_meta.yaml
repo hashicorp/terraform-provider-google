@@ -9,7 +9,9 @@ api_resource_type_kind: Agent
 fields:
     - api_field: advancedSettings.audioExportGcsDestination.uri
     - api_field: advancedSettings.dtmfSettings.enabled
+    - api_field: advancedSettings.dtmfSettings.endpointingTimeoutDuration
     - api_field: advancedSettings.dtmfSettings.finishDigit
+    - api_field: advancedSettings.dtmfSettings.interdigitTimeoutDuration
     - api_field: advancedSettings.dtmfSettings.maxDigits
     - api_field: advancedSettings.loggingSettings.enableConsentBasedRedaction
     - api_field: advancedSettings.loggingSettings.enableInteractionLogging
