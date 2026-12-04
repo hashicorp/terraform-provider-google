@@ -3530,13 +3530,13 @@ func resourceContainerClusterCreate(d *schema.ResourceData, meta interface{}) er
 		return err
 	}
 
-	state, err := containerClusterAwaitRestingState(config, project, location, clusterName, userAgent, d.Timeout(schema.TimeoutCreate))
+	state, statusMessage, err := containerClusterAwaitRestingState(config, project, location, clusterName, userAgent, d.Timeout(schema.TimeoutCreate))
 	if err != nil {
 		return err
 	}
 
 	if containerClusterRestingStates[state] == ErrorState {
-		return fmt.Errorf("Cluster %s was created in the error state %q", clusterName, state)
+		return containerCreatedInErrorStateError("Cluster", clusterName, state, statusMessage)
 	}
 
 	return nil
@@ -5463,7 +5463,7 @@ func resourceContainerClusterDelete(d *schema.ResourceData, meta interface{}) er
 
 	clusterName := d.Get("name").(string)
 
-	if _, err := containerClusterAwaitRestingState(config, project, location, clusterName, userAgent, d.Timeout(schema.TimeoutDelete)); err != nil {
+	if _, _, err := containerClusterAwaitRestingState(config, project, location, clusterName, userAgent, d.Timeout(schema.TimeoutDelete)); err != nil {
 		if transport_tpg.IsGoogleApiErrorWithCode(err, 404) {
 			log.Printf("[INFO] GKE cluster %s doesn't exist to delete", d.Id())
 			return nil
@@ -5521,8 +5521,8 @@ var containerClusterRestingStates = RestingStates{
 	"ERROR":    ErrorState,
 }
 
-// returns a state with no error if the state is a resting state, and the last state with an error otherwise
-func containerClusterAwaitRestingState(config *transport_tpg.Config, project, location, clusterName, userAgent string, timeout time.Duration) (state string, err error) {
+// returns a state and status message with no error if the state is a resting state, and the last state with an error otherwise
+func containerClusterAwaitRestingState(config *transport_tpg.Config, project, location, clusterName, userAgent string, timeout time.Duration) (state, statusMessage string, err error) {
 	err = tpgresource.Retry(timeout, config.SleepUnit, func() *retry.RetryError {
 		name := containerClusterFullName(project, location, clusterName)
 		clusterGetCall := NewClient(config, userAgent).Projects.Locations.Clusters.Get(name)
@@ -5535,20 +5535,53 @@ func containerClusterAwaitRestingState(config *transport_tpg.Config, project, lo
 		}
 
 		state = cluster.Status
+		statusMessage = containerStatusMessage(cluster.StatusMessage, cluster.Conditions)
 
 		switch stateType := containerClusterRestingStates[cluster.Status]; stateType {
 		case ReadyState:
-			log.Printf("[DEBUG] Cluster %q has status %q with message %q.", clusterName, state, cluster.StatusMessage)
+			log.Printf("[DEBUG] Cluster %q has status %q with message %q.", clusterName, state, statusMessage)
 			return nil
 		case ErrorState:
-			log.Printf("[DEBUG] Cluster %q has error state %q with message %q.", clusterName, state, cluster.StatusMessage)
+			log.Printf("[DEBUG] Cluster %q has error state %q with message %q.", clusterName, state, statusMessage)
 			return nil
 		default:
-			return retry.RetryableError(fmt.Errorf("Cluster %q has state %q with message %q", clusterName, state, cluster.StatusMessage))
+			return retry.RetryableError(fmt.Errorf("Cluster %q has state %q with message %q", clusterName, state, statusMessage))
 		}
 	})
 
-	return state, err
+	return state, statusMessage, err
+}
+
+func containerStatusMessage(statusMessage string, conditions []*container.StatusCondition) string {
+	if statusMessage != "" {
+		return statusMessage
+	}
+	var messages []string
+	for _, c := range conditions {
+		if c == nil {
+			continue
+		}
+		code := c.Code
+		if (code == "" || code == "UNKNOWN") && c.CanonicalCode != "" {
+			code = c.CanonicalCode
+		}
+		switch {
+		case c.Message != "" && code != "":
+			messages = append(messages, fmt.Sprintf("[%s]: %s", code, c.Message))
+		case c.Message != "":
+			messages = append(messages, c.Message)
+		case code != "":
+			messages = append(messages, code)
+		}
+	}
+	return strings.Join(messages, "; ")
+}
+
+func containerCreatedInErrorStateError(resourceType, name, state, statusMessage string) error {
+	if statusMessage != "" {
+		return fmt.Errorf("%s %s was created in the error state %q: %s", resourceType, name, state, statusMessage)
+	}
+	return fmt.Errorf("%s %s was created in the error state %q", resourceType, name, state)
 }
 
 func expandClusterAddonsConfig(configured interface{}) *container.AddonsConfig {
