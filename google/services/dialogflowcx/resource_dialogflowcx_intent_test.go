@@ -20,26 +20,24 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
-	"github.com/hashicorp/terraform-provider-google/google/envvar"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/dialogflowcx"
 )
 
 func TestAccDialogflowCXIntent_update(t *testing.T) {
 	t.Parallel()
 
-	context := map[string]interface{}{
-		"org_id":          envvar.GetTestOrgFromEnv(t),
-		"billing_account": envvar.GetTestBillingAccountFromEnv(t),
-		"random_suffix":   acctest.RandString(t, 10),
-	}
+	randomSuffix := acctest.RandString(t, 10)
 
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDialogflowCXIntent_basic(context),
+				Config: testAccDialogflowCXIntent_basic(map[string]interface{}{
+					"random_suffix": randomSuffix,
+				}),
 			},
 			{
 				ResourceName:            "google_dialogflow_cx_intent.my_intent",
@@ -48,7 +46,49 @@ func TestAccDialogflowCXIntent_update(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
 			},
 			{
-				Config: testAccDialogflowCXIntent_full(context),
+				Config: testAccDialogflowCXIntent_full(map[string]interface{}{
+					"random_suffix": randomSuffix,
+					"dtmf_pattern":  "12345",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_intent.my_intent", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_intent.my_intent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				Config: testAccDialogflowCXIntent_full(map[string]interface{}{
+					"random_suffix": randomSuffix,
+					"dtmf_pattern":  "67890",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_intent.my_intent", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_dialogflow_cx_intent.my_intent",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "terraform_labels"},
+			},
+			{
+				Config: testAccDialogflowCXIntent_full(map[string]interface{}{
+					"random_suffix": randomSuffix,
+					"dtmf_pattern":  nil,
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_dialogflow_cx_intent.my_intent", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_dialogflow_cx_intent.my_intent",
@@ -128,6 +168,7 @@ func testAccDialogflowCXIntent_full(context map[string]interface{}) string {
         display_name = "Example"
         priority     = 1
         description  = "Intent example"
+        dtmf_pattern = "%{dtmf_pattern}"
         training_phrases {
             parts {
                 text = "training"
