@@ -176,6 +176,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google/google/services/securitycentermanagement"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/securitycenterv2"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/securityposture"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/securityscanner"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/servicedirectory"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/servicemanagement"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/servicenetworking"

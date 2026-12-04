@@ -801,6 +801,11 @@ var ServicesListGa = mapOf(
         "displayName" to "Securityposture",
         "path" to "./google/services/securityposture"
     ),
+    "securityscanner" to mapOf(
+        "name" to "securityscanner",
+        "displayName" to "Securityscanner",
+        "path" to "./google/services/securityscanner"
+    ),
     "servicedirectory" to mapOf(
         "name" to "servicedirectory",
         "displayName" to "Servicedirectory",
