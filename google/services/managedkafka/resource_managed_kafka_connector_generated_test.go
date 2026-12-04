@@ -27,11 +27,11 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
-	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
 	"github.com/hashicorp/terraform-provider-google/google/services/managedkafka"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/pubsub"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/resourcemanager"
@@ -67,7 +67,57 @@ func TestAccManagedKafkaConnector_managedkafkaConnectorBasicExample(t *testing.T
 		"connect_cluster_id":  "tf-test-my-connect-cluster" + randomSuffix,
 		"connector_id":        "tf-test-my-connector" + randomSuffix,
 		"cps_topic_name":      "tf-test-my-cps-topic" + randomSuffix,
-		"secondary_subnet_id": "tf-test-my-secondary-subnetwork-00" + randomSuffix,
+		"maximum_backoff":     "1800s",
+		"minimum_backoff":     "60s",
+		"task_retry_disabled": nil,
+		"topic_id":            "tf-test-my-topic" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"cluster_id":          "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id":  "tf-test-my-connect-cluster" + randomSuffix,
+		"connector_id":        "tf-test-my-connector" + randomSuffix,
+		"cps_topic_name":      "tf-test-my-cps-topic" + randomSuffix,
+		"maximum_backoff":     "1800s",
+		"minimum_backoff":     "60s",
+		"task_retry_disabled": true,
+		"topic_id":            "tf-test-my-topic" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"cluster_id":          "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id":  "tf-test-my-connect-cluster" + randomSuffix,
+		"connector_id":        "tf-test-my-connector" + randomSuffix,
+		"cps_topic_name":      "tf-test-my-cps-topic" + randomSuffix,
+		"maximum_backoff":     "3600s",
+		"minimum_backoff":     "120s",
+		"task_retry_disabled": false,
+		"topic_id":            "tf-test-my-topic" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"cluster_id":          "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id":  "tf-test-my-connect-cluster" + randomSuffix,
+		"connector_id":        "tf-test-my-connector" + randomSuffix,
+		"cps_topic_name":      "tf-test-my-cps-topic" + randomSuffix,
+		"maximum_backoff":     nil,
+		"minimum_backoff":     nil,
+		"task_retry_disabled": true,
+		"topic_id":            "tf-test-my-topic" + randomSuffix,
+		"random_suffix":       randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"cluster_id":          "tf-test-my-cluster" + randomSuffix,
+		"connect_cluster_id":  "tf-test-my-connect-cluster" + randomSuffix,
+		"connector_id":        "tf-test-my-connector" + randomSuffix,
+		"cps_topic_name":      "tf-test-my-cps-topic" + randomSuffix,
+		"maximum_backoff":     "1800s",
+		"minimum_backoff":     "60s",
+		"task_retry_disabled": nil,
 		"topic_id":            "tf-test-my-topic" + randomSuffix,
 		"random_suffix":       randomSuffix,
 	}
@@ -75,13 +125,90 @@ func TestAccManagedKafkaConnector_managedkafkaConnectorBasicExample(t *testing.T
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
-		ExternalProviders: map[string]resource.ExternalProvider{
-			"time": {},
-		},
-		CheckDestroy: testAccCheckManagedKafkaConnectorDestroyProducer(t),
+		CheckDestroy:             testAccCheckManagedKafkaConnectorDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccManagedKafkaConnector_managedkafkaConnectorBasicExample(context),
+			},
+			{
+				ResourceName:            "google_managed_kafka_connector.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster", "connector_id", "location"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connector.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaConnector_managedkafkaConnectorBasicExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_connector.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_connector.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster", "connector_id", "location"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connector.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaConnector_managedkafkaConnectorBasicExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_connector.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_connector.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster", "connector_id", "location"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connector.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaConnector_managedkafkaConnectorBasicExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_connector.example", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_managed_kafka_connector.example",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"connect_cluster", "connector_id", "location"},
+			},
+			{
+				ResourceName:       "google_managed_kafka_connector.example",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccManagedKafkaConnector_managedkafkaConnectorBasicExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_managed_kafka_connector.example", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_managed_kafka_connector.example",
@@ -102,14 +229,6 @@ func TestAccManagedKafkaConnector_managedkafkaConnectorBasicExample(t *testing.T
 func testAccManagedKafkaConnector_managedkafkaConnectorBasicExample(context map[string]interface{}) string {
 	return acctest.Nprintf(`
 data "google_project" "project" {
-}
-
-resource "google_compute_subnetwork" "mkc_secondary_subnet" {
-  project       = data.google_project.project.project_id
-  name          = "%{secondary_subnet_id}"
-  ip_cidr_range = "10.5.0.0/16"
-  region        = "us-central1"
-  network       = "default"
 }
 
 resource "google_pubsub_topic" "cps_topic" {
@@ -154,9 +273,6 @@ resource "google_managed_kafka_connect_cluster" "mkc_cluster" {
     access_config {
       network_configs {
         primary_subnet = "projects/${data.google_project.project.number}/regions/us-central1/subnetworks/default"
-        additional_subnets = [
-          google_compute_subnetwork.mkc_secondary_subnet.id
-        ]
         dns_domain_names = [
           "${google_managed_kafka_cluster.gmk_cluster.cluster_id}.us-central1.managedkafka.${data.google_project.project.project_id}.cloud.goog"
         ]
@@ -183,8 +299,9 @@ resource "google_managed_kafka_connector" "example" {
     "key.converter"   = "org.apache.kafka.connect.storage.StringConverter"
   }
   task_restart_policy {
-    minimum_backoff = "60s"
-    maximum_backoff = "1800s"
+    minimum_backoff     = "%{minimum_backoff}"
+    maximum_backoff     = "%{maximum_backoff}"
+    task_retry_disabled = %{task_retry_disabled}
   }
 }
 `, context)
