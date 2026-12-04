@@ -16,4 +16,451 @@
 // ----------------------------------------------------------------------------
 package compute
 
-// Magic Modules doesn't let us remove files - blank out beta-only common-compile files for now.
+import (
+	"fmt"
+	"log"
+	"strings"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-provider-google/google/registry"
+	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
+	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
+)
+
+func ResourceComputeInstanceFromMachineImage() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceComputeInstanceFromMachineImageCreate,
+		Read:   resourceComputeInstanceRead,
+		Update: resourceComputeInstanceUpdate,
+		Delete: resourceComputeInstanceDelete,
+
+		// Import doesn't really make sense, because you could just import
+		// as a google_compute_instance.
+
+		Timeouts: ResourceComputeInstance().Timeouts,
+
+		Schema:        computeInstanceFromMachineImageSchema(),
+		CustomizeDiff: ResourceComputeInstance().CustomizeDiff,
+		UseJSONNumber: true,
+	}
+}
+
+func computeInstanceFromMachineImageSchema() map[string]*schema.Schema {
+	s := ResourceComputeInstance().Schema
+
+	for _, field := range []string{"boot_disk", "machine_type", "network_interface"} {
+		// The user can set these fields as an override, but doesn't need to -
+		// the machine image values will be used if they're unset.
+		s[field].Required = false
+		s[field].Optional = true
+	}
+
+	recurseOnSchema(s, func(field *schema.Schema) {
+		// We don't want to accidentally use default values to override the instance
+		// machine image, so remove defaults.
+		field.Default = nil
+
+		// Make non-required fields computed since they'll be set by the template.
+		// Leave deprecated and removed fields alone because we don't set them.
+		if !field.Required && !(field.Deprecated != "") {
+			field.Computed = true
+		}
+	})
+
+	s["source_machine_image"] = &schema.Schema{
+		Type:        schema.TypeString,
+		Required:    true,
+		ForceNew:    true,
+		Description: `Name or self link of a machine image to create the instance from on.`,
+	}
+
+	s["source_machine_image_encryption_key"] = &schema.Schema{
+		Type:        schema.TypeList,
+		Optional:    true,
+		MaxItems:    1,
+		Description: `Encryption key for the source machine image.`,
+		ForceNew:    true,
+		Elem: &schema.Resource{
+			Schema: map[string]*schema.Schema{
+				"raw_key": {
+					Type:      schema.TypeString,
+					Optional:  true,
+					Sensitive: true,
+				},
+				"rsa_encrypted_key": {
+					Type:      schema.TypeString,
+					Optional:  true,
+					Sensitive: true,
+					ForceNew:  true,
+				},
+				"kms_key_name": {
+					Type:     schema.TypeString,
+					Optional: true,
+					ForceNew: true,
+				},
+				"kms_key_service_account": {
+					Type:     schema.TypeString,
+					Optional: true,
+					ForceNew: true,
+				},
+				"sha256": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+			},
+		},
+	}
+
+	// Modifying the schema to disable disk overrides, due to an API bug (b/170964971)
+	// TODO: (camthornton) Remove this when disk override functionality in the API is restored
+	for _, field := range []string{"boot_disk", "attached_disk", "scratch_disk"} {
+		s[field].Required = false
+		s[field].Optional = false
+		s[field].Computed = true
+		s[field].MaxItems = 0
+	}
+	bootDiskSchema := s["boot_disk"].Elem.(*schema.Resource).Schema
+	for _, field := range bootDiskSchema {
+		field.AtLeastOneOf = []string{}
+		field.ConflictsWith = []string{}
+	}
+	initializeParamsSchema := bootDiskSchema["initialize_params"].Elem.(*schema.Resource).Schema
+	for _, field := range initializeParamsSchema {
+		field.AtLeastOneOf = []string{}
+	}
+	// End disk schema modifications
+
+	return s
+}
+
+func resourceComputeInstanceFromMachineImageCreate(d *schema.ResourceData, meta interface{}) error {
+	config := meta.(*transport_tpg.Config)
+	userAgent, err := tpgresource.GenerateUserAgentString(d, config.UserAgent)
+	if err != nil {
+		return err
+	}
+
+	project, err := tpgresource.GetProject(d, config)
+	if err != nil {
+		return err
+	}
+
+	z, err := tpgresource.GetZone(d, config)
+	if err != nil {
+		return err
+	}
+
+	instance, err := expandComputeInstance(project, d, config)
+	if err != nil {
+		return err
+	}
+
+	instanceBody := instance
+
+	if paramsBody, err := expandParams(d); err != nil {
+		return fmt.Errorf("Error creating params: %s", err)
+	} else {
+		instanceBody["params"] = paramsBody
+	}
+
+	metadataMap, err := resourceInstanceMetadata(d)
+	if err != nil {
+		return fmt.Errorf("Error creating metadata: %s", err)
+	}
+	instanceBody["metadata"] = metadataMap
+
+	sa := d.Get("service_account").([]interface{})
+	if len(sa) == 0 {
+		// ServiceAccount is required when the image is from a different project
+		instanceBody["serviceAccounts"] = []interface{}{
+			map[string]interface{}{
+				"email": "default",
+			},
+		}
+	}
+
+	src := d.Get("source_machine_image").(string)
+	instanceBody["sourceMachineImage"] = src
+
+	// Add source machine image encryption key if specified
+	if encryptionKey := expandSourceMachineImageEncryptionKey(d); encryptionKey != nil {
+		instanceBody["sourceMachineImageEncryptionKey"] = encryptionKey
+	}
+
+	tpl, err := tpgresource.ParseMachineImageFieldValue(src, d, config)
+	if err != nil {
+		return err
+	}
+
+	// obtain the project where the image resides (could be different from the default)
+	tmp := strings.Split(src, "projects/")
+	mi_project := strings.Split(tmp[len(tmp)-1], "/")[0]
+
+	miURL := fmt.Sprintf("%sprojects/%s/global/machineImages/%s", transport_tpg.BaseUrl(Product, config), mi_project, tpl.Name)
+	miRes, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+		Config:    config,
+		Method:    "GET",
+		Project:   mi_project,
+		RawURL:    miURL,
+		UserAgent: userAgent,
+	})
+	if err != nil {
+		return err
+	}
+
+	disks, err := adjustInstanceFromMachineImageDisks(d, config, miRes, project)
+	if err != nil {
+		return err
+	}
+	instanceBody["disks"] = disks
+
+	// expandComputeInstance no longer sets scheduling in the typed struct, so we handle
+	// it explicitly here. When the user has scheduling configured, use it; otherwise
+	// inherit scheduling from the machine image.
+	if _, hasSchedule := d.GetOk("scheduling"); hasSchedule {
+		schedulingBody, err := expandScheduling(d.Get("scheduling"))
+		if err != nil {
+			return fmt.Errorf("Error expanding scheduling: %s", err)
+		}
+		if schedulingBody != nil {
+			instanceBody["scheduling"] = stripNilSchedulingDurations(schedulingBody)
+		}
+	} else if srcProps, ok := miRes["sourceInstanceProperties"].(map[string]interface{}); ok {
+		if schedulingRaw, ok := srcProps["scheduling"].(map[string]interface{}); ok {
+			instanceBody["scheduling"] = schedulingOmitEmpty(schedulingRaw)
+		}
+	}
+	if amf := expandAdvancedMachineFeatures(d); amf != nil {
+		instanceBody["advancedMachineFeatures"] = amf
+	}
+
+	delete(instanceBody, "canIpForward")
+	delete(instanceBody, "deletionProtection")
+	forceableScalars := map[string]string{
+		"can_ip_forward":             "canIpForward",
+		"deletion_protection":        "deletionProtection",
+		"description":                "description",
+		"hostname":                   "hostname",
+		"machine_type":               "machineType",
+		"min_cpu_platform":           "minCpuPlatform",
+		"name":                       "name",
+		"key_revocation_action_type": "keyRevocationActionType",
+	}
+	for field, key := range forceableScalars {
+		if _, exists := d.GetOkExists(field); !exists {
+			continue
+		}
+		if _, present := instanceBody[key]; !present {
+			instanceBody[key] = d.Get(field)
+		}
+	}
+	if _, exists := d.GetOkExists("zone"); exists {
+		if _, present := instanceBody["zone"]; !present {
+			instanceBody["zone"] = ""
+		}
+	}
+
+	log.Printf("[INFO] Requesting instance creation")
+	insertURL := fmt.Sprintf("%sprojects/%s/zones/%s/instances", transport_tpg.BaseUrl(Product, config), project, z)
+	res, err := transport_tpg.SendRequest(transport_tpg.SendRequestOptions{
+		Config:    config,
+		Method:    "POST",
+		Project:   project,
+		RawURL:    insertURL,
+		UserAgent: userAgent,
+		Body:      instanceBody,
+	})
+	if err != nil {
+		return fmt.Errorf("Error creating instance: %s", err)
+	}
+
+	// Store the ID now
+	d.SetId(fmt.Sprintf("projects/%s/zones/%s/instances/%s", project, z, d.Get("name").(string)))
+
+	// Wait for the operation to complete
+	err = ComputeOperationWaitTime(config, res, project,
+		"instance to create", userAgent, d.Timeout(schema.TimeoutCreate))
+	if err != nil {
+		// The resource didn't actually create
+		d.SetId("")
+		return err
+	}
+
+	return resourceComputeInstanceRead(d, meta)
+}
+
+// Instances have disks spread across multiple schema properties. This function
+// ensures that overriding one of these properties does not override the others.
+func adjustInstanceFromMachineImageDisks(d *schema.ResourceData, config *transport_tpg.Config, miRes map[string]interface{}, project string) ([]interface{}, error) {
+	disks := []interface{}{}
+
+	var miDisks []interface{}
+	if srcProps, ok := miRes["sourceInstanceProperties"].(map[string]interface{}); ok {
+		if diskList, ok := srcProps["disks"].([]interface{}); ok {
+			miDisks = diskList
+		}
+	}
+
+	if _, hasBootDisk := d.GetOk("boot_disk"); hasBootDisk {
+		bootDisk, err := expandBootDisk(d, config, project)
+		if err != nil {
+			return nil, err
+		}
+		disks = append(disks, bootDisk)
+	} else {
+		// boot disk was not overridden, so use the one from the machine image
+		for _, rawDisk := range miDisks {
+			disk, ok := rawDisk.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if isBoot, _ := disk["boot"].(bool); isBoot {
+				autoDelete, _ := disk["autoDelete"].(bool)
+				diskType, _ := disk["type"].(string)
+				deviceName, _ := disk["deviceName"].(string)
+				newdisk := map[string]interface{}{
+					"autoDelete": autoDelete,
+					"type":       diskType,
+					"deviceName": deviceName,
+				}
+				disks = append(disks, newdisk)
+				break
+			}
+		}
+	}
+
+	if _, hasScratchDisk := d.GetOk("scratch_disk"); hasScratchDisk {
+		scratchDisks, err := expandScratchDisks(d, config, project)
+		if err != nil {
+			return nil, err
+		}
+		for _, sd := range scratchDisks {
+			disks = append(disks, sd)
+		}
+	} else {
+		// scratch disks were not overridden, so use the ones from the machine image
+		for _, rawDisk := range miDisks {
+			disk, ok := rawDisk.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			diskType, _ := disk["type"].(string)
+			if diskType == "SCRATCH" {
+				autoDelete, _ := disk["autoDelete"].(bool)
+				deviceName, _ := disk["deviceName"].(string)
+				newdisk := map[string]interface{}{
+					"autoDelete": autoDelete,
+					"type":       "SCRATCH",
+					"deviceName": deviceName,
+				}
+				disks = append(disks, newdisk)
+			}
+		}
+	}
+
+	attachedDisksCount := d.Get("attached_disk.#").(int)
+	if attachedDisksCount > 0 {
+		for i := 0; i < attachedDisksCount; i++ {
+			diskConfig := d.Get(fmt.Sprintf("attached_disk.%d", i)).(map[string]interface{})
+			disk, err := expandAttachedDisk(diskConfig, d, config)
+			if err != nil {
+				return nil, err
+			}
+
+			disks = append(disks, disk)
+		}
+	} else {
+		// attached disks were not overridden, so use the ones from the machine image
+		for _, rawDisk := range miDisks {
+			disk, ok := rawDisk.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			isBoot, _ := disk["boot"].(bool)
+			diskType, _ := disk["type"].(string)
+			if !isBoot && diskType != "SCRATCH" {
+				autoDelete, _ := disk["autoDelete"].(bool)
+				deviceName, _ := disk["deviceName"].(string)
+				newdisk := map[string]interface{}{
+					"autoDelete": autoDelete,
+					"type":       diskType,
+					"deviceName": deviceName,
+				}
+				disks = append(disks, newdisk)
+			}
+		}
+	}
+
+	return disks, nil
+}
+
+func expandSourceMachineImageEncryptionKey(d tpgresource.TerraformResourceData) map[string]interface{} {
+	if v, ok := d.GetOk("source_machine_image_encryption_key"); !ok || v == nil {
+		return nil
+	}
+
+	encryptionKeyList := d.Get("source_machine_image_encryption_key").([]interface{})
+	if len(encryptionKeyList) == 0 || encryptionKeyList[0] == nil {
+		return nil
+	}
+
+	encryptionKeyMap := encryptionKeyList[0].(map[string]interface{})
+	encryptionKey := map[string]interface{}{}
+
+	if rawKey, ok := encryptionKeyMap["raw_key"]; ok && rawKey != "" {
+		encryptionKey["rawKey"] = rawKey.(string)
+	}
+
+	if rsaKey, ok := encryptionKeyMap["rsa_encrypted_key"]; ok && rsaKey != "" {
+		encryptionKey["rsaEncryptedKey"] = rsaKey.(string)
+	}
+
+	if kmsKey, ok := encryptionKeyMap["kms_key_name"]; ok && kmsKey != "" {
+		encryptionKey["kmsKeyName"] = kmsKey.(string)
+	}
+
+	if kmsKeyServiceAccount, ok := encryptionKeyMap["kms_key_service_account"]; ok && kmsKeyServiceAccount != "" {
+		encryptionKey["kmsKeyServiceAccount"] = kmsKeyServiceAccount.(string)
+	}
+
+	return encryptionKey
+}
+
+func flattenSourceMachineImageEncryptionKey(key map[string]interface{}) []map[string]interface{} {
+	if key == nil {
+		return nil
+	}
+
+	m := map[string]interface{}{}
+
+	if rawKey, ok := key["rawKey"].(string); ok && rawKey != "" {
+		m["raw_key"] = rawKey
+	}
+
+	if rsaKey, ok := key["rsaEncryptedKey"].(string); ok && rsaKey != "" {
+		m["rsa_encrypted_key"] = rsaKey
+	}
+
+	if kmsKey, ok := key["kmsKeyName"].(string); ok && kmsKey != "" {
+		m["kms_key_name"] = kmsKey
+	}
+
+	if kmsKeyServiceAccount, ok := key["kmsKeyServiceAccount"].(string); ok && kmsKeyServiceAccount != "" {
+		m["kms_key_service_account"] = kmsKeyServiceAccount
+	}
+
+	if sha256, ok := key["sha256"].(string); ok && sha256 != "" {
+		m["sha256"] = sha256
+	}
+
+	return []map[string]interface{}{m}
+}
+
+func init() {
+	registry.Schema{
+		Name:        "google_compute_instance_from_machine_image",
+		ProductName: "compute",
+		Type:        registry.SchemaTypeResource,
+		Schema:      ResourceComputeInstanceFromMachineImage(),
+	}.Register()
+}

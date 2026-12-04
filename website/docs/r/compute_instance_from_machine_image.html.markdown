@@ -18,9 +18,6 @@ description: |-
   Manages a VM instance resource within GCE.
 ---
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
-
 # google_compute_instance_from_machine_image
 
 Manages a VM instance resource within GCE. For more information see
@@ -37,7 +34,6 @@ This resource is specifically to create a compute instance from a given
 
 ```hcl
 resource "google_compute_instance_from_machine_image" "tpl" {
-  provider = google-beta
   name     = "instance-from-machine-image"
   zone     = "us-central1-a"
 
