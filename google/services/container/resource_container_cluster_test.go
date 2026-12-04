@@ -3104,6 +3104,31 @@ func TestAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(t *testi
 	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
 	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
 
+	contextUpdate1 := map[string]interface{}{
+		"cluster_name":                           clusterName,
+		"cpu_manager_policy":                     "none",
+		"cpu_cfs_quota":                          true,
+		"cpu_cfs_quota_period":                   "100ms",
+		"insecure_kubelet_readonly_port_enabled": "TRUE",
+		"pod_pids_limit":                         2048,
+		"container_log_max_workers":              4,
+		"container_log_monitor_interval":         "30s",
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+	}
+	contextUpdate2 := map[string]interface{}{
+		"cluster_name":                           clusterName,
+		"cpu_manager_policy":                     "static",
+		"cpu_cfs_quota":                          true,
+		"cpu_cfs_quota_period":                   "",
+		"insecure_kubelet_readonly_port_enabled": "FALSE",
+		"pod_pids_limit":                         1024,
+		"container_log_max_workers":              nil,
+		"container_log_monitor_interval":         nil,
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
@@ -3116,6 +3141,12 @@ func TestAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(t *testi
 						acctest.ExpectNoDelete(),
 					},
 				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_config_kubelet_config_settings",
+						"node_config.0.kubelet_config.0.container_log_max_workers", "2"),
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_config_kubelet_config_settings",
+						"node_config.0.kubelet_config.0.container_log_monitor_interval", "15s"),
+				),
 			},
 			{
 				ResourceName:            "google_container_cluster.with_node_config_kubelet_config_settings",
@@ -3124,12 +3155,19 @@ func TestAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(t *testi
 				ImportStateVerifyIgnore: []string{"deletion_protection"},
 			},
 			{
-				Config: testAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(clusterName, "none", "100ms", "TRUE", networkName, subnetworkName, 2048, true),
+				Config: testAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(contextUpdate1),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_cluster.with_node_config_kubelet_config_settings", plancheck.ResourceActionUpdate),
 					},
 				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_config_kubelet_config_settings",
+						"node_config.0.kubelet_config.0.container_log_max_workers", "4"),
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_config_kubelet_config_settings",
+						"node_config.0.kubelet_config.0.container_log_monitor_interval", "30s"),
+				),
 			},
 			{
 				ResourceName:            "google_container_cluster.with_node_config_kubelet_config_settings",
@@ -3138,12 +3176,19 @@ func TestAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(t *testi
 				ImportStateVerifyIgnore: []string{"deletion_protection"},
 			},
 			{
-				Config: testAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(clusterName, "static", "", "FALSE", networkName, subnetworkName, 1024, true),
+				Config: testAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(contextUpdate2),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_cluster.with_node_config_kubelet_config_settings", plancheck.ResourceActionUpdate),
 					},
 				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_config_kubelet_config_settings",
+						"node_config.0.kubelet_config.0.container_log_max_workers", "0"),
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_config_kubelet_config_settings",
+						"node_config.0.kubelet_config.0.container_log_monitor_interval", ""),
+				),
 			},
 			{
 				ResourceName:            "google_container_cluster.with_node_config_kubelet_config_settings",
@@ -3175,6 +3220,104 @@ func TestAccContainerCluster_withNodeConfigKubeletConfigSettingsInNodePool(t *te
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"min_master_version", "deletion_protection"},
+			},
+		},
+	})
+}
+
+func TestAccContainerCluster_withNodePoolKubeletContainerLogConfig(t *testing.T) {
+	t.Parallel()
+	clusterName := fmt.Sprintf("tf-test-cluster-%s", acctest.RandString(t, 10))
+	nodePoolName := fmt.Sprintf("tf-test-nodepool-%s", acctest.RandString(t, 10))
+	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
+	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
+
+	context := map[string]interface{}{
+		"cluster_name":                   clusterName,
+		"node_pool_name":                 nodePoolName,
+		"network_name":                   networkName,
+		"subnetwork_name":                subnetworkName,
+		"container_log_max_workers":      2,
+		"container_log_monitor_interval": "15s",
+	}
+	contextUpdate := map[string]interface{}{
+		"cluster_name":                   clusterName,
+		"node_pool_name":                 nodePoolName,
+		"network_name":                   networkName,
+		"subnetwork_name":                subnetworkName,
+		"container_log_max_workers":      4,
+		"container_log_monitor_interval": "30s",
+	}
+	contextUnset := map[string]interface{}{
+		"cluster_name":                   clusterName,
+		"node_pool_name":                 nodePoolName,
+		"network_name":                   networkName,
+		"subnetwork_name":                subnetworkName,
+		"container_log_max_workers":      nil,
+		"container_log_monitor_interval": nil,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckContainerClusterDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerCluster_withNodePoolKubeletContainerLogConfig(context),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_pool_kubelet_container_log_config",
+						"node_pool.0.node_config.0.kubelet_config.0.container_log_max_workers", "2"),
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_pool_kubelet_container_log_config",
+						"node_pool.0.node_config.0.kubelet_config.0.container_log_monitor_interval", "15s"),
+				),
+			},
+			{
+				ResourceName:            "google_container_cluster.with_node_pool_kubelet_container_log_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_protection"},
+			},
+			{
+				Config: testAccContainerCluster_withNodePoolKubeletContainerLogConfig(contextUpdate),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_cluster.with_node_pool_kubelet_container_log_config", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_pool_kubelet_container_log_config",
+						"node_pool.0.node_config.0.kubelet_config.0.container_log_max_workers", "4"),
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_pool_kubelet_container_log_config",
+						"node_pool.0.node_config.0.kubelet_config.0.container_log_monitor_interval", "30s"),
+				),
+			},
+			{
+				ResourceName:            "google_container_cluster.with_node_pool_kubelet_container_log_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_protection"},
+			},
+			{
+				Config: testAccContainerCluster_withNodePoolKubeletContainerLogConfig(contextUnset),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_cluster.with_node_pool_kubelet_container_log_config", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_pool_kubelet_container_log_config",
+						"node_pool.0.node_config.0.kubelet_config.0.container_log_max_workers", "0"),
+					resource.TestCheckResourceAttr("google_container_cluster.with_node_pool_kubelet_container_log_config",
+						"node_pool.0.node_config.0.kubelet_config.0.container_log_monitor_interval", ""),
+				),
+			},
+			{
+				ResourceName:            "google_container_cluster.with_node_pool_kubelet_container_log_config",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deletion_protection"},
 			},
 		},
 	})
@@ -10812,6 +10955,8 @@ resource "google_container_cluster" "with_node_config_kubelet_config_settings" {
     kubelet_config {
       pod_pids_limit                        = 1024
       container_log_max_files               = 4
+      container_log_max_workers             = 2
+      container_log_monitor_interval        = "15s"
       single_process_oom_kill               = true
       max_parallel_image_pulls              = 5
       eviction_max_pod_grace_period_seconds = 200
@@ -10852,30 +10997,32 @@ resource "google_container_cluster" "with_node_config_kubelet_config_settings" {
 `, clusterName, networkName, subnetworkName)
 }
 
-func testAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(clusterName, cpuManagerPolicy, cpuCfsQuotaPeriod, insecureKubeletReadonlyPortEnabled, networkName, subnetworkName string, podPidsLimit int, cpuCfsQuota bool) string {
-	return fmt.Sprintf(`
+func testAccContainerCluster_withNodeConfigKubeletConfigSettingsUpdates(context map[string]interface{}) string {
+	return acctest.Nprintf(`
 resource "google_container_cluster" "with_node_config_kubelet_config_settings" {
-  name               = "%s"
+  name               = "%{cluster_name}"
   location           = "us-east1-b"
   initial_node_count = 1
 
   node_config {
     kubelet_config {
-      cpu_manager_policy                     = "%s"
-      cpu_cfs_quota                          = %v
-      cpu_cfs_quota_period                   = "%s"
-      insecure_kubelet_readonly_port_enabled = "%s"
-      pod_pids_limit                         = %v
+      cpu_manager_policy                     = "%{cpu_manager_policy}"
+      cpu_cfs_quota                          = %{cpu_cfs_quota}
+      cpu_cfs_quota_period                   = "%{cpu_cfs_quota_period}"
+      insecure_kubelet_readonly_port_enabled = "%{insecure_kubelet_readonly_port_enabled}"
+      pod_pids_limit                         = %{pod_pids_limit}
+      container_log_max_workers              = %{container_log_max_workers}
+      container_log_monitor_interval         = "%{container_log_monitor_interval}"
       single_process_oom_kill                = true
       max_parallel_image_pulls               = 5
       eviction_max_pod_grace_period_seconds  = 200
       eviction_soft {
         memory_available    = "100Mi"
-	nodefs_available    = "50%%"
-        nodefs_inodes_free  = "40%%"
-        imagefs_available   = "30%%"
-        imagefs_inodes_free = "20%%"
-        pid_available       = "10%%"
+        nodefs_available    = "50%"
+        nodefs_inodes_free  = "40%"
+        imagefs_available   = "30%"
+        imagefs_inodes_free = "20%"
+        pid_available       = "10%"
       }
       eviction_soft_grace_period {
         memory_available    = "5m"
@@ -10886,24 +11033,24 @@ resource "google_container_cluster" "with_node_config_kubelet_config_settings" {
         pid_available       = "3m2.6s"
       }
       eviction_minimum_reclaim {
-        memory_available    = "10%%"
-        nodefs_available    = "8.5%%"
-        nodefs_inodes_free  = "5.0%%"
-        imagefs_available   = "3%%"
-        imagefs_inodes_free = "9%%"
-        pid_available       = "5%%"
+        memory_available    = "10%"
+        nodefs_available    = "8.5%"
+        nodefs_inodes_free  = "5.0%"
+        imagefs_available   = "3%"
+        imagefs_inodes_free = "9%"
+        pid_available       = "5%"
       }
 			crash_loop_back_off {
 			  max_container_restart_period = "60s"
 			}
     }
   }
-  network    = "%s"
-  subnetwork = "%s"
+  network    = "%{network_name}"
+  subnetwork = "%{subnetwork_name}"
 
   deletion_protection = false
 }
-`, clusterName, cpuManagerPolicy, cpuCfsQuota, cpuCfsQuotaPeriod, insecureKubeletReadonlyPortEnabled, podPidsLimit, networkName, subnetworkName)
+`, context)
 }
 
 func testAccContainerCluster_withNodeConfigKubeletConfigSettingsInNodePool(clusterName, nodePoolName, networkName, subnetworkName, thpDefrag, thpEnabled string) string {
@@ -10988,6 +11135,31 @@ resource "google_container_cluster" "with_node_config_kubelet_config_settings_in
   deletion_protection = false
 }
 `, clusterName, clusterName, clusterName, nodePoolName, thpDefrag, thpEnabled, networkName, subnetworkName)
+}
+
+func testAccContainerCluster_withNodePoolKubeletContainerLogConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_container_cluster" "with_node_pool_kubelet_container_log_config" {
+  name     = "%{cluster_name}"
+  location = "us-east1-b"
+
+  node_pool {
+    name               = "%{node_pool_name}"
+    initial_node_count = 1
+    node_config {
+      kubelet_config {
+        container_log_max_files        = 4
+        container_log_max_workers      = %{container_log_max_workers}
+        container_log_monitor_interval = "%{container_log_monitor_interval}"
+      }
+    }
+  }
+  network    = "%{network_name}"
+  subnetwork = "%{subnetwork_name}"
+
+  deletion_protection = false
+}
+`, context)
 }
 
 func testAccContainerCluster_withInsecureKubeletReadonlyPortEnabledInNodePool(clusterName, nodePoolName, networkName, subnetworkName, insecureKubeletReadonlyPortEnabled string) string {

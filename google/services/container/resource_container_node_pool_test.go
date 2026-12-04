@@ -1010,13 +1010,88 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
 	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
 
+	context := map[string]interface{}{
+		"cluster":                                cluster,
+		"np":                                     np,
+		"policy":                                 "static",
+		"memory_manager_policy":                  "None",
+		"topology_manager_policy":                "best-effort",
+		"topology_manager_scope":                 "pod",
+		"period":                                 "100ms",
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+		"insecure_kubelet_readonly_port_enabled": "TRUE",
+		"container_log_max_size":                 "100Mi",
+		"image_minimum_gc_age":                   "1m",
+		"image_maximum_gc_age":                   "10m",
+		"quota":                                  true,
+		"single_process_oom_kill":                true,
+		"pod_pids_limit":                         2048,
+		"container_log_max_files":                10,
+		"container_log_max_workers":              2,
+		"container_log_monitor_interval":         "15s",
+		"image_gc_low_threshold_percent":         10,
+		"image_gc_high_threshold_percent":        85,
+		"max_container_restart":                  "100s",
+	}
+
+	contextUpdate := map[string]interface{}{
+		"cluster":                                cluster,
+		"np":                                     np,
+		"policy":                                 "",
+		"memory_manager_policy":                  "Static",
+		"topology_manager_policy":                "single-numa-node",
+		"topology_manager_scope":                 "container",
+		"period":                                 "",
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+		"insecure_kubelet_readonly_port_enabled": "FALSE",
+		"container_log_max_size":                 "200Mi",
+		"image_minimum_gc_age":                   "30s",
+		"image_maximum_gc_age":                   "",
+		"quota":                                  false,
+		"single_process_oom_kill":                true,
+		"pod_pids_limit":                         1024,
+		"container_log_max_files":                5,
+		"container_log_max_workers":              4,
+		"container_log_monitor_interval":         "30s",
+		"image_gc_low_threshold_percent":         50,
+		"image_gc_high_threshold_percent":        80,
+		"max_container_restart":                  "60s",
+	}
+
+	contextUnset := map[string]interface{}{
+		"cluster":                                cluster,
+		"np":                                     np,
+		"policy":                                 "",
+		"memory_manager_policy":                  "Static",
+		"topology_manager_policy":                "single-numa-node",
+		"topology_manager_scope":                 "container",
+		"period":                                 "",
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+		"insecure_kubelet_readonly_port_enabled": "FALSE",
+		"container_log_max_size":                 "200Mi",
+		"image_minimum_gc_age":                   "30s",
+		"image_maximum_gc_age":                   "",
+		"quota":                                  false,
+		"single_process_oom_kill":                true,
+		"pod_pids_limit":                         1024,
+		"container_log_max_files":                5,
+		"container_log_max_workers":              nil,
+		"container_log_monitor_interval":         nil,
+		"image_gc_low_threshold_percent":         50,
+		"image_gc_high_threshold_percent":        80,
+		"max_container_restart":                  "60s",
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckContainerClusterDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccContainerNodePool_withKubeletConfig(cluster, np, "static", "None", "best-effort", "pod", "100ms", networkName, subnetworkName, "TRUE", "100Mi", "1m", "10m", true, true, 2048, 10, 10, 85, "100s"),
+				Config: testAccContainerNodePool_withKubeletConfig(context),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						acctest.ExpectNoDelete(),
@@ -1035,6 +1110,10 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 						"node_config.0.kubelet_config.0.container_log_max_size", "100Mi"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.container_log_max_files", "10"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.container_log_max_workers", "2"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.container_log_monitor_interval", "15s"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.image_gc_low_threshold_percent", "10"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
@@ -1061,10 +1140,11 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 				ImportStateVerify: true,
 			},
 			{
-				Config: testAccContainerNodePool_withKubeletConfig(cluster, np, "", "Static", "single-numa-node", "container", "", networkName, subnetworkName, "FALSE", "200Mi", "30s", "", false, true, 1024, 5, 50, 80, "60s"),
+				Config: testAccContainerNodePool_withKubeletConfig(contextUpdate),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_node_pool.with_kubelet_config", plancheck.ResourceActionUpdate),
 					},
 				},
 				Check: resource.ComposeTestCheckFunc(
@@ -1072,6 +1152,10 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 						"node_config.0.kubelet_config.0.cpu_cfs_quota", "false"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.insecure_kubelet_readonly_port_enabled", "FALSE"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.container_log_max_workers", "4"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.container_log_monitor_interval", "30s"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.memory_manager.0.policy", "Static"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
@@ -1081,6 +1165,26 @@ func TestAccContainerNodePool_withKubeletConfig(t *testing.T) {
 						"node_config.0.kubelet_config.0.topology_manager.0.scope", "container"),
 					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
 						"node_config.0.kubelet_config.0.crash_loop_back_off.0.max_container_restart_period", "60s"),
+				),
+			},
+			{
+				ResourceName:      "google_container_node_pool.with_kubelet_config",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccContainerNodePool_withKubeletConfig(contextUnset),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						acctest.ExpectNoDelete(),
+						plancheck.ExpectResourceAction("google_container_node_pool.with_kubelet_config", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.container_log_max_workers", "0"),
+					resource.TestCheckResourceAttr("google_container_node_pool.with_kubelet_config",
+						"node_config.0.kubelet_config.0.container_log_monitor_interval", ""),
 				),
 			},
 			{
@@ -1133,13 +1237,38 @@ func TestAccContainerNodePool_withInvalidKubeletCpuManagerPolicy(t *testing.T) {
 	networkName := tpgcompute.BootstrapSharedTestNetwork(t, "gke-cluster")
 	subnetworkName := tpgcompute.BootstrapSubnetInRegion(t, "gke-cluster", networkName, "us-east1", "10.79.0.0/20")
 
+	context := map[string]interface{}{
+		"cluster":                                cluster,
+		"np":                                     np,
+		"policy":                                 "dontexist",
+		"memory_manager_policy":                  "",
+		"topology_manager_policy":                "",
+		"topology_manager_scope":                 "",
+		"period":                                 "100us",
+		"network_name":                           networkName,
+		"subnetwork_name":                        subnetworkName,
+		"insecure_kubelet_readonly_port_enabled": "TRUE",
+		"container_log_max_size":                 "",
+		"image_minimum_gc_age":                   "",
+		"image_maximum_gc_age":                   "",
+		"quota":                                  false,
+		"single_process_oom_kill":                true,
+		"pod_pids_limit":                         1024,
+		"container_log_max_files":                2,
+		"container_log_max_workers":              2,
+		"container_log_monitor_interval":         "15s",
+		"image_gc_low_threshold_percent":         70,
+		"image_gc_high_threshold_percent":        75,
+		"max_container_restart":                  "300s",
+	}
+
 	acctest.VcrTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
 		CheckDestroy:             testAccCheckContainerClusterDestroyProducer(t),
 		Steps: []resource.TestStep{
 			{
-				Config:      testAccContainerNodePool_withKubeletConfig(cluster, np, "dontexist", "", "", "", "100us", networkName, subnetworkName, "TRUE", "", "", "", false, true, 1024, 2, 70, 75, "300s"),
+				Config:      testAccContainerNodePool_withKubeletConfig(context),
 				ExpectError: regexp.MustCompile(`.*to be one of \["?static"? "?none"? "?"?\].*`),
 			},
 		},
@@ -4649,81 +4778,83 @@ resource "google_container_node_pool" "with_sandbox_config" {
 `, cluster, networkName, subnetworkName, np)
 }
 
-func testAccContainerNodePool_withKubeletConfig(cluster, np, policy, memoryManagerPolicy, topologyManagerPolicy, topologyManagerScope, period, networkName, subnetworkName, insecureKubeletReadonlyPortEnabled, containerLogMaxSize, imageMinimumGcAge, imageMaximumGcAge string, quota, singleProcessOomKill bool, podPidsLimit, containerLogMaxFiles, imageGcLowThresholdPercent, imageGcHighThresholdPercent int, maxContainerRestart string) string {
-	return fmt.Sprintf(`
+func testAccContainerNodePool_withKubeletConfig(context map[string]interface{}) string {
+	return acctest.Nprintf(`
 data "google_container_engine_versions" "central1a" {
   location = "us-east1-b"
 }
 
 resource "google_container_cluster" "cluster" {
-  name               = "%s"
-  location           = "us-east1-b"
-  initial_node_count = 1
-  min_master_version = data.google_container_engine_versions.central1a.latest_master_version
+  name                = "%{cluster}"
+  location            = "us-east1-b"
+  initial_node_count  = 1
+  min_master_version  = data.google_container_engine_versions.central1a.latest_master_version
   deletion_protection = false
-  network    = "%s"
-  subnetwork    = "%s"
+  network             = "%{network_name}"
+  subnetwork          = "%{subnetwork_name}"
 }
 
 # cpu_manager_policy & cpu_cfs_quota_period cannot be blank if cpu_cfs_quota is set to true
 # cpu_manager_policy & cpu_cfs_quota_period must not set if cpu_cfs_quota is set to false
 resource "google_container_node_pool" "with_kubelet_config" {
-  name               = "%s"
+  name               = "%{np}"
   location           = "us-east1-b"
   cluster            = google_container_cluster.cluster.name
   initial_node_count = 1
   node_config {
-    machine_type       = "c4-standard-2"
-    image_type = "COS_CONTAINERD"
+    machine_type = "c4-standard-2"
+    image_type   = "COS_CONTAINERD"
     kubelet_config {
-      cpu_manager_policy                     = %q
-      memory_manager  {
-        policy = %q
+      cpu_manager_policy = "%{policy}"
+      memory_manager {
+        policy = "%{memory_manager_policy}"
       }
       topology_manager {
-        policy = %q
-        scope = %q
+        policy = "%{topology_manager_policy}"
+        scope  = "%{topology_manager_scope}"
       }
-      cpu_cfs_quota                          = %v
-      cpu_cfs_quota_period                   = %q
-      insecure_kubelet_readonly_port_enabled = "%s"
-      pod_pids_limit                         = %d
-      container_log_max_size                 = %q
-      container_log_max_files                = %d
-      image_gc_low_threshold_percent         = %d
-      image_gc_high_threshold_percent        = %d
-      image_minimum_gc_age                   = %q
-      image_maximum_gc_age                   = %q
+      cpu_cfs_quota                          = %{quota}
+      cpu_cfs_quota_period                   = "%{period}"
+      insecure_kubelet_readonly_port_enabled = "%{insecure_kubelet_readonly_port_enabled}"
+      pod_pids_limit                         = %{pod_pids_limit}
+      container_log_max_size                 = "%{container_log_max_size}"
+      container_log_max_files                = %{container_log_max_files}
+      container_log_max_workers              = %{container_log_max_workers}
+      container_log_monitor_interval         = "%{container_log_monitor_interval}"
+      image_gc_low_threshold_percent         = %{image_gc_low_threshold_percent}
+      image_gc_high_threshold_percent        = %{image_gc_high_threshold_percent}
+      image_minimum_gc_age                   = "%{image_minimum_gc_age}"
+      image_maximum_gc_age                   = "%{image_maximum_gc_age}"
       allowed_unsafe_sysctls                 = ["kernel.shm*", "kernel.msg*", "kernel.sem", "fs.mqueue.*", "net.*"]
-      single_process_oom_kill                = %v
+      single_process_oom_kill                = %{single_process_oom_kill}
       max_parallel_image_pulls               = 5
       eviction_max_pod_grace_period_seconds  = 200
       eviction_soft {
-        memory_available = "100Mi"
-        nodefs_available = "50%%"
-        nodefs_inodes_free = "40%%"
-        imagefs_available = "30%%"
-        imagefs_inodes_free = "20%%"
-        pid_available = "10%%"
+        memory_available    = "100Mi"
+        nodefs_available    = "50%"
+        nodefs_inodes_free  = "40%"
+        imagefs_available   = "30%"
+        imagefs_inodes_free = "20%"
+        pid_available       = "10%"
       }
       eviction_soft_grace_period {
-        memory_available = "5m"
-        nodefs_available = "4m30s"
-        nodefs_inodes_free = "3.6m"
-        imagefs_available = "100s"
+        memory_available    = "5m"
+        nodefs_available    = "4m30s"
+        nodefs_inodes_free  = "3.6m"
+        imagefs_available   = "100s"
         imagefs_inodes_free = "2m"
-        pid_available = "3m2.6s"
+        pid_available       = "3m2.6s"
       }
       eviction_minimum_reclaim {
-        memory_available = "10%%"
-        nodefs_available = "8.5%%"
-        nodefs_inodes_free = "5.0%%"
-        imagefs_available = "3%%"
-        imagefs_inodes_free = "9%%"
-        pid_available = "5%%"
+        memory_available    = "10%"
+        nodefs_available    = "8.5%"
+        nodefs_inodes_free  = "5.0%"
+        imagefs_available   = "3%"
+        imagefs_inodes_free = "9%"
+        pid_available       = "5%"
       }
 			crash_loop_back_off {
-				max_container_restart_period = "%s"
+				max_container_restart_period = "%{max_container_restart}"
 			}
     }
     oauth_scopes = [
@@ -4733,7 +4864,7 @@ resource "google_container_node_pool" "with_kubelet_config" {
     logging_variant = "DEFAULT"
   }
 }
-`, cluster, networkName, subnetworkName, np, policy, memoryManagerPolicy, topologyManagerPolicy, topologyManagerScope, quota, period, insecureKubeletReadonlyPortEnabled, podPidsLimit, containerLogMaxSize, containerLogMaxFiles, imageGcLowThresholdPercent, imageGcHighThresholdPercent, imageMinimumGcAge, imageMaximumGcAge, singleProcessOomKill, maxContainerRestart)
+`, context)
 }
 
 func testAccContainerNodePool_withKubeletConfigShutdownGracePeriod(cluster, np, networkName, subnetworkName string, shutdownGracePeriodSeconds, shutdownGracePeriodCriticalPodsSeconds int) string {
