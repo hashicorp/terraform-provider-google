@@ -114,7 +114,16 @@ func dataSourceGoogleContainerEngineVersionsRead(d *schema.ResourceData, meta in
 	}
 
 	location = fmt.Sprintf("projects/%s/locations/%s", project, location)
-	resp, err := NewClient(config, userAgent).Projects.Locations.GetServerConfig(location).Do()
+	// Request only the fields consumed by this data source so v1beta1 responses
+	// omit large unused fields like windowsVersionMaps (~2.3 MB).
+	resp, err := NewClient(config, userAgent).Projects.Locations.GetServerConfig(location).Fields(
+		"defaultClusterVersion",
+		"defaultImageType",
+		"validImageTypes",
+		"validMasterVersions",
+		"validNodeVersions",
+		"channels(channel,defaultVersion,upgradeTargetVersion,validVersions)",
+	).Do()
 	if err != nil {
 		return fmt.Errorf("Error retrieving available container cluster versions: %s", err.Error())
 	}
