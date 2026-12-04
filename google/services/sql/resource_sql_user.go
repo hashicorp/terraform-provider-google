@@ -268,6 +268,16 @@ func ResourceSqlUser() *schema.Resource {
 				ForceNew:    true,
 				Description: `The email address for MySQL IAM database users.`,
 			},
+			"dual_password_type": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Dual password status for the user. Only populated as "DUAL_PASSWORD" when a dual password is active on MySQL 8.0+ instances.`,
+			},
+			"iam_status": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Indicates if a group is active or inactive for IAM database authentication. Possible values: "IAM_STATUS_UNSPECIFIED", "INACTIVE", "ACTIVE".`,
+			},
 		},
 		UseJSONNumber: true,
 	}
@@ -426,6 +436,12 @@ func flattenSqlUser(user *sqladmin.User, d *schema.ResourceData, project string)
 	}
 	if err := d.Set("iam_email", user.IamEmail); err != nil {
 		return fmt.Errorf("Error setting iam_email: %s", err)
+	}
+	if err := d.Set("dual_password_type", user.DualPasswordType); err != nil {
+		return fmt.Errorf("Error setting dual_password_type: %s", err)
+	}
+	if err := d.Set("iam_status", user.IamStatus); err != nil {
+		return fmt.Errorf("Error setting iam_status: %s", err)
 	}
 	if err := d.Set("project", project); err != nil {
 		return fmt.Errorf("Error setting project: %s", err)
