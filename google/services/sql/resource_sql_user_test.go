@@ -157,6 +157,7 @@ func TestAccSqlUser_iamGroupUser(t *testing.T) {
 				Config: testGoogleSqlUser_iamGroupUser("iam-group-auth-test-group@google.com", instance),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckGoogleSqlUserExists(t, "google_sql_user.user"),
+					resource.TestCheckResourceAttr("google_sql_user.user", "iam_status", "ACTIVE"),
 				),
 			},
 			{

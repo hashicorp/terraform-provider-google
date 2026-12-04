@@ -229,6 +229,10 @@ The following arguments are supported:
 
 In addition to the arguments listed above, the following computed attributes are exported:
 
+* `dual_password_type` - (read only) Dual password status for the user. Only populated as `DUAL_PASSWORD` when a dual password is active on MySQL 8.0+ instances. See the [REST API documentation](https://cloud.google.com/sql/docs/mysql/admin-api/rest/v1/users#dualpasswordtype) for details.
+
+* `iam_status` - (read only) Indicates if a group is active or inactive for IAM database authentication. Possible values are `IAM_STATUS_UNSPECIFIED`, `INACTIVE`, and `ACTIVE`. See the [REST API documentation](https://cloud.google.com/sql/docs/mysql/admin-api/rest/v1/users#iamstatus) for details.
+
 * `sql_server_user_details` - (read only) SQL Server specific user details. Structure is [documented below](#nested_sql_server_user_details).
 
 <a name="nested_sql_server_user_details"></a>The `sql_server_user_details` block supports:

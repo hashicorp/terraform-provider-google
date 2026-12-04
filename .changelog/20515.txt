@@ -1,0 +1,3 @@
+```release-note:enhancement
+sql: added `dual_password_type` and `iam_status` fields to `google_sql_user` resource
+```
