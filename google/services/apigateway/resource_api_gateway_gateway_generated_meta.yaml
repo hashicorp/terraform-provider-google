@@ -1,0 +1,24 @@
+# Copyright IBM Corp. 2014, 2026
+# SPDX-License-Identifier: MPL-2.0
+resource: google_api_gateway_gateway
+generation_type: mmv1
+source_file: products/apigateway/Gateway.yaml
+api_service_name: apigateway.googleapis.com
+api_version: v1
+api_resource_type_kind: Gateway
+fields:
+    - api_field: apiConfig
+    - api_field: defaultHostname
+    - api_field: displayName
+    - field: effective_labels
+      provider_only: true
+    - field: gateway_id
+      provider_only: true
+    - api_field: labels
+    - api_field: name
+    - field: region
+      provider_only: true
+    - field: terraform_labels
+      provider_only: true
+    - field: deletion_policy
+      provider_only: true

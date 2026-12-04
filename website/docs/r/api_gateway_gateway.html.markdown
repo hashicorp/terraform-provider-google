@@ -23,12 +23,10 @@ description: |-
 
 A consumable API that can be used by multiple Gateways.
 
-~> **Warning:** This resource is in beta, and should be used with the terraform-provider-google-beta provider.
-See [Provider Versions](../guides/provider_versions.html.markdown) for more details on beta resources.
 
 To get more information about Gateway, see:
 
-* [API documentation](https://cloud.google.com/api-gateway/docs/reference/rest/v1beta/projects.locations.apis)
+* [API documentation](https://cloud.google.com/api-gateway/docs/reference/rest/v1/projects.locations.gateways)
 * How-to Guides
     * [Official Documentation](https://cloud.google.com/api-gateway/docs/quickstart)
 
@@ -43,12 +41,10 @@ To get more information about Gateway, see:
 
 ```hcl
 resource "google_api_gateway_api" "api_gw" {
-  provider = google-beta
   api_id = "my-api"
 }
 
 resource "google_api_gateway_api_config" "api_gw" {
-  provider = google-beta
   api = google_api_gateway_api.api_gw.api_id
   api_config_id = "my-config"
 
@@ -64,7 +60,6 @@ resource "google_api_gateway_api_config" "api_gw" {
 }
 
 resource "google_api_gateway_gateway" "api_gw" {
-  provider = google-beta
   api_config = google_api_gateway_api_config.api_gw.id
   gateway_id = "my-gateway"
 }

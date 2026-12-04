@@ -1,0 +1,45 @@
+```release-note:new-resource
+`google_api_gateway_api` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_iam_policy` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_iam_binding` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_iam_member` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_config` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_config_iam_policy` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_config_iam_binding` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_api_config_iam_member` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_gateway` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_gateway_iam_policy` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_gateway_iam_binding` (ga)
+```
+```release-note:new-resource
+`google_api_gateway_gateway_iam_member` (ga)
+```
+```release-note:new-datasource
+`google_api_gateway_api_iam_policy` (ga)
+```
+```release-note:new-datasource
+`google_api_gateway_api_config_iam_policy` (ga)
+```
+```release-note:new-datasource
+`google_api_gateway_gateway_iam_policy` (ga)
+```
