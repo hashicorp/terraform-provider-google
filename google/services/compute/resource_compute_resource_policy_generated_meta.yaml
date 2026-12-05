@@ -8,7 +8,8 @@ api_version: v1
 api_resource_type_kind: ResourcePolicy
 fields:
     - api_field: description
-    - api_field: diskConsistencyGroupPolicy.enabled
+    - api_field: diskConsistencyGroupPolicy
+      field: disk_consistency_group_policy.enabled
     - api_field: groupPlacementPolicy.availabilityDomainCount
     - api_field: groupPlacementPolicy.collocation
     - api_field: groupPlacementPolicy.gpuTopology
