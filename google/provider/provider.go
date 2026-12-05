@@ -1121,6 +1121,11 @@ func Provider() *schema.Provider {
 				Optional:     true,
 				ValidateFunc: ValidateCustomEndpoint,
 			},
+			"vmmigration_custom_endpoint": &schema.Schema{
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: ValidateCustomEndpoint,
+			},
 			"vmwareengine_custom_endpoint": &schema.Schema{
 				Type:         schema.TypeString,
 				Optional:     true,
