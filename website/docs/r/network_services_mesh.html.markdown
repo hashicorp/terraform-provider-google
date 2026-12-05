@@ -112,6 +112,13 @@ The following arguments are supported:
   '15001' is used as the interception port. This will is applicable only for sidecar proxy
   deployments.
 
+* `envoy_headers` -
+  (Optional)
+  Determines if envoy will insert internal debug headers into upstream requests.
+  Other Envoy headers may still be injected.
+  By default, envoy will not insert any debug headers.
+  Possible values are: `NONE`, `DEBUG_HEADERS`.
+
 * `location` -
   (Optional)
   Location (region) of the Mesh resource to be created. Only the value 'global' is currently allowed; defaults to 'global' if omitted.
