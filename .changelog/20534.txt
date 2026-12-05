@@ -1,0 +1,6 @@
+```release-note:new-resource
+`google_vmmigration_group`
+```
+```release-note:new-list-resource
+`google_vmmigration_group`
+```

@@ -962,6 +962,11 @@ var ServicesListBeta = mapOf(
         "displayName" to "Vertexaiaad",
         "path" to "./google-beta/services/vertexaiaad"
     ),
+    "vmmigration" to mapOf(
+        "name" to "vmmigration",
+        "displayName" to "Vmmigration",
+        "path" to "./google-beta/services/vmmigration"
+    ),
     "vmwareengine" to mapOf(
         "name" to "vmwareengine",
         "displayName" to "Vmwareengine",

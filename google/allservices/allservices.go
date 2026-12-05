@@ -198,6 +198,7 @@ import (
 	_ "github.com/hashicorp/terraform-provider-google/google/services/transcoder"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/vectorsearch"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/vertexai"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/vmmigration"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/vmwareengine"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/vpcaccess"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/workbench"
