@@ -159,6 +159,14 @@ func ResourceNetworkServicesMesh() *schema.Resource {
 				Optional:    true,
 				Description: `A free-text description of the resource. Max length 1024 characters.`,
 			},
+			"envoy_headers": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: verify.ValidateEnum([]string{"NONE", "DEBUG_HEADERS", ""}),
+				Description: `Determines if envoy will insert internal debug headers into upstream requests.
+Other Envoy headers may still be injected.
+By default, envoy will not insert any debug headers. Possible values: ["NONE", "DEBUG_HEADERS"]`,
+			},
 			"interception_port": {
 				Type:     schema.TypeInt,
 				Optional: true,
@@ -255,6 +263,12 @@ func resourceNetworkServicesMeshCreate(d *schema.ResourceData, meta interface{})
 		return err
 	} else if v, ok := d.GetOkExists("interception_port"); !tpgresource.IsEmptyValue(reflect.ValueOf(interceptionPortProp)) && (ok || !reflect.DeepEqual(v, interceptionPortProp)) {
 		obj["interceptionPort"] = interceptionPortProp
+	}
+	envoyHeadersProp, err := expandNetworkServicesMeshEnvoyHeaders(d.Get("envoy_headers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("envoy_headers"); !tpgresource.IsEmptyValue(reflect.ValueOf(envoyHeadersProp)) && (ok || !reflect.DeepEqual(v, envoyHeadersProp)) {
+		obj["envoyHeaders"] = envoyHeadersProp
 	}
 	effectiveLabelsProp, err := expandNetworkServicesMeshEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
@@ -490,6 +504,12 @@ func resourceNetworkServicesMeshUpdate(d *schema.ResourceData, meta interface{})
 	} else if v, ok := d.GetOkExists("interception_port"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, interceptionPortProp)) {
 		obj["interceptionPort"] = interceptionPortProp
 	}
+	envoyHeadersProp, err := expandNetworkServicesMeshEnvoyHeaders(d.Get("envoy_headers"), d, config)
+	if err != nil {
+		return err
+	} else if v, ok := d.GetOkExists("envoy_headers"); !tpgresource.IsEmptyValue(reflect.ValueOf(v)) && (ok || !reflect.DeepEqual(v, envoyHeadersProp)) {
+		obj["envoyHeaders"] = envoyHeadersProp
+	}
 	effectiveLabelsProp, err := expandNetworkServicesMeshEffectiveLabels(d.Get("effective_labels"), d, config)
 	if err != nil {
 		return err
@@ -512,6 +532,10 @@ func resourceNetworkServicesMeshUpdate(d *schema.ResourceData, meta interface{})
 
 	if d.HasChange("interception_port") {
 		updateMask = append(updateMask, "interceptionPort")
+	}
+
+	if d.HasChange("envoy_headers") {
+		updateMask = append(updateMask, "envoyHeaders")
 	}
 
 	if d.HasChange("effective_labels") {
@@ -690,6 +714,10 @@ func flattenNetworkServicesMeshInterceptionPort(v interface{}, d *schema.Resourc
 	return v // let terraform core handle it otherwise
 }
 
+func flattenNetworkServicesMeshEnvoyHeaders(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func flattenNetworkServicesMeshTerraformLabels(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	if v == nil {
 		return v
@@ -714,6 +742,10 @@ func expandNetworkServicesMeshDescription(v interface{}, d tpgresource.Terraform
 }
 
 func expandNetworkServicesMeshInterceptionPort(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesMeshEnvoyHeaders(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -846,6 +878,9 @@ func ResourceNetworkServicesMeshFlatten(d *schema.ResourceData, meta interface{}
 		return fmt.Errorf("Error reading Mesh: %s", err)
 	}
 	if err = d.Set("interception_port", flattenNetworkServicesMeshInterceptionPort(res["interceptionPort"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Mesh: %s", err)
+	}
+	if err = d.Set("envoy_headers", flattenNetworkServicesMeshEnvoyHeaders(res["envoyHeaders"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Mesh: %s", err)
 	}
 	if err = d.Set("terraform_labels", flattenNetworkServicesMeshTerraformLabels(res["labels"], d, config)); err != nil {
