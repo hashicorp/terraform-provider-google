@@ -9,17 +9,23 @@ api_resource_type_kind: TransferConfig
 fields:
     - api_field: dataRefreshWindowDays
     - api_field: dataSourceId
+    - api_field: datasetRegion
     - api_field: destinationDatasetId
     - api_field: disabled
     - api_field: displayName
     - api_field: emailPreferences.enableFailureEmail
     - api_field: encryptionConfiguration.kmsKeyName
+    - api_field: error.code
+    - api_field: error.details
+    - api_field: error.message
     - field: location
       provider_only: true
     - api_field: managedTableType
     - api_field: metadataDestination.dataplexConfiguration.entryGroup
     - api_field: name
+    - api_field: nextRunTime
     - api_field: notificationPubsubTopic
+    - api_field: ownerInfo.email
     - api_field: paramConfig.secretManagerManagedParams
     - api_field: params
     - api_field: schedule
@@ -39,5 +45,7 @@ fields:
       provider_only: true
     - field: service_account_name
       provider_only: true
+    - api_field: state
+    - api_field: updateTime
     - field: deletion_policy
       provider_only: true

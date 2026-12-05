@@ -554,6 +554,41 @@ be created with this service account credentials. It requires that
 requesting user calling this API has permissions to act as this service account.`,
 				Default: "",
 			},
+			"dataset_region": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Region in which BigQuery dataset is located.`,
+			},
+			"error": {
+				Type:        schema.TypeList,
+				Computed:    true,
+				Description: `Error code with detailed information about reason of the latest config failure.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"code": {
+							Type:        schema.TypeInt,
+							Computed:    true,
+							Description: `The status code, which should be an enum value of google.rpc.Code.`,
+						},
+						"details": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Description: `A list of messages that carry the error details. There is a common set of
+message types for APIs to use.`,
+							Elem: &schema.Schema{
+								Type: schema.TypeMap,
+							},
+						},
+						"message": {
+							Type:     schema.TypeString,
+							Computed: true,
+							Description: `A developer-facing error message, which should be in English. Any
+user-facing error message should be localized and sent in the
+google.rpc.Status.details field, or localized by the client.`,
+						},
+					},
+				},
+			},
 			"name": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -562,6 +597,37 @@ form projects/{projectId}/locations/{location}/transferConfigs/{configId}
 or projects/{projectId}/transferConfigs/{configId},
 where configId is usually a uuid, but this is not required.
 The name is ignored when creating a transfer config.`,
+			},
+			"next_run_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Next time when data transfer will run.`,
+			},
+			"owner_info": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Description: `Information about the user whose credentials are used to transfer data.
+Populated only for 'transferConfigs.get' requests. In case the user
+information is not available, this field will not be populated.`,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"email": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: `E-mail address of the user.`,
+						},
+					},
+				},
+			},
+			"state": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `State of the most recently updated transfer run.`,
+			},
+			"update_time": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: `Data transfer modification time. Ignored by server on input.`,
 			},
 			"project": {
 				Type:     schema.TypeString,
@@ -1389,6 +1455,81 @@ func flattenBigqueryDataTransferConfigMetadataDestinationDataplexConfigurationEn
 	return v
 }
 
+func flattenBigqueryDataTransferConfigUpdateTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryDataTransferConfigNextRunTime(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryDataTransferConfigState(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryDataTransferConfigDatasetRegion(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryDataTransferConfigOwnerInfo(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["email"] =
+		flattenBigqueryDataTransferConfigOwnerInfoEmail(original["email"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryDataTransferConfigOwnerInfoEmail(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryDataTransferConfigError(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["code"] =
+		flattenBigqueryDataTransferConfigErrorCode(original["code"], d, config)
+	transformed["message"] =
+		flattenBigqueryDataTransferConfigErrorMessage(original["message"], d, config)
+	transformed["details"] =
+		flattenBigqueryDataTransferConfigErrorDetails(original["details"], d, config)
+	return []interface{}{transformed}
+}
+func flattenBigqueryDataTransferConfigErrorCode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	// Handles the string fixed64 format
+	if strVal, ok := v.(string); ok {
+		if intVal, err := tpgresource.StringToFixed64(strVal); err == nil {
+			return intVal
+		}
+	}
+
+	// number values are represented as float64
+	if floatVal, ok := v.(float64); ok {
+		intVal := int(floatVal)
+		return intVal
+	}
+
+	return v // let terraform core handle it otherwise
+}
+
+func flattenBigqueryDataTransferConfigErrorMessage(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenBigqueryDataTransferConfigErrorDetails(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
 func expandBigqueryDataTransferConfigDisplayName(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
@@ -2052,6 +2193,24 @@ func ResourceBigqueryDataTransferConfigFlatten(d *schema.ResourceData, meta inte
 		return fmt.Errorf("Error reading Config: %s", err)
 	}
 	if err = d.Set("metadata_destination", flattenBigqueryDataTransferConfigMetadataDestination(res["metadataDestination"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Config: %s", err)
+	}
+	if err = d.Set("update_time", flattenBigqueryDataTransferConfigUpdateTime(res["updateTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Config: %s", err)
+	}
+	if err = d.Set("next_run_time", flattenBigqueryDataTransferConfigNextRunTime(res["nextRunTime"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Config: %s", err)
+	}
+	if err = d.Set("state", flattenBigqueryDataTransferConfigState(res["state"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Config: %s", err)
+	}
+	if err = d.Set("dataset_region", flattenBigqueryDataTransferConfigDatasetRegion(res["datasetRegion"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Config: %s", err)
+	}
+	if err = d.Set("owner_info", flattenBigqueryDataTransferConfigOwnerInfo(res["ownerInfo"], d, config)); err != nil {
+		return fmt.Errorf("Error reading Config: %s", err)
+	}
+	if err = d.Set("error", flattenBigqueryDataTransferConfigError(res["error"], d, config)); err != nil {
 		return fmt.Errorf("Error reading Config: %s", err)
 	}
 

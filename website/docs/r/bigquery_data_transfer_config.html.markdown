@@ -516,6 +516,51 @@ In addition to the arguments listed above, the following computed attributes are
   where configId is usually a uuid, but this is not required.
   The name is ignored when creating a transfer config.
 
+* `update_time` -
+  Data transfer modification time. Ignored by server on input.
+
+* `next_run_time` -
+  Next time when data transfer will run.
+
+* `state` -
+  State of the most recently updated transfer run.
+
+* `dataset_region` -
+  Region in which BigQuery dataset is located.
+
+* `owner_info` -
+  Information about the user whose credentials are used to transfer data.
+  Populated only for `transferConfigs.get` requests. In case the user
+  information is not available, this field will not be populated.
+  Structure is [documented below](#nested_owner_info).
+
+* `error` -
+  Error code with detailed information about reason of the latest config failure.
+  Structure is [documented below](#nested_error).
+
+
+<a name="nested_owner_info"></a>The `owner_info` block contains:
+
+* `email` -
+  (Output)
+  E-mail address of the user.
+
+<a name="nested_error"></a>The `error` block contains:
+
+* `code` -
+  (Output)
+  The status code, which should be an enum value of google.rpc.Code.
+
+* `message` -
+  (Output)
+  A developer-facing error message, which should be in English. Any
+  user-facing error message should be localized and sent in the
+  google.rpc.Status.details field, or localized by the client.
+
+* `details` -
+  (Output)
+  A list of messages that carry the error details. There is a common set of
+  message types for APIs to use.
 
 ## Timeouts
 
