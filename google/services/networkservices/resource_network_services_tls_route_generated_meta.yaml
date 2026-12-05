@@ -9,7 +9,10 @@ api_resource_type_kind: TlsRoute
 fields:
     - api_field: createTime
     - api_field: description
+    - field: effective_labels
+      provider_only: true
     - api_field: gateways
+    - api_field: labels
     - field: location
       provider_only: true
     - api_field: meshes
@@ -17,10 +20,13 @@ fields:
       provider_only: true
     - api_field: rules.action.destinations.serviceName
     - api_field: rules.action.destinations.weight
+    - api_field: rules.action.idleTimeout
     - api_field: rules.matches.alpn
     - api_field: rules.matches.sniHost
     - api_field: selfLink
     - api_field: targetProxies
+    - field: terraform_labels
+      provider_only: true
     - api_field: updateTime
     - field: deletion_policy
       provider_only: true
