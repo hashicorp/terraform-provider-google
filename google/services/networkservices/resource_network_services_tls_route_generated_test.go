@@ -79,7 +79,7 @@ func TestAccNetworkServicesTlsRoute_networkServicesTlsRouteBasicExample(t *testi
 				ResourceName:            "google_network_services_tls_route.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "name"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_network_services_tls_route.default",
@@ -150,7 +150,7 @@ func TestAccNetworkServicesTlsRoute_networkServicesTlsRouteRegionalBasicExample(
 				ResourceName:            "google_network_services_tls_route.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "name"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_network_services_tls_route.default",
@@ -225,7 +225,7 @@ func TestAccNetworkServicesTlsRoute_networkServicesTlsRouteMeshBasicExample(t *t
 				ResourceName:            "google_network_services_tls_route.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "name"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_network_services_tls_route.default",
@@ -309,7 +309,7 @@ func TestAccNetworkServicesTlsRoute_networkServicesTlsRouteGatewayBasicExample(t
 				ResourceName:            "google_network_services_tls_route.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "name"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_network_services_tls_route.default",
@@ -395,7 +395,7 @@ func TestAccNetworkServicesTlsRoute_networkServicesTlsRouteTargetTcpProxyBasicEx
 				ResourceName:            "google_network_services_tls_route.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "name"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_network_services_tls_route.default",
@@ -475,7 +475,7 @@ func TestAccNetworkServicesTlsRoute_networkServicesTlsRouteRegionTargetTcpProxyB
 				ResourceName:            "google_network_services_tls_route.default",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "name"},
+				ImportStateVerifyIgnore: []string{"labels", "location", "name", "terraform_labels"},
 			},
 			{
 				ResourceName:       "google_network_services_tls_route.default",

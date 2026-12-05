@@ -343,6 +343,12 @@ The following arguments are supported:
   Name of the TlsRoute resource.
 
 
+* `labels` -
+  (Optional)
+  Set of label tags associated with the TlsRoute resource.
+  **Note**: This field is non-authoritative, and will only manage the labels present in your configuration.
+  Please refer to the field `effective_labels` for all of the labels present on the resource.
+
 * `description` -
   (Optional)
   A free-text description of the resource. Max length 1024 characters.
@@ -409,6 +415,11 @@ The following arguments are supported:
   The destination to which traffic should be forwarded.
   Structure is [documented below](#nested_rules_action_destinations).
 
+* `idle_timeout` -
+  (Optional)
+  Specifies the idle timeout for the selected route. The idle timeout is defined as the period in which there are no bytes sent or received on either the upstream or downstream connection. If not set, the default idle timeout is 1 hour. If set to 0s, the timeout will be disabled.
+  A duration in seconds with up to nine fractional digits, ending with 's'. Example: "3.5s".
+
 
 <a name="nested_rules_action_destinations"></a>The `destinations` block supports:
 
@@ -434,6 +445,13 @@ In addition to the arguments listed above, the following computed attributes are
 
 * `update_time` -
   Time the TlsRoute was updated in UTC.
+
+* `terraform_labels` -
+  The combination of labels configured directly on the resource
+   and default labels configured on the provider.
+
+* `effective_labels` -
+  All of labels (key/value pairs) present on the resource in GCP, including the labels configured through Terraform, other clients and services.
 
 
 ## Timeouts
