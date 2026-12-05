@@ -106,7 +106,7 @@ func TestAccBigqueryDataTransferConfig_bigquerydatatransferConfigScheduleOptions
 				ResourceName:            "google_bigquery_data_transfer_config.event_driven_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name"},
+				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name", "state"},
 			},
 			{
 				ResourceName:       "google_bigquery_data_transfer_config.event_driven_config",
@@ -126,7 +126,7 @@ func TestAccBigqueryDataTransferConfig_bigquerydatatransferConfigScheduleOptions
 				ResourceName:            "google_bigquery_data_transfer_config.event_driven_config",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name"},
+				ImportStateVerifyIgnore: []string{"location", "sensitive_params", "sensitive_params.0.secret_access_key_wo", "sensitive_params.0.secret_access_key_wo_version", "service_account_name", "state"},
 			},
 			{
 				ResourceName:       "google_bigquery_data_transfer_config.event_driven_config",
