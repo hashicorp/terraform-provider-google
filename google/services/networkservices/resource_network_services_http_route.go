@@ -234,6 +234,66 @@ func ResourceNetworkServicesHttpRoute() *schema.Resource {
 										Description: `The destination to which traffic should be forwarded.`,
 										Elem: &schema.Resource{
 											Schema: map[string]*schema.Schema{
+												"request_header_modifier": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `The specification for modifying the headers of a matching request prior to delivery of the request to the destination.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"add": {
+																Type:        schema.TypeMap,
+																Optional:    true,
+																Description: `Add the headers with given map where key is the name of the header, value is the value of the header.`,
+																Elem:        &schema.Schema{Type: schema.TypeString},
+															},
+															"remove": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Remove headers (matching by header names) specified in the list.`,
+																Elem: &schema.Schema{
+																	Type: schema.TypeString,
+																},
+															},
+															"set": {
+																Type:        schema.TypeMap,
+																Optional:    true,
+																Description: `Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.`,
+																Elem:        &schema.Schema{Type: schema.TypeString},
+															},
+														},
+													},
+												},
+												"response_header_modifier": {
+													Type:        schema.TypeList,
+													Optional:    true,
+													Description: `The specification for modifying the headers of a response prior to sending the response back to the client.`,
+													MaxItems:    1,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"add": {
+																Type:        schema.TypeMap,
+																Optional:    true,
+																Description: `Add the headers with given map where key is the name of the header, value is the value of the header.`,
+																Elem:        &schema.Schema{Type: schema.TypeString},
+															},
+															"remove": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `Remove headers (matching by header names) specified in the list.`,
+																Elem: &schema.Schema{
+																	Type: schema.TypeString,
+																},
+															},
+															"set": {
+																Type:        schema.TypeMap,
+																Optional:    true,
+																Description: `Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.`,
+																Elem:        &schema.Schema{Type: schema.TypeString},
+															},
+														},
+													},
+												},
 												"service_name": {
 													Type:        schema.TypeString,
 													Optional:    true,
@@ -421,6 +481,66 @@ A duration in seconds with up to nine fractional digits, ending with 's'. Exampl
 													MaxItems:    1,
 													Elem: &schema.Resource{
 														Schema: map[string]*schema.Schema{
+															"request_header_modifier": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `The specification for modifying the headers of a matching request prior to delivery of the request to the destination.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"add": {
+																			Type:        schema.TypeMap,
+																			Optional:    true,
+																			Description: `Add the headers with given map where key is the name of the header, value is the value of the header.`,
+																			Elem:        &schema.Schema{Type: schema.TypeString},
+																		},
+																		"remove": {
+																			Type:        schema.TypeList,
+																			Optional:    true,
+																			Description: `Remove headers (matching by header names) specified in the list.`,
+																			Elem: &schema.Schema{
+																				Type: schema.TypeString,
+																			},
+																		},
+																		"set": {
+																			Type:        schema.TypeMap,
+																			Optional:    true,
+																			Description: `Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.`,
+																			Elem:        &schema.Schema{Type: schema.TypeString},
+																		},
+																	},
+																},
+															},
+															"response_header_modifier": {
+																Type:        schema.TypeList,
+																Optional:    true,
+																Description: `The specification for modifying the headers of a response prior to sending the response back to the client.`,
+																MaxItems:    1,
+																Elem: &schema.Resource{
+																	Schema: map[string]*schema.Schema{
+																		"add": {
+																			Type:        schema.TypeMap,
+																			Optional:    true,
+																			Description: `Add the headers with given map where key is the name of the header, value is the value of the header.`,
+																			Elem:        &schema.Schema{Type: schema.TypeString},
+																		},
+																		"remove": {
+																			Type:        schema.TypeList,
+																			Optional:    true,
+																			Description: `Remove headers (matching by header names) specified in the list.`,
+																			Elem: &schema.Schema{
+																				Type: schema.TypeString,
+																			},
+																		},
+																		"set": {
+																			Type:        schema.TypeMap,
+																			Optional:    true,
+																			Description: `Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.`,
+																			Elem:        &schema.Schema{Type: schema.TypeString},
+																		},
+																	},
+																},
+															},
 															"service_name": {
 																Type:        schema.TypeString,
 																Optional:    true,
@@ -1473,8 +1593,10 @@ func flattenNetworkServicesHttpRouteRulesActionDestinations(v interface{}, d *sc
 			continue
 		}
 		transformed = append(transformed, map[string]interface{}{
-			"service_name": flattenNetworkServicesHttpRouteRulesActionDestinationsServiceName(original["serviceName"], d, config),
-			"weight":       flattenNetworkServicesHttpRouteRulesActionDestinationsWeight(original["weight"], d, config),
+			"service_name":             flattenNetworkServicesHttpRouteRulesActionDestinationsServiceName(original["serviceName"], d, config),
+			"weight":                   flattenNetworkServicesHttpRouteRulesActionDestinationsWeight(original["weight"], d, config),
+			"request_header_modifier":  flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifier(original["requestHeaderModifier"], d, config),
+			"response_header_modifier": flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifier(original["responseHeaderModifier"], d, config),
 		})
 	}
 	return transformed
@@ -1498,6 +1620,64 @@ func flattenNetworkServicesHttpRouteRulesActionDestinationsWeight(v interface{},
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifier(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["set"] =
+		flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierSet(original["set"], d, config)
+	transformed["add"] =
+		flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierAdd(original["add"], d, config)
+	transformed["remove"] =
+		flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierRemove(original["remove"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierSet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierAdd(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierRemove(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifier(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["set"] =
+		flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierSet(original["set"], d, config)
+	transformed["add"] =
+		flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierAdd(original["add"], d, config)
+	transformed["remove"] =
+		flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierRemove(original["remove"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierSet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierAdd(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierRemove(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenNetworkServicesHttpRouteRulesActionRedirect(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1821,6 +2001,10 @@ func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestination(v 
 		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationServiceName(original["serviceName"], d, config)
 	transformed["weight"] =
 		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationWeight(original["weight"], d, config)
+	transformed["request_header_modifier"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifier(original["requestHeaderModifier"], d, config)
+	transformed["response_header_modifier"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifier(original["responseHeaderModifier"], d, config)
 	return []interface{}{transformed}
 }
 func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationServiceName(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -1842,6 +2026,64 @@ func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationWei
 	}
 
 	return v // let terraform core handle it otherwise
+}
+
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifier(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["set"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierSet(original["set"], d, config)
+	transformed["add"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierAdd(original["add"], d, config)
+	transformed["remove"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierRemove(original["remove"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierSet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierAdd(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierRemove(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifier(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["set"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierSet(original["set"], d, config)
+	transformed["add"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierAdd(original["add"], d, config)
+	transformed["remove"] =
+		flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierRemove(original["remove"], d, config)
+	return []interface{}{transformed}
+}
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierSet(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierAdd(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierRemove(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
 }
 
 func flattenNetworkServicesHttpRouteRulesActionRequestMirrorPolicyMirrorPercent(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -2423,6 +2665,20 @@ func expandNetworkServicesHttpRouteRulesActionDestinations(v interface{}, d tpgr
 			transformed["weight"] = transformedWeight
 		}
 
+		transformedRequestHeaderModifier, err := expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifier(original["request_header_modifier"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedRequestHeaderModifier); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["requestHeaderModifier"] = transformedRequestHeaderModifier
+		}
+
+		transformedResponseHeaderModifier, err := expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifier(original["response_header_modifier"], d, config)
+		if err != nil {
+			return nil, err
+		} else if val := reflect.ValueOf(transformedResponseHeaderModifier); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+			transformed["responseHeaderModifier"] = transformedResponseHeaderModifier
+		}
+
 		req = append(req, transformed)
 	}
 	return req, nil
@@ -2433,6 +2689,130 @@ func expandNetworkServicesHttpRouteRulesActionDestinationsServiceName(v interfac
 }
 
 func expandNetworkServicesHttpRouteRulesActionDestinationsWeight(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifier(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSet, err := expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierSet(original["set"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["set"] = transformedSet
+	}
+
+	transformedAdd, err := expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierAdd(original["add"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdd); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["add"] = transformedAdd
+	}
+
+	transformedRemove, err := expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierRemove(original["remove"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRemove); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["remove"] = transformedRemove
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierSet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierAdd(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsRequestHeaderModifierRemove(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifier(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSet, err := expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierSet(original["set"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["set"] = transformedSet
+	}
+
+	transformedAdd, err := expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierAdd(original["add"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdd); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["add"] = transformedAdd
+	}
+
+	transformedRemove, err := expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierRemove(original["remove"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRemove); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["remove"] = transformedRemove
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierSet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierAdd(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionDestinationsResponseHeaderModifierRemove(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 
@@ -2899,6 +3279,20 @@ func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestination(v i
 		transformed["weight"] = transformedWeight
 	}
 
+	transformedRequestHeaderModifier, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifier(original["request_header_modifier"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRequestHeaderModifier); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["requestHeaderModifier"] = transformedRequestHeaderModifier
+	}
+
+	transformedResponseHeaderModifier, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifier(original["response_header_modifier"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedResponseHeaderModifier); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["responseHeaderModifier"] = transformedResponseHeaderModifier
+	}
+
 	return transformed, nil
 }
 
@@ -2907,6 +3301,130 @@ func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationServ
 }
 
 func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationWeight(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifier(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSet, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierSet(original["set"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["set"] = transformedSet
+	}
+
+	transformedAdd, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierAdd(original["add"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdd); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["add"] = transformedAdd
+	}
+
+	transformedRemove, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierRemove(original["remove"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRemove); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["remove"] = transformedRemove
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierSet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierAdd(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationRequestHeaderModifierRemove(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifier(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSet, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierSet(original["set"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSet); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["set"] = transformedSet
+	}
+
+	transformedAdd, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierAdd(original["add"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedAdd); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["add"] = transformedAdd
+	}
+
+	transformedRemove, err := expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierRemove(original["remove"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedRemove); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["remove"] = transformedRemove
+	}
+
+	return transformed, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierSet(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierAdd(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (map[string]string, error) {
+	if v == nil {
+		return map[string]string{}, nil
+	}
+	m := make(map[string]string)
+	for k, val := range v.(map[string]interface{}) {
+		m[k] = val.(string)
+	}
+	return m, nil
+}
+
+func expandNetworkServicesHttpRouteRulesActionRequestMirrorPolicyDestinationResponseHeaderModifierRemove(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

@@ -1,0 +1,3 @@
+```release-note:enhancement
+networkservices: added `request_header_modifier` and `response_header_modifier` fields under `rules.action.destinations` and `rules.action.request_mirror_policy.destination` in `google_network_services_http_route`
+```
