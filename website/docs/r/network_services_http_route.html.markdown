@@ -495,6 +495,45 @@ The following arguments are supported:
   If weights are specified for any one service name, they need to be specified for all of them.
   If weights are unspecified for all services, then, traffic is distributed in equal proportions to all of them.
 
+* `request_header_modifier` -
+  (Optional)
+  The specification for modifying the headers of a matching request prior to delivery of the request to the destination.
+  Structure is [documented below](#nested_rules_action_destinations_request_header_modifier).
+
+* `response_header_modifier` -
+  (Optional)
+  The specification for modifying the headers of a response prior to sending the response back to the client.
+  Structure is [documented below](#nested_rules_action_destinations_response_header_modifier).
+
+
+<a name="nested_rules_action_destinations_request_header_modifier"></a>The `request_header_modifier` block supports:
+
+* `set` -
+  (Optional)
+  Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.
+
+* `add` -
+  (Optional)
+  Add the headers with given map where key is the name of the header, value is the value of the header.
+
+* `remove` -
+  (Optional)
+  Remove headers (matching by header names) specified in the list.
+
+<a name="nested_rules_action_destinations_response_header_modifier"></a>The `response_header_modifier` block supports:
+
+* `set` -
+  (Optional)
+  Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.
+
+* `add` -
+  (Optional)
+  Add the headers with given map where key is the name of the header, value is the value of the header.
+
+* `remove` -
+  (Optional)
+  Remove headers (matching by header names) specified in the list.
+
 <a name="nested_rules_action_redirect"></a>The `redirect` block supports:
 
 * `host_redirect` -
@@ -634,6 +673,45 @@ The following arguments are supported:
   If only one serviceName is specified and it has a weight greater than 0, 100% of the traffic is forwarded to that backend.
   If weights are specified for any one service name, they need to be specified for all of them.
   If weights are unspecified for all services, then, traffic is distributed in equal proportions to all of them.
+
+* `request_header_modifier` -
+  (Optional)
+  The specification for modifying the headers of a matching request prior to delivery of the request to the destination.
+  Structure is [documented below](#nested_rules_action_request_mirror_policy_destination_request_header_modifier).
+
+* `response_header_modifier` -
+  (Optional)
+  The specification for modifying the headers of a response prior to sending the response back to the client.
+  Structure is [documented below](#nested_rules_action_request_mirror_policy_destination_response_header_modifier).
+
+
+<a name="nested_rules_action_request_mirror_policy_destination_request_header_modifier"></a>The `request_header_modifier` block supports:
+
+* `set` -
+  (Optional)
+  Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.
+
+* `add` -
+  (Optional)
+  Add the headers with given map where key is the name of the header, value is the value of the header.
+
+* `remove` -
+  (Optional)
+  Remove headers (matching by header names) specified in the list.
+
+<a name="nested_rules_action_request_mirror_policy_destination_response_header_modifier"></a>The `response_header_modifier` block supports:
+
+* `set` -
+  (Optional)
+  Completely overwrite/replace the headers with given map where key is the name of the header, value is the value of the header.
+
+* `add` -
+  (Optional)
+  Add the headers with given map where key is the name of the header, value is the value of the header.
+
+* `remove` -
+  (Optional)
+  Remove headers (matching by header names) specified in the list.
 
 <a name="nested_rules_action_cors_policy"></a>The `cors_policy` block supports:
 

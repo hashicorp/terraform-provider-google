@@ -25,6 +25,12 @@ fields:
     - api_field: rules.action.corsPolicy.disabled
     - api_field: rules.action.corsPolicy.exposeHeaders
     - api_field: rules.action.corsPolicy.maxAge
+    - api_field: rules.action.destinations.requestHeaderModifier.add
+    - api_field: rules.action.destinations.requestHeaderModifier.remove
+    - api_field: rules.action.destinations.requestHeaderModifier.set
+    - api_field: rules.action.destinations.responseHeaderModifier.add
+    - api_field: rules.action.destinations.responseHeaderModifier.remove
+    - api_field: rules.action.destinations.responseHeaderModifier.set
     - api_field: rules.action.destinations.serviceName
     - api_field: rules.action.destinations.weight
     - api_field: rules.action.directResponse.bytesBody
@@ -45,6 +51,12 @@ fields:
     - api_field: rules.action.requestHeaderModifier.add
     - api_field: rules.action.requestHeaderModifier.remove
     - api_field: rules.action.requestHeaderModifier.set
+    - api_field: rules.action.requestMirrorPolicy.destination.requestHeaderModifier.add
+    - api_field: rules.action.requestMirrorPolicy.destination.requestHeaderModifier.remove
+    - api_field: rules.action.requestMirrorPolicy.destination.requestHeaderModifier.set
+    - api_field: rules.action.requestMirrorPolicy.destination.responseHeaderModifier.add
+    - api_field: rules.action.requestMirrorPolicy.destination.responseHeaderModifier.remove
+    - api_field: rules.action.requestMirrorPolicy.destination.responseHeaderModifier.set
     - api_field: rules.action.requestMirrorPolicy.destination.serviceName
     - api_field: rules.action.requestMirrorPolicy.destination.weight
     - api_field: rules.action.requestMirrorPolicy.mirrorPercent

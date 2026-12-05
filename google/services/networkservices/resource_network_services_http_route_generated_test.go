@@ -27,10 +27,12 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	"github.com/hashicorp/terraform-provider-google/google/envvar"
+	_ "github.com/hashicorp/terraform-provider-google/google/services/compute"
 	"github.com/hashicorp/terraform-provider-google/google/services/networkservices"
 	"github.com/hashicorp/terraform-provider-google/google/tpgresource"
 	transport_tpg "github.com/hashicorp/terraform-provider-google/google/transport"
@@ -390,6 +392,413 @@ resource "google_network_services_http_route" "default" {
         exact_match = "value"
       }
       full_path_match = "example"
+    }
+  }
+}
+`, context)
+}
+
+func TestAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersExample(t *testing.T) {
+	t.Parallel()
+
+	randomSuffix := acctest.RandString(t, 10)
+
+	context := map[string]interface{}{
+		"backend_service_name": "tf-test-my-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-my-health-check" + randomSuffix,
+		"resource_name":        "tf-test-my-http-route" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_1 := map[string]interface{}{
+		"backend_service_name": "tf-test-my-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-my-health-check" + randomSuffix,
+		"resource_name":        "tf-test-my-http-route" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_2 := map[string]interface{}{
+		"backend_service_name": "tf-test-my-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-my-health-check" + randomSuffix,
+		"resource_name":        "tf-test-my-http-route" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_3 := map[string]interface{}{
+		"backend_service_name": "tf-test-my-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-my-health-check" + randomSuffix,
+		"resource_name":        "tf-test-my-http-route" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	context_4 := map[string]interface{}{
+		"backend_service_name": "tf-test-my-backend-service" + randomSuffix,
+		"health_check_name":    "tf-test-my-health-check" + randomSuffix,
+		"resource_name":        "tf-test-my-http-route" + randomSuffix,
+		"random_suffix":        randomSuffix,
+	}
+
+	acctest.VcrTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccTestPreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(t),
+		CheckDestroy:             testAccCheckNetworkServicesHttpRouteDestroyProducer(t),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersBasicExample(context),
+			},
+			{
+				ResourceName:            "google_network_services_http_route.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUpdateExample(context_1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_http_route.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_http_route.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUnsetRestExample(context_2),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_http_route.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_http_route.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUnsetFirstExample(context_3),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_http_route.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_http_route.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+			{
+				Config: testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUnsetExample(context_4),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_network_services_http_route.default", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_network_services_http_route.default",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"labels", "name", "terraform_labels"},
+			},
+			{
+				ResourceName:       "google_network_services_http_route.default",
+				ImportState:        true,
+				ExpectNonEmptyPlan: true,
+				ImportStateKind:    resource.ImportBlockWithResourceIdentity,
+			},
+		},
+	})
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersBasicExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{health_check_name}"
+
+  tcp_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_services_http_route" "default" {
+  name        = "%{resource_name}"
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    action {
+      destinations {
+        service_name = google_compute_backend_service.default.id
+        weight       = 1
+        request_header_modifier {
+          set    = { "version" = "1", "type" = "json" }
+          add    = { "minor-version" = "1" }
+          remove = ["arg"]
+        }
+        response_header_modifier {
+          set    = { "version" = "1", "type" = "json" }
+          add    = { "minor-version" = "1" }
+          remove = ["removearg"]
+        }
+      }
+      request_mirror_policy {
+        destination {
+          service_name = google_compute_backend_service.default.id
+          weight       = 1
+          request_header_modifier {
+            set    = { "version" = "1", "type" = "json" }
+            add    = { "minor-version" = "1" }
+            remove = ["arg"]
+          }
+          response_header_modifier {
+            set    = { "version" = "1", "type" = "json" }
+            add    = { "minor-version" = "1" }
+            remove = ["removearg"]
+          }
+        }
+        mirror_percent = 50
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUpdateExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{health_check_name}"
+
+  tcp_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_services_http_route" "default" {
+  name        = "%{resource_name}"
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    action {
+      destinations {
+        service_name = google_compute_backend_service.default.id
+        weight       = 1
+        request_header_modifier {
+          set    = { "version" = "2", "type" = "xml" }
+          add    = { "minor-version" = "2" }
+          remove = ["arg2"]
+        }
+        response_header_modifier {
+          set    = { "version" = "2", "type" = "xml" }
+          add    = { "minor-version" = "2" }
+          remove = ["removearg2"]
+        }
+      }
+      request_mirror_policy {
+        destination {
+          service_name = google_compute_backend_service.default.id
+          weight       = 1
+          request_header_modifier {
+            set    = { "version" = "2", "type" = "xml" }
+            add    = { "minor-version" = "2" }
+            remove = ["arg2"]
+          }
+          response_header_modifier {
+            set    = { "version" = "2", "type" = "xml" }
+            add    = { "minor-version" = "2" }
+            remove = ["removearg2"]
+          }
+        }
+        mirror_percent = 50
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUnsetRestExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{health_check_name}"
+
+  tcp_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_services_http_route" "default" {
+  name        = "%{resource_name}"
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    action {
+      destinations {
+        service_name = google_compute_backend_service.default.id
+        weight       = 1
+        request_header_modifier {
+          set = { "version" = "2", "type" = "xml" }
+        }
+        response_header_modifier {
+          set = { "version" = "2", "type" = "xml" }
+        }
+      }
+      request_mirror_policy {
+        destination {
+          service_name = google_compute_backend_service.default.id
+          weight       = 1
+          request_header_modifier {
+            set = { "version" = "2", "type" = "xml" }
+          }
+          response_header_modifier {
+            set = { "version" = "2", "type" = "xml" }
+          }
+        }
+        mirror_percent = 50
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUnsetFirstExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{health_check_name}"
+
+  tcp_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_services_http_route" "default" {
+  name        = "%{resource_name}"
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    action {
+      destinations {
+        service_name = google_compute_backend_service.default.id
+        weight       = 1
+        request_header_modifier {
+          add    = { "minor-version" = "2" }
+          remove = ["arg2"]
+        }
+        response_header_modifier {
+          add    = { "minor-version" = "2" }
+          remove = ["removearg2"]
+        }
+      }
+      request_mirror_policy {
+        destination {
+          service_name = google_compute_backend_service.default.id
+          weight       = 1
+          request_header_modifier {
+            add    = { "minor-version" = "2" }
+            remove = ["arg2"]
+          }
+          response_header_modifier {
+            add    = { "minor-version" = "2" }
+            remove = ["removearg2"]
+          }
+        }
+        mirror_percent = 50
+      }
+    }
+  }
+}
+`, context)
+}
+
+func testAccNetworkServicesHttpRoute_networkServicesHttpRouteDestinationsHeaderModifiersUnsetExample(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_compute_backend_service" "default" {
+  name                  = "%{backend_service_name}"
+  load_balancing_scheme = "INTERNAL_SELF_MANAGED"
+  health_checks         = [google_compute_health_check.default.id]
+}
+
+resource "google_compute_health_check" "default" {
+  name = "%{health_check_name}"
+
+  tcp_health_check {
+    port = 80
+  }
+}
+
+resource "google_network_services_http_route" "default" {
+  name        = "%{resource_name}"
+  description = "my description"
+  hostnames   = ["example"]
+  rules {
+    action {
+      destinations {
+        service_name = google_compute_backend_service.default.id
+        weight       = 1
+      }
+      request_mirror_policy {
+        destination {
+          service_name = google_compute_backend_service.default.id
+          weight       = 1
+        }
+        mirror_percent = 50
+      }
     }
   }
 }
