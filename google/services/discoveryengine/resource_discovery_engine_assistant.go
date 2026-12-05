@@ -212,6 +212,34 @@ The supported values: 'SIMPLE_STRING_MATCH', 'WORD_BOUNDARY_STRING_MATCH'.`,
 								},
 							},
 						},
+						"data_protection_policy": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: `Data protection policy to be used for sanitizing file uploads.`,
+							MaxItems:    1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"sensitive_data_protection_policy": {
+										Type:     schema.TypeList,
+										Optional: true,
+										Description: `Specifies a Sensitive Data Protection
+(https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview)
+policy.`,
+										MaxItems: 1,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"policy": {
+													Type:     schema.TypeString,
+													Optional: true,
+													Description: `Specifies the resource name of the Sensitive Data Protection content
+policy.`,
+												},
+											},
+										},
+									},
+								},
+							},
+						},
 						"model_armor_config": {
 							Type:        schema.TypeList,
 							Optional:    true,
@@ -874,6 +902,8 @@ func flattenDiscoveryEngineAssistantCustomerPolicy(v interface{}, d *schema.Reso
 		flattenDiscoveryEngineAssistantCustomerPolicyBannedPhrases(original["bannedPhrases"], d, config)
 	transformed["model_armor_config"] =
 		flattenDiscoveryEngineAssistantCustomerPolicyModelArmorConfig(original["modelArmorConfig"], d, config)
+	transformed["data_protection_policy"] =
+		flattenDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicy(original["dataProtectionPolicy"], d, config)
 	return []interface{}{transformed}
 }
 func flattenDiscoveryEngineAssistantCustomerPolicyBannedPhrases(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
@@ -935,6 +965,36 @@ func flattenDiscoveryEngineAssistantCustomerPolicyModelArmorConfigResponseTempla
 }
 
 func flattenDiscoveryEngineAssistantCustomerPolicyModelArmorConfigFailureMode(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	return v
+}
+
+func flattenDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["sensitive_data_protection_policy"] =
+		flattenDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicy(original["sensitiveDataProtectionPolicy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
+	if v == nil {
+		return nil
+	}
+	original := v.(map[string]interface{})
+	if len(original) == 0 {
+		return nil
+	}
+	transformed := make(map[string]interface{})
+	transformed["policy"] =
+		flattenDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicyPolicy(original["policy"], d, config)
+	return []interface{}{transformed}
+}
+func flattenDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicyPolicy(v interface{}, d *schema.ResourceData, config *transport_tpg.Config) interface{} {
 	return v
 }
 
@@ -1039,6 +1099,13 @@ func expandDiscoveryEngineAssistantCustomerPolicy(v interface{}, d tpgresource.T
 		transformed["modelArmorConfig"] = transformedModelArmorConfig
 	}
 
+	transformedDataProtectionPolicy, err := expandDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicy(original["data_protection_policy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedDataProtectionPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["dataProtectionPolicy"] = transformedDataProtectionPolicy
+	}
+
 	return transformed, nil
 }
 
@@ -1138,6 +1205,54 @@ func expandDiscoveryEngineAssistantCustomerPolicyModelArmorConfigResponseTemplat
 }
 
 func expandDiscoveryEngineAssistantCustomerPolicyModelArmorConfigFailureMode(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	return v, nil
+}
+
+func expandDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedSensitiveDataProtectionPolicy, err := expandDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicy(original["sensitive_data_protection_policy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedSensitiveDataProtectionPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["sensitiveDataProtectionPolicy"] = transformedSensitiveDataProtectionPolicy
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
+	if v == nil {
+		return nil, nil
+	}
+	l := v.([]interface{})
+	if len(l) == 0 || l[0] == nil {
+		return nil, nil
+	}
+	raw := l[0]
+	original := raw.(map[string]interface{})
+	transformed := make(map[string]interface{})
+
+	transformedPolicy, err := expandDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicyPolicy(original["policy"], d, config)
+	if err != nil {
+		return nil, err
+	} else if val := reflect.ValueOf(transformedPolicy); val.IsValid() && !tpgresource.IsEmptyValue(val) {
+		transformed["policy"] = transformedPolicy
+	}
+
+	return transformed, nil
+}
+
+func expandDiscoveryEngineAssistantCustomerPolicyDataProtectionPolicySensitiveDataProtectionPolicyPolicy(v interface{}, d tpgresource.TerraformResourceData, config *transport_tpg.Config) (interface{}, error) {
 	return v, nil
 }
 

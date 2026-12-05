@@ -14,6 +14,7 @@ fields:
     - api_field: customerPolicy.bannedPhrases.ignoreDiacritics
     - api_field: customerPolicy.bannedPhrases.matchType
     - api_field: customerPolicy.bannedPhrases.phrase
+    - api_field: customerPolicy.dataProtectionPolicy.sensitiveDataProtectionPolicy.policy
     - api_field: customerPolicy.modelArmorConfig.failureMode
     - api_field: customerPolicy.modelArmorConfig.responseTemplate
     - api_field: customerPolicy.modelArmorConfig.userPromptTemplate

@@ -75,6 +75,11 @@ resource "google_discovery_engine_assistant" "basic" {
       match_type                = "SIMPLE_STRING_MATCH"
       ignore_diacritics         = false
     }
+    data_protection_policy {
+      sensitive_data_protection_policy {
+        policy                  = "projects/my-project/locations/global/contentPolicies/my-policy"
+      }
+    }
   }
   web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
 }
@@ -184,6 +189,11 @@ The following arguments are supported:
   Model Armor configuration to be used for sanitizing user prompts and assistant responses.
   Structure is [documented below](#nested_customer_policy_model_armor_config).
 
+* `data_protection_policy` -
+  (Optional)
+  Data protection policy to be used for sanitizing file uploads.
+  Structure is [documented below](#nested_customer_policy_data_protection_policy).
+
 
 <a name="nested_customer_policy_banned_phrases"></a>The `banned_phrases` block supports:
 
@@ -222,6 +232,23 @@ The following arguments are supported:
   (Optional)
   Defines the failure mode for Model Armor sanitization.
   The supported values: 'FAIL_OPEN', 'FAIL_CLOSED'.
+
+<a name="nested_customer_policy_data_protection_policy"></a>The `data_protection_policy` block supports:
+
+* `sensitive_data_protection_policy` -
+  (Optional)
+  Specifies a Sensitive Data Protection
+  (https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview)
+  policy.
+  Structure is [documented below](#nested_customer_policy_data_protection_policy_sensitive_data_protection_policy).
+
+
+<a name="nested_customer_policy_data_protection_policy_sensitive_data_protection_policy"></a>The `sensitive_data_protection_policy` block supports:
+
+* `policy` -
+  (Optional)
+  Specifies the resource name of the Sensitive Data Protection content
+  policy.
 
 ## Attributes Reference
 
