@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-provider-google/google/acctest"
 	_ "github.com/hashicorp/terraform-provider-google/google/services/discoveryengine"
 )
@@ -46,6 +47,25 @@ func TestAccDiscoveryEngineAssistant_discoveryengineAssistantBasicExample_update
 			},
 			{
 				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantBasicExample_update(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.basic", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+			{
+				ResourceName:            "google_discovery_engine_assistant.basic",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"location", "assistant_id"},
+			},
+			{
+				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantBasicExample_update2(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.basic", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_discovery_engine_assistant.basic",
@@ -55,6 +75,11 @@ func TestAccDiscoveryEngineAssistant_discoveryengineAssistantBasicExample_update
 			},
 			{
 				Config: testAccDiscoveryEngineAssistant_discoveryengineAssistantBasicExample_basic(context),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("google_discovery_engine_assistant.basic", plancheck.ResourceActionUpdate),
+					},
+				},
 			},
 			{
 				ResourceName:            "google_discovery_engine_assistant.basic",
@@ -155,6 +180,67 @@ resource "google_discovery_engine_assistant" "basic" {
       phrase                    = "bar"
       match_type                = "SIMPLE_STRING_MATCH"
       ignore_diacritics         = false
+    }
+    data_protection_policy {
+      sensitive_data_protection_policy {
+        policy                  = "projects/my-project/locations/global/contentPolicies/my-policy%{random_suffix}"
+      }
+    }
+  }
+  web_grounding_type               = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
+  default_web_grounding_toggle_off = true
+}
+`, context)
+}
+
+func testAccDiscoveryEngineAssistant_discoveryengineAssistantBasicExample_update2(context map[string]interface{}) string {
+	return acctest.Nprintf(`
+resource "google_discovery_engine_data_store" "basic" {
+  location                      = "global"
+  data_store_id                 = "tf-test-example-datastore%{random_suffix}"
+  display_name                  = "tf-test-structured-datastore"
+  industry_vertical             = "GENERIC"
+  content_config                = "NO_CONTENT"
+  solution_types                = ["SOLUTION_TYPE_SEARCH"]
+  create_advanced_site_search   = false
+}
+resource "google_discovery_engine_search_engine" "basic" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = "tf-test-engine-id%{random_suffix}"
+  display_name                  = "Example Display Name"
+  data_store_ids                = [google_discovery_engine_data_store.basic.data_store_id]
+  search_engine_config {
+  }
+}
+resource "google_discovery_engine_assistant" "basic" {
+  location                      = "global"
+  collection_id                 = "default_collection"
+  engine_id                     = google_discovery_engine_search_engine.basic.engine_id
+  assistant_id                  = "default_assistant"
+  display_name                  = "updated-tf-test-Assistant"
+  description                   = "New Assistant Description"
+  generation_config {
+    system_instruction {
+      additional_system_instruction = "new_foobar"
+    }
+    default_language            = "en"
+  }
+  customer_policy {
+    banned_phrases {
+      phrase                    = "foo"
+      match_type                = "WORD_BOUNDARY_STRING_MATCH"
+      ignore_diacritics         = true
+    }
+    banned_phrases {
+      phrase                    = "bar"
+      match_type                = "SIMPLE_STRING_MATCH"
+      ignore_diacritics         = false
+    }
+    data_protection_policy {
+      sensitive_data_protection_policy {
+        policy                  = "projects/my-project/locations/global/contentPolicies/my-policy-updated%{random_suffix}"
+      }
     }
   }
   web_grounding_type               = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"

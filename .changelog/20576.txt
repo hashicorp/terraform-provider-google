@@ -1,0 +1,3 @@
+```release-note:enhancement
+discoveryengine: added `customer_policy.data_protection_policy` field to `google_discovery_engine_assistant`
+```

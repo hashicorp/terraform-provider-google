@@ -128,6 +128,11 @@ resource "google_discovery_engine_assistant" "basic" {
       match_type                = "SIMPLE_STRING_MATCH"
       ignore_diacritics         = false
     }
+    data_protection_policy {
+      sensitive_data_protection_policy {
+        policy                  = "projects/my-project/locations/global/contentPolicies/my-policy"
+      }
+    }
   }
   web_grounding_type            = "WEB_GROUNDING_TYPE_GOOGLE_SEARCH"
 }
