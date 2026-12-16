@@ -8,16 +8,11 @@ permissions: {}
 
 jobs:
   notify:
-    name: notify-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
+    # Lookup hints only. Fork runs may have no associated PR.
+    name: >-
+      notify-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
+      ${{ github.event.number }} ${{ github.base_ref }}
     if: github.actor != 'modular-magician'
     runs-on: ubuntu-latest
     steps:
-      # Fork runs may have no associated PR. Only the name is used for lookup.
-      - run: touch "$RUNNER_TEMP/notification"
-      # actions/upload-artifact v4.6.2
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: pr-${{ github.event.number }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/notification
-          if-no-files-found: error
-          retention-days: 7
+      - run: echo "Recording PR notification"
