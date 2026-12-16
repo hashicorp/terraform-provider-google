@@ -1,18 +1,23 @@
-name: "Pull Request Reviewer"
-on:
-  pull_request_target:
+---
+name: Pull Request Reviewer
+"on":
+  pull_request:
     types: [opened, ready_for_review, reopened]
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
-  add-reviewer:
-    if: ${{ github.actor != 'modular-magician' }}
+  notify:
+    name: notify-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
+    if: github.actor != 'modular-magician'
     runs-on: ubuntu-latest
     steps:
-      - uses: kentaro-m/auto-assign-action@0a2c53d3721e4c5cfcce6afd4014aecc337979f6 # v2.0.2
+      # Fork runs may have no associated PR. Only the name is used for lookup.
+      - run: touch "$RUNNER_TEMP/notification"
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          configuration-path: ".github/reviewer-lottery.yml"
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
-
+          name: pr-${{ github.event.number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/notification
+          if-no-files-found: error
+          retention-days: 7
