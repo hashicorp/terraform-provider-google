@@ -1,4 +1,3 @@
----
 name: Upstream To MM
 "on":
   # Default-branch code only. Never check out a PR or download its artifacts.
