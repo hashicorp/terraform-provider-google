@@ -1981,6 +1981,7 @@ func resourceBigQueryDatasetUpdate(d *schema.ResourceData, meta interface{}) err
 
 	log.Printf("[DEBUG] Updating Dataset %q: %#v", d.Id(), obj)
 	headers := make(http.Header)
+	setBigQueryDatasetEtagHeader(headers, d.Get("etag").(string))
 
 	if hasBigQueryDatasetReplicasChange(d) && d.HasChange("failover_reservation_id") {
 		oldFailover, _ := d.GetChange("failover_reservation_id")
